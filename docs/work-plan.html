@@ -452,12 +452,11 @@ pre{margin:0;background:var(--code);border:1px solid var(--rule);border-radius:8
       <tr><td>Labels</td><td>flags</td><td>New, BestSeller, Custom (F04)</td></tr>
       <tr><td>MinPrice, MaxPrice</td><td>decimal</td><td>מחושב מהווריאציות: טווח מחיר (F08) וסינון</td></tr>
       <tr><td>MinSalePrice</td><td>decimal?</td><td>המחיר האפקטיבי הנמוך במבצע</td></tr>
-      <tr><td>SaleStartsAt, SaleEndsAt</td><td>datetime?</td><td>מבצע מתוזמן (F05)</td></tr>
       <tr><td>IsInStock</td><td>bit</td><td>מחושב: לפחות וריאציה אחת זמינה</td></tr>
       <tr><td>SalesCount</td><td>int</td><td>למיון "הכי נמכרים" (F03)</td></tr>
       <tr><td>WarrantyYears, LeadTimeMin/MaxDays</td><td>int</td><td>אחריות וזמן אספקה</td></tr>
       <tr><td>Width, Depth, Height</td><td>int?</td><td>מידות בס"מ</td></tr>
-      <tr><td>MaxInstallments</td><td>int</td><td>מספר תשלומים מרבי (F17)</td></tr>
+      <tr><td>DeliveryFee</td><td>decimal</td><td>מחיר הובלה קבוע למוצר (F30)</td></tr>
       <tr><td>RowVersion, UpdatedBy</td><td></td><td>Concurrency ו"עודכן ע"י"</td></tr>
     </table><div class="idx">אינדקסים: <code>UNIQUE(Sku)</code>, <code>UNIQUE(Slug)</code>, <code>(Status, MinPrice)</code>, <code>(Status, SalesCount DESC)</code>, <code>(Status, CreatedAt DESC)</code>, Full-Text Index על <code>Name, Sku, ShortLine</code> (עברית)</div></div>
 
@@ -534,7 +533,7 @@ pre{margin:0;background:var(--code);border:1px solid var(--rule);border-radius:8
       <tr><td>Id, OrderNumber</td><td></td><td>מספר הזמנה ייחודי, למשל 10421</td></tr>
       <tr><td>UserId</td><td>int?</td><td>null בקנייה כאורח</td></tr>
       <tr><td>CustomerName, Phone, Email</td><td></td><td>פרטי המזמין</td></tr>
-      <tr><td>City, Street, DeliveryNotes</td><td></td><td>כתובת להובלה</td></tr>
+      <tr><td>City, Street, Floor, HasElevator, DeliveryNotes</td><td></td><td>כתובת להובלה, קומה ומעלית (F16)</td></tr>
       <tr><td>Subtotal, Discount, DeliveryFee, Total</td><td>decimal</td><td>ננעלים ביצירת ההזמנה</td></tr>
       <tr><td>CouponId</td><td>int?</td><td>קופון</td></tr>
       <tr><td>Status</td><td>enum</td><td>ראו פרק הסטטוסים</td></tr>
@@ -580,7 +579,7 @@ pre{margin:0;background:var(--code);border:1px solid var(--rule);border-radius:8
   <h3>פניות, תוכן ותשתית</h3>
   <div class="ent">
     <div class="panel"><h3>Leads · LeadStatusHistory</h3><table>
-      <tr><td>Type</td><td>enum</td><td>Question (F10) / Quote (F11) / Contact / Visit (F23)</td></tr>
+      <tr><td>Type</td><td>enum</td><td>Question (F10) / Quote (F11) / Contact</td></tr>
       <tr><td>ProductId, OptionsSnapshot</td><td></td><td>הדגם שהלקוח צפה בו</td></tr>
       <tr><td>Name, Phone, Email, Message</td><td></td><td>פרטי הפנייה</td></tr>
       <tr><td>ConsentAt</td><td>datetime</td><td>אישור יצירת קשר (חובה)</td></tr>
@@ -653,7 +652,7 @@ pre{margin:0;background:var(--code);border:1px solid var(--rule);border-radius:8
       <li>המחיר, ההנחה ודמי ההובלה מחושבים בשרת בכל קריאה. ה-Client מציג בלבד</li>
       <li>קופון: בדיקת תוקף, מינימום הזמנה, קטגוריה ומכסת שימוש. שגיאה ברורה ללקוח (F32)</li>
       <li>וריאציה שאזלה או מוצר שהוסתר אחרי שנכנס לסל: השורה מסומנת, ואי אפשר להמשיך לתשלום</li>
-      <li>דמי הובלה: בשלב ראשון לפי טבלת ערים פשוטה. מודל האזורים המלא (F30) לבירור</li>
+      <li>דמי הובלה: מחיר הובלה קבוע לכל מוצר (<code>Products.DeliveryFee</code>), מוכפל בכמות, ומסוכם לכל הסל (F30)</li>
     </ul></div>
 
   <div class="req"><h3>R5. הזמנה ותשלום בנדרים פלוס <span class="tag t-must">חובה</span></h3>
@@ -754,7 +753,7 @@ pre{margin:0;background:var(--code);border:1px solid var(--rule);border-radius:8
       <tr><td class="f">POST</td><td class="f">/api/orders</td><td>יצירת הזמנה ממתינה לתשלום והחזרת נתוני iframe</td><td class="f">201, 400, 409</td></tr>
       <tr><td class="f">GET</td><td class="f">/api/orders/{number}/status</td><td>מצב לעמוד "ההזמנה בעיבוד"</td><td class="f">200, 404</td></tr>
       <tr><td class="f">POST</td><td class="f">/api/payments/nedarim/callback</td><td>Callback שרת-לשרת</td><td class="f">200 (גם בכפילות), 400</td></tr>
-      <tr><td class="f">POST</td><td class="f">/api/leads</td><td>שאלה, הצעת מחיר, צור קשר, תיאום ביקור</td><td class="f">202, 400, 429</td></tr>
+      <tr><td class="f">POST</td><td class="f">/api/leads</td><td>שאלה, הצעת מחיר, צור קשר</td><td class="f">202, 400, 429</td></tr>
       <tr class="grp"><td colspan="4">ניהול (Role=Admin)</td></tr>
       <tr><td class="f">GET</td><td class="f">/api/admin/dashboard</td><td>הזמנות היום, מחזור החודש, ממתינות לתיאום</td><td class="f">200 (Cache)</td></tr>
       <tr><td class="f">GET</td><td class="f">/api/admin/orders</td><td>רשימה עם סינון, חיפוש, מיון ודפדוף</td><td class="f">200, 400</td></tr>
@@ -903,7 +902,7 @@ pre{margin:0;background:var(--code);border:1px solid var(--rule);border-radius:8
       <tr><td class="id">T-12</td><td>Facets וטווח מחיר</td><td>ספירה לכל ערך מסנן לפי הסינון הנוכחי, מחיר מינימלי ומקסימלי</td><td>שדות <code>facets</code> ו-<code>priceRange</code> בתשובה</td><td>T-11</td><td class="d">2</td><td class="f">F03, R1</td></tr>
       <tr><td class="id">T-13</td><td>חיפוש והשלמה</td><td>Full-Text Index בעברית, Endpoint השלמה</td><td><code>GET /products/suggest</code></td><td>T-11</td><td class="d">2</td><td class="f">F02, R2</td></tr>
       <tr><td class="id">T-14</td><td>עמוד מוצר</td><td>מטריצת וריאציות, תמונות לפי צבע, תוספות, מפרט, 301 ל-Slug ישן</td><td><code>GET /products/{slug}</code></td><td>T-11</td><td class="d">2</td><td class="f">F06–F09, R3</td></tr>
-      <tr><td class="id">T-15</td><td>מבצעים מתוזמנים</td><td>מחיר מבצע לפי תאריכים, עמוד מבצעים, תאריך סיום לספירה לאחור</td><td>מסנן <code>onSale</code> ושדה <code>saleEndsAt</code></td><td>T-11</td><td class="d">1</td><td class="f">F05, F08</td></tr>
+      <tr><td class="id">T-15</td><td>מבצעים</td><td>מחיר מבצע קבוע (בלי תאריכים), עמוד מבצעים</td><td>מסנן <code>onSale</code></td><td>T-11</td><td class="d">0.5</td><td class="f">F05, F08</td></tr>
 
       <tr class="grp"><td colspan="7">שלב 2 · קטלוג, Angular</td></tr>
       <tr><td class="id">T-20</td><td>מבנה האתר</td><td>Header, תפריט לפי חדרים, Footer, SSR, Interceptors, טיפול בשגיאות</td><td>Layout שרץ ב-SSR</td><td>T-10</td><td class="d">3</td><td class="f">F01, R10</td></tr>
@@ -911,12 +910,12 @@ pre{margin:0;background:var(--code);border:1px solid var(--rule);border-radius:8
       <tr><td class="id">T-22</td><td>חיפוש בכותרת</td><td>השלמה עם debounce וביטול בקשות, עמוד תוצאות</td><td>רכיב חיפוש עם בדיקה</td><td>T-13, T-20</td><td class="d">1.5</td><td class="f">F02, R10</td></tr>
       <tr><td class="id">T-23</td><td>עמוד מוצר</td><td>גלריה, בחירת וריאציות ועדכון מחיר מיידי, "אזל", טאבים, תגי אמון</td><td>עמוד מוצר מלא</td><td>T-14, T-20</td><td class="d">4</td><td class="f">F06–F09, F13</td></tr>
       <tr><td class="id">T-24</td><td>פניות: צד שרת</td><td>Endpoint פניות, Turnstile, Rate Limit, מייל לחנות, תיבת הסכמה</td><td><code>POST /leads</code></td><td>T-04</td><td class="d">1.5</td><td class="f">F10, F11, F23, F39</td></tr>
-      <tr><td class="id">T-25</td><td>פניות: טפסים</td><td>"יש לך שאלה?", "קבלו הצעת מחיר", תיאום ביקור</td><td>טפסים עם Validation ומצבי UI</td><td>T-23, T-24</td><td class="d">1.5</td><td class="f">F10, F11, F23</td></tr>
+      <tr><td class="id">T-25</td><td>פניות: טפסים</td><td>"יש לך שאלה?" (בכל מוצר), "קבלו הצעת מחיר"</td><td>טפסים עם Validation ומצבי UI</td><td>T-23, T-24</td><td class="d">1.5</td><td class="f">F10, F11, F23</td></tr>
       <tr><td class="id">T-26</td><td>דף הבית ותוכן</td><td>באנר, אריחי חדרים, מבצעי השבוע, אולם התצוגה, עמודי תוכן</td><td>דף בית ועמודי תוכן</td><td>T-20, T-46</td><td class="d">2</td><td class="f">F01, F05, F23</td></tr>
 
       <tr class="grp"><td colspan="7">שלב 3 · סל, קופה ותשלום</td></tr>
-      <tr><td class="id">T-30</td><td>סל: צד שרת</td><td>סל לאורח ולמחובר, איחוד, חישוב מחיר בשרת, קופון, הובלה לפי עיר</td><td>Endpoints של הסל עם Unit Tests</td><td>T-14</td><td class="d">3</td><td class="f">F14, F15, F32, R4</td></tr>
-      <tr><td class="id">T-31</td><td>סל: Angular</td><td>חלון סל קטן, עמוד סל, קופון, בחירת עיר</td><td>סל עובד מקצה לקצה</td><td>T-30, T-23</td><td class="d">2</td><td class="f">F14, F15</td></tr>
+      <tr><td class="id">T-30</td><td>סל: צד שרת</td><td>סל לאורח ולמחובר, איחוד, חישוב מחיר בשרת, קופון, הובלה לפי מחיר המוצר</td><td>Endpoints של הסל עם Unit Tests</td><td>T-14</td><td class="d">3</td><td class="f">F14, F15, F32, R4</td></tr>
+      <tr><td class="id">T-31</td><td>סל: Angular</td><td>חלון סל קטן, עמוד סל, קופון, הצגת עלות ההובלה</td><td>סל עובד מקצה לקצה</td><td>T-30, T-23</td><td class="d">2</td><td class="f">F14, F15</td></tr>
       <tr><td class="id">T-32</td><td>יצירת הזמנה</td><td>טופס פרטים, הזמנה ממתינה עם סכום נעול ו-Nonce, Snapshot לשורות</td><td><code>POST /orders</code></td><td>T-30</td><td class="d">2</td><td class="f">F16, R5</td></tr>
       <tr><td class="id">T-33</td><td>iframe נדרים פלוס</td><td>הטמעה, התאמת גובה, FinishTransaction2, מצבי המתנה ושגיאה</td><td>עמוד תשלום מול מסוף בדיקות</td><td>T-32</td><td class="d">2</td><td class="f">F17, R5</td></tr>
       <tr><td class="id">T-34</td><td>Callback ו-Idempotency</td><td>בדיקת Nonce וסכום, UNIQUE על עסקה, טרנזקציה אחת, הורדת מלאי מותנית, Outbox</td><td>Endpoint ו-3 בדיקות Integration</td><td>T-32</td><td class="d">2.5</td><td class="f">F17, F18, R5</td></tr>
@@ -955,8 +954,8 @@ pre{margin:0;background:var(--code);border:1px solid var(--rule);border-radius:8
       <tr><td class="id">T-72</td><td>הדרכת בעלת החנות</td><td>דף הסבר להעלאת מוצרים, תמונות ומאפיינים, ופגישת הדרכה</td><td>מדריך קצר</td><td>T-42</td><td class="d">1</td><td class="f">F26</td></tr>
       <tr><td class="id">T-73</td><td>השקה</td><td>מעבר למסוף אמיתי, DNS, הפניות 301 מאתר קודם, בדיקה אחרונה</td><td>אתר באוויר</td><td>T-50, T-62, T-71</td><td class="d">1</td><td class="f">—</td></tr>
 
-      <tr class="sum"><td colspan="5">סה"כ, בלי מרווח ביטחון</td><td class="d">105</td><td></td></tr>
-      <tr class="sum"><td colspan="5">כולל 15% מרווח ביטחון</td><td class="d">~121</td><td class="f">כ-24 שבועות</td></tr>
+      <tr class="sum"><td colspan="5">סה"כ, בלי מרווח ביטחון</td><td class="d">104.5</td><td></td></tr>
+      <tr class="sum"><td colspan="5">כולל 15% מרווח ביטחון</td><td class="d">~120</td><td class="f">כ-24 שבועות</td></tr>
     </tbody>
   </table></div>
 </section>
@@ -968,7 +967,7 @@ pre{margin:0;background:var(--code);border:1px solid var(--rule);border-radius:8
     <thead><tr><th>שלב</th><th>משימות</th><th>ימים</th><th>תנאי לסיום</th></tr></thead>
     <tbody>
       <tr><td>0 · תכנון והקמה</td><td class="f">T-00 … T-05</td><td class="d">12</td><td>שלד רץ, DB עם נתוני Seed, התחברות עובדת</td></tr>
-      <tr><td>1 · קטלוג, שרת</td><td class="f">T-10 … T-15</td><td class="d">12.5</td><td>כל ה-Endpoints הציבוריים של הקטלוג מחזירים DTOs מדופדפים</td></tr>
+      <tr><td>1 · קטלוג, שרת</td><td class="f">T-10 … T-15</td><td class="d">12</td><td>כל ה-Endpoints הציבוריים של הקטלוג מחזירים DTOs מדופדפים</td></tr>
       <tr><td>2 · קטלוג, Angular</td><td class="f">T-20 … T-26</td><td class="d">17.5</td><td>אפשר לגלוש, לסנן, לחפש ולשאול על מוצר</td></tr>
       <tr><td>3 · סל ותשלום</td><td class="f">T-30 … T-37</td><td class="d">16.5</td><td>רכישה מלאה מול מסוף הבדיקות</td></tr>
       <tr><td>4 · ממשק ניהול</td><td class="f">T-40 … T-49</td><td class="d">24</td><td>בעלת החנות יכולה לנהל מוצרים, הזמנות ותוכן לבד</td></tr>
@@ -1002,11 +1001,9 @@ pre{margin:0;background:var(--code);border:1px solid var(--rule);border-radius:8
     </ul></div>
     <div class="panel"><h3>לבירור <span class="tag t-q">יתווסף להערכה אחרי החלטה</span></h3><ul>
       <li>F12 מוצרים משלימים: כ-2 ימים</li>
-      <li>F16 קנייה כאורח לעומת חשבון: כלול בבסיס, השינוי קטן</li>
-      <li>F30 אזורי הובלה מלאים: כ-2.5 ימים (במקום טבלת ערים פשוטה)</li>
-      <li>F31 מסך ניהול פניות: כ-1.5 ימים (הפניות כבר נשמרות)</li>
+            <li>F31 מסך ניהול פניות: כ-1.5 ימים (הפניות כבר נשמרות)</li>
       <li>F38 חשבוניות דרך מערכת חיצונית: כ-2 ימים</li>
-      <li>ספריית בדים לעומת עיגולי צבע: המודל תומך בשניהם, וההבדל הוא בממשק בלבד</li>
+      <li>F40 צ'אט עם בינה מלאכותית (Claude API עם כלי חיפוש מוצרים): כ-4–5 ימים, ועלות שימוש של דולרים בודדים בחודש</li>
       <li>ייבוא מוצרים מאקסל: כ-2 ימים</li>
     </ul></div>
   </div>

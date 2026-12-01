@@ -3,7 +3,7 @@
 E-commerce site for a single-branch furniture store (Hebrew, RTL), with a self-service showroom and an admin panel the store owner runs herself.
 
 ## Read first
-- `docs/spec/איפיון חנות רהיטים.html` — the product spec. Features are F01–F39; sections marked "לבירור" are undecided and out of scope until decided.
+- `docs/spec/איפיון חנות רהיטים.html` — the product spec. Features are F01–F40; sections marked "לבירור" are undecided and out of scope until decided.
 - `docs/work-plan.html` — the development plan: stack, project structure, data model, requirements R1–R12, API contract, status transitions, indexes, cache, tests, and tasks T-00…T-73 with dependencies. **This is the source of truth for how to build.**
 - `docs/design/` — design inspiration (turquoise + gold, Frank Ruhl Libre + Assistant) and the admin screen for category attributes.
 - `docs/decisions.md` — decisions already taken. Do not reopen them without being asked.
@@ -31,6 +31,7 @@ Same structure as the owner's earlier project `tamarmargi/RequestsSystem` (see w
 - Optimistic concurrency with `rowversion`; a stale update returns 409 with the current state. Bulk operations: up to 100 items, partial success.
 - Prices, discounts and delivery fees are always computed on the server. Only the Nedarim Plus callback marks an order as paid; the callback is idempotent.
 - Categories have dynamic attributes (Attributes, AttributeOptions, CategoryAttributes, ProductAttributeValues); never add per-category columns to Products.
+- Delivery fee is a fixed price per product (`Products.DeliveryFee`), summed in the cart; no delivery zones. Up to 12 installments on every order. Sales are permanent (no end dates).
 - No WhatsApp or SMS anywhere. Customer email = order confirmation and password reset only.
 - Database portability (keep a future move to PostgreSQL cheap):
   1. Store dates in UTC (`DateTime.UtcNow`); convert to Israel time only for display.

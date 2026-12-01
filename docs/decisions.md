@@ -12,3 +12,4 @@
 | D8 | No microservices / RabbitMQ / Redis / BFF / load balancer at launch | Single developer, single store; adds servers and failure points without measurable gain | Add when measurements show a need (cache interfaces allow Redis later) |
 | D9 | Payment: Nedarim Plus iframe + server callback | No PCI scope; only the callback marks an order paid | — |
 | D10 | Communication: email only (order confirmation, password reset); delivery coordinated by phone | Store owner's request | WhatsApp, SMS, status-change emails (removed) |
+| D11 | Store owner's answers (Dec 2026): fixed delivery price per product; up to 12 installments on every order; permanent sales; upholstered bed = one product with storage-box and frame options, mattress sold separately; colour chosen from a material image; showroom visits without appointment | Owner's decisions | Delivery zones by city; time-limited sales with countdown; visit booking form |
