@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>מאפייני קטגוריה</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@500;700&family=Assistant:wght@400;600;700;800&display=swap">
+<style>
+:root{--t9:#0B3B3E;--t7:#0F5E62;--t5:#178486;--t1:#DDF0EE;--t0:#F0F8F7;--g6:#A47E2C;--g5:#C29A44;--g1:#F7EDD6;--cream:#FBF8F1;--ink:#1B2A2B;--mut:#627372;--line:#E7E0D2;--red:#A34A26;--redbg:#FCE9E2}
+*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+body{margin:0;background:#EDEAE3;font-family:"Assistant",Arial,sans-serif;color:var(--ink);font-size:15px;line-height:1.55}
+.doc{max-width:1280px;margin:0 auto;padding:36px 16px 70px}
+.doc>h1{font-family:"Frank Ruhl Libre",serif;font-size:2.4rem;color:var(--t9);margin:0 0 6px}
+.doc>p{color:var(--mut);max-width:85ch;margin:0}
+.step{margin-top:44px;display:grid;gap:12px}
+.step h2{font-family:"Frank Ruhl Libre",serif;font-size:1.6rem;color:var(--t9);margin:0;display:flex;gap:12px;align-items:center}
+.step h2 span{width:36px;height:36px;border-radius:50%;background:var(--g5);color:#fff;display:grid;place-items:center;font-family:"Assistant";font-size:1.1rem;flex:none}
+.step>p{margin:0;color:var(--mut);max-width:90ch}
+.board{overflow-x:auto;padding:4px 2px 12px}
+.frame{width:1180px;background:#fff;border-radius:14px;overflow:hidden;box-shadow:0 16px 44px -20px rgba(11,59,62,.35),0 0 0 1px rgba(11,59,62,.08)}
+.chrome{display:flex;align-items:center;gap:6px;padding:9px 14px;background:#F3F1EC;direction:ltr}
+.chrome i{width:10px;height:10px;border-radius:50%;background:#D8D2C6}
+.chrome span{flex:1;margin-left:10px;background:#fff;border-radius:6px;padding:3px 10px;font-size:12px;color:var(--mut);font-family:Consolas,monospace}
+.adm{display:grid;grid-template-columns:200px 1fr;min-height:560px;background:var(--cream)}
+.side{background:var(--t9);color:#C9DADA;padding:20px 14px;display:grid;gap:3px;align-content:start;font-size:14px}
+.side b.logo{color:#fff;font-family:"Frank Ruhl Libre",serif;font-size:19px;margin-bottom:14px}
+.side span{padding:7px 10px;border-radius:8px}
+.side span.on{background:rgba(229,203,138,.15);color:#E5CB8A;font-weight:700}
+.main{padding:22px 26px;display:grid;gap:16px;align-content:start}
+.crumbs{font-size:13px;color:var(--mut)}
+.row{display:flex;align-items:center;gap:10px}
+.sb{justify-content:space-between}
+h3{font-family:"Frank Ruhl Libre",serif;color:var(--t9);margin:0;font-size:26px}
+.tabs{display:flex;border-bottom:1px solid var(--line);font-weight:700;font-size:14px}
+.tabs span{padding:9px 16px;color:var(--mut)}
+.tabs span.on{color:var(--t9);box-shadow:inset 0 -3px 0 var(--g5)}
+.btn{display:inline-flex;align-items:center;gap:6px;border-radius:99px;padding:8px 16px;font-weight:700;font-size:14px;border:1.5px solid transparent;white-space:nowrap}
+.btn.g{background:var(--g5);color:#fff}.btn.t{background:var(--t7);color:#fff}.btn.o{border-color:var(--t7);color:var(--t7);background:#fff}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px 18px;display:grid;gap:12px}
+.inh{background:var(--t0);border:1px dashed #B8D9D6;border-radius:12px;padding:10px 14px;font-size:13.5px;color:var(--t7);display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.inh .pill{background:#fff}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{font-size:12px;color:var(--mut);font-weight:700;text-align:right;padding:8px 10px;background:var(--t0);white-space:nowrap}
+th.c,td.c{text-align:center}
+td{padding:10px;border-bottom:1px solid var(--line);vertical-align:middle}
+.drag{color:#B9C4C2;font-size:18px;cursor:grab;width:22px}
+.nm b{display:block;font-size:15px}
+.nm small{color:var(--mut);font-size:12.5px}
+.type{font-size:12px;font-weight:700;padding:3px 10px;border-radius:99px;background:var(--t1);color:var(--t7);white-space:nowrap}
+.type.num{background:#E8EEF9;color:#2F4F8A}.type.bool{background:var(--g1);color:#8C6A22}.type.txt{background:#EEE;color:#555}
+.tg{width:38px;height:22px;border-radius:99px;background:#D9DFDD;position:relative;display:inline-block;vertical-align:middle}
+.tg::after{content:"";position:absolute;top:3px;right:3px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25)}
+.tg.on{background:var(--t7)}.tg.on::after{right:auto;left:3px}
+.sw{display:inline-block;width:16px;height:16px;border-radius:50%;box-shadow:0 0 0 1px rgba(0,0,0,.15);margin-left:3px;vertical-align:middle}
+.x{color:var(--mut);font-size:16px}
+.pill{display:inline-block;font-size:12.5px;padding:3px 10px;border-radius:99px;border:1px solid var(--line);background:#fff;white-space:nowrap}
+.pop{position:relative;width:360px;background:#fff;border-radius:14px;box-shadow:0 14px 38px rgba(0,0,0,.18);border:1px solid var(--line);padding:12px;display:grid;gap:6px}
+.fld{border:1px solid var(--line);border-radius:10px;padding:9px 12px;color:var(--mut);background:#fff;font-size:14px}
+.fld.f{border-color:var(--t7);color:var(--ink)}
+.opt{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;font-size:14px}
+.opt:hover,.opt.h{background:var(--t0)}
+.opt small{color:var(--mut);margin-inline-start:auto}
+.dlg{width:620px;margin:0 auto;background:#fff;border-radius:16px;box-shadow:0 20px 50px rgba(0,0,0,.25);padding:22px 24px;display:grid;gap:14px}
+.types{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.types div{border:1.5px solid var(--line);border-radius:12px;padding:10px 8px;text-align:center;font-size:13px;display:grid;gap:4px}
+.types div b{font-size:14px}
+.types div.on{border-color:var(--t7);background:var(--t0)}
+.types div small{color:var(--mut);font-size:11.5px}
+.lbl{font-weight:700;font-size:14px}
+.vals{display:grid;gap:6px}
+.vals .row{border:1px solid var(--line);border-radius:10px;padding:7px 10px}
+.vals .sq{width:26px;height:26px;border-radius:6px;box-shadow:0 0 0 1px rgba(0,0,0,.12);flex:none}
+.note{background:var(--g1);border-inline-start:3px solid var(--g5);border-radius:8px;padding:10px 12px;font-size:13.5px;color:#6E5520}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.ff{display:grid;gap:6px}
+.ff .lbl small{color:var(--red);font-weight:700}
+.ff .hint{font-size:12px;color:var(--mut)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:99px;padding:5px 12px;font-size:13px;background:#fff}
+.chip.on{border-color:var(--t7);background:var(--t0);color:var(--t9);font-weight:700}
+.badge{font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:6px;background:var(--g1);color:#8C6A22}
+.site{display:grid;grid-template-columns:250px 1fr;gap:22px;padding:22px 26px;background:#fff}
+.flt{display:grid;gap:16px;align-content:start}
+.flt .grp{display:grid;gap:6px;font-size:14px}
+.flt .grp b{font-size:14px}
+.ck{display:flex;gap:8px;align-items:center;color:var(--ink)}
+.ck i{width:15px;height:15px;border:1.5px solid #9CC7C3;border-radius:4px;flex:none}
+.ck i.on{background:var(--t7);border-color:var(--t7)}
+.ck small{color:var(--mut);margin-inline-start:auto}
+.explain{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.explain div{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:13.5px;display:grid;gap:4px}
+.explain b{color:var(--t9);font-size:14.5px}
+</style>
+</head>
+<body>
+<div class="doc">
+<h1>איך מגדירים מאפיינים לקטגוריה</h1>
+<p>דוגמה: המנהלת פותחת קטגוריה חדשה בשם "ספות" ומחליטה אילו מאפיינים יהיו לה. ארבעה שלבים: שיוך מאפיינים לקטגוריה, יצירת מאפיין חדש כשחסר, מילוי המאפיינים בכל מוצר, והתוצאה באתר.</p>
+
+<!-- ============ STEP 1 ============ -->
+<section class="step">
+  <h2><span>1</span>שיוך מאפיינים לקטגוריה</h2>
+  <p>בעריכת הקטגוריה יש לשונית "מאפיינים". מאפיינים של קטגוריית האב מופיעים למעלה אוטומטית. למטה בוחרים מאפיינים מהספרייה, ולכל אחד מחליטים איך הוא מתנהג.</p>
+  <div class="explain">
+    <div><b>חובה</b>אי אפשר לפרסם מוצר בלי למלא את המאפיין</div>
+    <div><b>מסנן באתר</b>מופיע בצד עמוד הקטגוריה, ולקוחות יכולים לסנן לפיו</div>
+    <div><b>משפיע על מחיר</b>יוצר וריאציות: לכל ערך אפשר מחיר ומלאי משלו</div>
+    <div><b>במפרט</b>מוצג בטאב "מפרט ומידות" בעמוד המוצר</div>
+  </div>
+  <div class="board"><div class="frame">
+    <div class="chrome"><i></i><i></i><i></i><span>store.co.il/admin/categories/sofas</span></div>
+    <div class="adm">
+      <div class="side"><b class="logo">ניהול</b><span>לוח בקרה</span><span>הזמנות</span><span>מוצרים</span><span class="on">קטגוריות</span><span>ספריית מאפיינים</span><span>תוכן ובאנרים</span><span>קופונים</span></div>
+      <div class="main">
+        <div class="crumbs">קטגוריות › סלון ומערכות ישיבה › <b>ספות</b></div>
+        <div class="row sb"><h3>ספות</h3><div class="row"><span class="btn o">ביטול</span><span class="btn g">שמירה</span></div></div>
+        <div class="tabs"><span>פרטים</span><span class="on">מאפיינים</span><span>תמונה ובאנר</span><span>SEO</span></div>
+        <div class="inh">↰ עובר בירושה מ"סלון ומערכות ישיבה": <span class="pill">מידות (רוחב × עומק × גובה)</span><span class="pill">מותג</span><span class="pill">זמן אספקה</span><span style="margin-inline-start:auto;font-size:12.5px">משנים בקטגוריית האב</span></div>
+        <div class="card">
+          <div class="row sb"><b style="font-size:16px">מאפיינים של "ספות"</b><span class="btn t">+ הוספת מאפיין</span></div>
+          <table>
+            <thead><tr><th></th><th>מאפיין</th><th>סוג</th><th>ערכים</th><th class="c">חובה</th><th class="c">מסנן באתר</th><th class="c">משפיע על מחיר</th><th class="c">במפרט</th><th></th></tr></thead>
+            <tbody>
+              <tr><td class="drag">⋮⋮</td><td class="nm"><b>צבע ריפוד</b><small>משותף גם ל"מיטות מרופדות"</small></td><td><span class="type">בחירה מרשימה</span></td><td><span class="sw" style="background:#1D5C55"></span><span class="sw" style="background:#8E9AA0"></span><span class="sw" style="background:#C9B79C"></span><span class="sw" style="background:#3B3B3B"></span> <small style="color:var(--mut)">+8</small></td><td class="c"><span class="tg on"></span></td><td class="c"><span class="tg on"></span></td><td class="c"><span class="tg on"></span></td><td class="c"><span class="tg on"></span></td><td class="x">✕</td></tr>
+              <tr><td class="drag">⋮⋮</td><td class="nm"><b>מספר מושבים</b></td><td><span class="type num">מספר</span></td><td style="color:var(--mut)">1–5</td><td class="c"><span class="tg on"></span></td><td class="c"><span class="tg on"></span></td><td class="c"><span class="tg"></span></td><td class="c"><span class="tg on"></span></td><td class="x">✕</td></tr>
+              <tr><td class="drag">⋮⋮</td><td class="nm"><b>נפתחת למיטה</b></td><td><span class="type bool">כן / לא</span></td><td style="color:var(--mut)">כן · לא</td><td class="c"><span class="tg on"></span></td><td class="c"><span class="tg on"></span></td><td class="c"><span class="tg"></span></td><td class="c"><span class="tg on"></span></td><td class="x">✕</td></tr>
+              <tr><td class="drag">⋮⋮</td><td class="nm"><b>מידת מיטה פתוחה</b></td><td><span class="type txt">טקסט חופשי</span></td><td style="color:var(--mut)">לדוגמה: 160/190</td><td class="c"><span class="tg"></span></td><td class="c"><span class="tg"></span></td><td class="c"><span class="tg"></span></td><td class="c"><span class="tg on"></span></td><td class="x">✕</td></tr>
+              <tr><td class="drag">⋮⋮</td><td class="nm"><b>ארגז מצעים</b></td><td><span class="type bool">כן / לא</span></td><td style="color:var(--mut)">כן · לא</td><td class="c"><span class="tg"></span></td><td class="c"><span class="tg on"></span></td><td class="c"><span class="tg"></span></td><td class="c"><span class="tg on"></span></td><td class="x">✕</td></tr>
+              <tr><td class="drag">⋮⋮</td><td class="nm"><b>סוג בד</b></td><td><span class="type">בחירה מרשימה</span></td><td><span class="pill">קטיפה</span> <span class="pill">פשתן</span> <span class="pill">דמוי עור</span></td><td class="c"><span class="tg"></span></td><td class="c"><span class="tg on"></span></td><td class="c"><span class="tg"></span></td><td class="c"><span class="tg on"></span></td><td class="x">✕</td></tr>
+              <tr><td class="drag">⋮⋮</td><td class="nm"><b>כיוון פינה</b><small>רק לספות פינתיות</small></td><td><span class="type">בחירה מרשימה</span></td><td><span class="pill">ימין</span> <span class="pill">שמאל</span></td><td class="c"><span class="tg"></span></td><td class="c"><span class="tg"></span></td><td class="c"><span class="tg on"></span></td><td class="c"><span class="tg"></span></td><td class="x">✕</td></tr>
+            </tbody>
+          </table>
+          <div class="row" style="gap:14px;align-items:flex-start">
+            <div class="pop">
+              <div class="fld f">🔍 נפ|</div>
+              <div class="opt h">נפתחת למיטה <small>כבר בקטגוריה</small></div>
+              <div class="opt">נפח ארגז <small>מספר · ליטר</small></div>
+              <div class="opt" style="color:var(--t7);font-weight:700;border-top:1px solid var(--line);border-radius:0;padding-top:10px">+ יצירת מאפיין חדש…</div>
+            </div>
+            <div class="note" style="flex:1">לחיצה על "+ הוספת מאפיין" פותחת חיפוש בספריית המאפיינים. אם המאפיין כבר קיים, למשל "צבע ריפוד" שמוגדר גם במיטות מרופדות, בוחרים אותו, וכל הערכים שלו (הצבעים) כבר שם. אם אין, יוצרים חדש (שלב 2). את הסדר קובעים בגרירה ⋮⋮, והוא הסדר בטופס, במסננים ובמפרט.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div></div>
+</section>
+
+<!-- ============ STEP 2 ============ -->
+<section class="step">
+  <h2><span>2</span>יצירת מאפיין חדש</h2>
+  <p>כשמאפיין לא קיים בספרייה, יוצרים אותו בחלון קצר. הדבר החשוב הוא <b>הסוג</b>, כי הוא קובע איך ממלאים את המאפיין במוצר ואיך מסננים לפיו באתר.</p>
+  <div class="board"><div class="frame" style="width:1000px"><div style="background:rgba(11,59,62,.45);padding:34px 20px">
+    <div class="dlg">
+      <div class="row sb"><h3 style="font-size:22px">מאפיין חדש</h3><span class="x">✕</span></div>
+      <div class="ff"><span class="lbl">שם המאפיין</span><span class="fld f">צבע ריפוד</span></div>
+      <div class="ff"><span class="lbl">סוג</span>
+        <div class="types">
+          <div class="on"><b>בחירה מרשימה</b><small>ערך אחד מתוך רשימה. צבע, סוג בד</small></div>
+          <div><b>כמה ערכים</b><small>כמה מהרשימה. "מתאים ל: סלון, חדר אירוח"</small></div>
+          <div><b>מספר</b><small>עם יחידה. מושבים, דלתות, גובה</small></div>
+          <div><b>כן / לא</b><small>נפתחת למיטה, ארגז מצעים</small></div>
+          <div><b>טקסט חופשי</b><small>רק לתצוגה. לא מסננים לפיו</small></div>
+        </div></div>
+      <div class="ff"><span class="lbl">ערכים</span>
+        <div class="vals">
+          <div class="row"><span class="drag">⋮⋮</span><span class="sq" style="background:#1D5C55"></span><span style="flex:1">ירוק בקבוק</span><span class="pill">צבע</span><span class="x">✕</span></div>
+          <div class="row"><span class="drag">⋮⋮</span><span class="sq" style="background:linear-gradient(135deg,#B9A27A,#d8c49c 45%,#a99068)"></span><span style="flex:1">קטיפה Soft 510</span><span class="pill">תמונת בד</span><span class="x">✕</span></div>
+          <div class="row"><span class="drag">⋮⋮</span><span class="sq" style="background:#8E9AA0"></span><span style="flex:1">אפור</span><span class="pill">צבע</span><span class="x">✕</span></div>
+          <div class="row" style="border-style:dashed;color:var(--t7);font-weight:700">+ הוספת ערך</div>
+        </div>
+        <span class="hint" style="font-size:12.5px;color:var(--mut)">לכל ערך אפשר לבחור עיגול צבע או להעלות תמונה קטנה של הבד. כך שתי האפשרויות לבחירת צבע שהתלבטנו עליהן נתמכות.</span></div>
+      <div class="row sb" style="border-top:1px solid var(--line);padding-top:12px"><span style="font-size:13px;color:var(--mut)">המאפיין נשמר בספרייה ויהיה זמין גם לקטגוריות אחרות</span><div class="row"><span class="btn o">ביטול</span><span class="btn g">יצירה והוספה ל"ספות"</span></div></div>
+    </div>
+  </div></div></div>
+</section>
+
+<!-- ============ STEP 3 ============ -->
+<section class="step">
+  <h2><span>3</span>טופס המוצר נבנה לבד</h2>
+  <p>כשמוסיפים ספה חדשה, הלשונית "מאפיינים" בטופס המוצר מציגה בדיוק את השדות שהוגדרו לקטגוריה, בסדר שנקבע. כל שדה מוצג לפי הסוג שלו. מאפיין שמשפיע על מחיר יוצר וריאציות, ובהן קובעים מחיר ומלאי.</p>
+  <div class="board"><div class="frame">
+    <div class="chrome"><i></i><i></i><i></i><span>store.co.il/admin/products/new</span></div>
+    <div class="adm">
+      <div class="side"><b class="logo">ניהול</b><span>לוח בקרה</span><span>הזמנות</span><span class="on">מוצרים</span><span>קטגוריות</span><span>ספריית מאפיינים</span><span>תוכן ובאנרים</span></div>
+      <div class="main">
+        <div class="crumbs">מוצרים › מוצר חדש</div>
+        <div class="row sb"><h3>ספה דגם ונציה</h3><div class="row"><span class="pill">טיוטה</span><span class="btn g">שמירה</span></div></div>
+        <div class="tabs"><span>פרטים כלליים</span><span class="on">מאפיינים</span><span>וריאציות ומחירים</span><span>תמונות</span><span>SEO</span></div>
+        <div class="row" style="font-size:13px;color:var(--mut)">קטגוריה: <span class="pill">ספות</span> · השדות למטה נקבעו בהגדרות הקטגוריה</div>
+        <div class="card"><div class="grid2">
+          <div class="ff"><span class="lbl">צבע ריפוד <small>*</small> <span class="badge">משפיע על מחיר</span></span>
+            <div class="chips"><span class="chip on"><span class="sw" style="background:#1D5C55"></span>ירוק בקבוק</span><span class="chip on"><span class="sw" style="background:#8E9AA0"></span>אפור</span><span class="chip"><span class="sw" style="background:#C9B79C"></span>בז'</span><span class="chip"><span class="sw" style="background:#3B3B3B"></span>שחור</span><span class="chip" style="color:var(--t7)">+ עוד</span></div>
+            <span class="hint">2 צבעים נבחרו ← 2 וריאציות. מחיר ומלאי לכל צבע בלשונית "וריאציות ומחירים"</span></div>
+          <div class="ff"><span class="lbl">מספר מושבים <small>*</small></span><span class="fld f" style="width:120px">3</span></div>
+          <div class="ff"><span class="lbl">נפתחת למיטה <small>*</small></span><div class="row"><span class="tg on"></span><span>כן</span></div></div>
+          <div class="ff"><span class="lbl">מידת מיטה פתוחה</span><span class="fld f">160/190 ס"מ</span></div>
+          <div class="ff"><span class="lbl">ארגז מצעים</span><div class="row"><span class="tg on"></span><span>כן</span></div></div>
+          <div class="ff"><span class="lbl">סוג בד</span><span class="fld f">קטיפה ▾</span></div>
+          <div class="ff"><span class="lbl">כיוון פינה <span class="badge">משפיע על מחיר</span></span><div class="chips"><span class="chip">ימין</span><span class="chip">שמאל</span></div><span class="hint">ריק = לא רלוונטי לדגם הזה</span></div>
+          <div class="ff"><span class="lbl">מותג</span><span class="fld f">מגה פולימרים ▾</span><span class="hint">↰ מקטגוריית האב</span></div>
+        </div></div>
+        <div class="note">כשמנסים לפרסם מוצר שחסר בו שדה חובה, השמירה כטיוטה עובדת, אבל הפרסום נחסם עם הודעה ברורה, למשל: "חסר: מספר מושבים".</div>
+      </div>
+    </div>
+  </div></div>
+</section>
+
+<!-- ============ STEP 4 ============ -->
+<section class="step">
+  <h2><span>4</span>התוצאה באתר</h2>
+  <p>בעמוד הקטגוריה "ספות" מופיעים לבד המסננים שסומנו "מסנן באתר", עם מספר המוצרים לכל ערך. הספירה מחושבת בשרת לפי הסינון הנוכחי. בעמוד המוצר, טאב "מפרט ומידות" מציג את כל המאפיינים שסומנו "במפרט".</p>
+  <div class="board"><div class="frame">
+    <div class="chrome"><i></i><i></i><i></i><span>store.co.il/category/sofas</span></div>
+    <div class="site">
+      <div class="flt">
+        <div class="grp"><b>צבע ריפוד</b><div class="chips"><span class="chip on"><span class="sw" style="background:#1D5C55"></span>ירוק בקבוק <small>(6)</small></span><span class="chip"><span class="sw" style="background:#8E9AA0"></span>אפור <small>(11)</small></span><span class="chip"><span class="sw" style="background:#C9B79C"></span>בז' <small>(9)</small></span></div></div>
+        <div class="grp"><b>מספר מושבים</b><span class="ck"><i></i>2 <small>4</small></span><span class="ck"><i class="on"></i>3 <small>9</small></span><span class="ck"><i></i>4 ומעלה <small>3</small></span></div>
+        <div class="grp"><b>נפתחת למיטה</b><span class="ck"><i class="on"></i>כן <small>12</small></span></div>
+        <div class="grp"><b>ארגז מצעים</b><span class="ck"><i></i>כן <small>10</small></span></div>
+        <div class="grp"><b>סוג בד</b><span class="ck"><i></i>קטיפה <small>8</small></span><span class="ck"><i></i>פשתן <small>3</small></span><span class="ck"><i></i>דמוי עור <small>1</small></span></div>
+      </div>
+      <div style="display:grid;gap:14px;align-content:start">
+        <div class="row sb"><h3 style="font-size:30px">ספות</h3><span class="pill">12 מוצרים</span></div>
+        <div class="row"><span class="chip on">ירוק בקבוק ✕</span><span class="chip on">3 מושבים ✕</span><span class="chip on">נפתחת למיטה ✕</span><span style="font-size:13px;color:var(--t7);font-weight:700">נקה הכול</span></div>
+        <div class="card" style="background:var(--t0);border-color:#CFE5E2">
+          <b style="color:var(--t9)">מה לא הוגדר כמסנן, לא מופיע כאן</b>
+          <span style="font-size:14px;color:var(--mut)">"מידת מיטה פתוחה" (טקסט) ו"כיוון פינה" לא סומנו "מסנן באתר", ולכן הם מופיעים רק בעמוד המוצר: "מידת מיטה פתוחה" בטאב המפרט, ו"כיוון פינה" כבחירה לפני ההוספה לסל.</span>
+        </div>
+      </div>
+    </div>
+  </div></div>
+</section>
+</div>
+</body>
+</html>

@@ -1,0 +1,846 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>איפיון חנות רהיטים</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@500;700&family=IBM+Plex+Sans+Hebrew:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one reading column (spec) that widens into scrollable "drafting boards" for the wireframes */
+:root{
+  --bg:#f3f4f2; --paper:#ffffff; --fg:#1d2321; --muted:#5d6763; --rule:#d6dbd8;
+  --accent:#2f5d50; --accent-soft:#e2ece8; --warn:#9a5b12; --warn-soft:#f7ecdc;
+  --wf-bg:#fafbfa; --wf-stroke:#9aa5a0; --wf-fill:#e6eae8; --wf-line:#cfd6d2; --wf-ink:#3b4441;
+  --f-display:"Frank Ruhl Libre", "David", Georgia, serif;
+  --f-body:"IBM Plex Sans Hebrew", "Arial Hebrew", Arial, sans-serif;
+  --f-mono:"IBM Plex Mono", Consolas, monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#141917; --paper:#1b211f; --fg:#e6ebe8; --muted:#9aa6a1; --rule:#2e3734;
+  --accent:#7fb8a6; --accent-soft:#22332d; --warn:#e2a95c; --warn-soft:#33281a;
+  --wf-bg:#1f2624; --wf-stroke:#5f6d68; --wf-fill:#2a3330; --wf-line:#38433f; --wf-ink:#c9d2ce; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141917; --paper:#1b211f; --fg:#e6ebe8; --muted:#9aa6a1; --rule:#2e3734;
+  --accent:#7fb8a6; --accent-soft:#22332d; --warn:#e2a95c; --warn-soft:#33281a;
+  --wf-bg:#1f2624; --wf-stroke:#5f6d68; --wf-fill:#2a3330; --wf-line:#38433f; --wf-ink:#c9d2ce; color-scheme:dark}
+
+body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:16px;line-height:1.65;direction:rtl}
+.wrap{max-width:1080px;margin:0 auto;padding-left:max(16px, env(safe-area-inset-left, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px));padding-block:0 64px}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;line-height:1.2;margin:0}
+h1{font-size:clamp(2rem,5vw,3rem);font-weight:700}
+h2{font-size:1.85rem;font-weight:700;padding-top:12px}
+h3{font-size:1.25rem;font-weight:700}
+p{margin:0;max-width:68ch}
+a{color:var(--accent)}
+code,.mono{font-family:var(--f-mono);font-size:.86em}
+.eyebrow{font-size:.78rem;letter-spacing:.08em;color:var(--muted);font-weight:600}
+
+/* top */
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--paper)}
+.hero{display:grid;gap:14px;padding-block:40px 28px;border-bottom:1px solid var(--rule)}
+.hero p{color:var(--muted);font-size:1.05rem}
+.meta{display:flex;flex-wrap:wrap;gap:8px 20px;font-size:.88rem;color:var(--muted)}
+.meta b{color:var(--fg);font-weight:600}
+nav.toc{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--paper);border-bottom:1px solid var(--rule)}
+nav.toc .in{max-width:1080px;margin:0 auto;display:flex;gap:4px;overflow-x:auto;padding-left:max(16px, env(safe-area-inset-left, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px));padding-block:8px;scrollbar-width:thin}
+nav.toc a{white-space:nowrap;text-decoration:none;color:var(--muted);font-size:.9rem;padding:6px 10px;border-radius:6px}
+nav.toc a:hover,nav.toc a:focus-visible{background:var(--accent-soft);color:var(--accent);outline:none}
+
+section{display:grid;gap:18px;padding-block:44px 8px;scroll-margin-top:56px}
+.lead{color:var(--muted)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
+.grid2>*{min-width:0}
+.panel{background:var(--paper);border:1px solid var(--rule);border-radius:10px;padding:18px 20px;display:grid;gap:10px;align-content:start}
+.panel ul{margin:0;padding-inline-start:20px;display:grid;gap:4px}
+.note{background:var(--warn-soft);border-inline-start:3px solid var(--warn);padding:14px 16px;border-radius:6px;display:grid;gap:6px}
+.note b{color:var(--warn)}
+.ok{background:var(--accent-soft);border-inline-start:3px solid var(--accent);padding:14px 16px;border-radius:6px;display:grid;gap:6px}
+
+/* tables */
+.tbl{overflow-x:auto;background:var(--paper);border:1px solid var(--rule);border-radius:10px}
+table{border-collapse:collapse;width:100%;min-width:640px;font-size:.93rem}
+th,td{text-align:right;padding:10px 12px;border-bottom:1px solid var(--rule);vertical-align:top}
+th{font-weight:600;color:var(--muted);font-size:.8rem;letter-spacing:.04em;background:var(--bg)}
+tr:last-child td{border-bottom:0}
+td.id{font-family:var(--f-mono);font-size:.82rem;color:var(--accent);white-space:nowrap;font-weight:500}
+tr.grp td{background:var(--accent-soft);font-weight:700;font-family:var(--f-display);font-size:1.02rem;color:var(--fg)}
+.tag{display:inline-block;font-size:.72rem;font-weight:600;padding:2px 8px;border-radius:99px;white-space:nowrap}
+.t-mvp{background:var(--accent);color:var(--paper)}
+.t-p2{background:var(--wf-fill);color:var(--fg)}
+.t-q{background:var(--warn-soft);color:var(--warn);border:1px solid var(--warn)}
+tr.q td{background:var(--warn-soft)}
+.t-sh{font-size:.72rem;color:var(--muted)}
+
+/* sitemap */
+.tree{font-size:.92rem;background:var(--paper);border:1px solid var(--rule);border-radius:10px;padding:18px 20px;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:18px}
+.tree>div{min-width:0}
+.tree b{display:block;font-family:var(--f-display);font-size:1.02rem;margin-bottom:4px}
+.tree ul{margin:0;padding-inline-start:16px;color:var(--muted)}
+
+/* steps */
+.steps{display:grid;gap:0;counter-reset:s;background:var(--paper);border:1px solid var(--rule);border-radius:10px}
+.steps>div{display:grid;grid-template-columns:44px 1fr;gap:12px;padding:14px 18px;border-bottom:1px solid var(--rule)}
+.steps>div:last-child{border-bottom:0}
+.steps>div::before{counter-increment:s;content:counter(s);width:30px;height:30px;border-radius:50%;background:var(--accent);color:var(--paper);display:grid;place-items:center;font-weight:700;font-size:.9rem}
+.steps>div>div{min-width:0;display:grid;gap:4px}
+.who{font-size:.75rem;color:var(--muted);font-weight:600;letter-spacing:.04em}
+pre.code{margin:0;background:var(--wf-bg);border:1px solid var(--rule);border-radius:8px;padding:14px;overflow-x:auto;direction:ltr;text-align:left;font-family:var(--f-mono);font-size:.8rem;line-height:1.55;color:var(--fg)}
+
+/* ---------- wireframes ---------- */
+.board{overflow-x:auto;padding-bottom:6px}
+.frame{background:var(--paper);border:1px solid var(--wf-stroke);border-radius:10px;overflow:hidden;font-size:12px;line-height:1.4;color:var(--wf-ink)}
+.frame.desk{width:980px}
+.frame.mob{width:300px;border-radius:22px;border-width:2px}
+.chrome{display:flex;align-items:center;gap:6px;padding:7px 12px;background:var(--wf-fill);border-bottom:1px solid var(--wf-stroke);direction:ltr}
+.chrome i{width:9px;height:9px;border-radius:50%;background:var(--wf-stroke);display:block}
+.chrome span{flex:1;margin-left:8px;background:var(--wf-bg);border-radius:4px;padding:2px 8px;font-family:var(--f-mono);font-size:10px;color:var(--muted)}
+.wf{background:var(--wf-bg);padding:14px;display:grid;gap:12px}
+.row{display:flex;gap:10px;align-items:center}
+.row.sb{justify-content:space-between}
+.row.wrapr{flex-wrap:wrap}
+.col{display:grid;gap:8px;align-content:start}
+.box{border:1px solid var(--wf-stroke);border-radius:6px;padding:10px;background:var(--paper);display:grid;gap:7px;align-content:start;position:relative}
+.dash{border-style:dashed}
+.ph{background-color:var(--wf-fill);border:1px solid var(--wf-stroke);border-radius:4px;min-height:40px;
+  background-image:linear-gradient(to top right,transparent calc(50% - .6px),var(--wf-stroke) 50%,transparent calc(50% + .6px)),linear-gradient(to top left,transparent calc(50% - .6px),var(--wf-stroke) 50%,transparent calc(50% + .6px))}
+.ln{height:7px;border-radius:4px;background:var(--wf-line)}
+.ln.s{width:40%}.ln.m{width:65%}.ln.l{width:90%}
+.b{border:1.5px solid var(--wf-ink);border-radius:5px;padding:5px 10px;font-weight:600;text-align:center;white-space:nowrap;background:var(--paper)}
+.b.p{background:var(--wf-ink);color:var(--paper)}
+.b.g{border-color:var(--accent);color:var(--accent)}
+.in-f{border:1px solid var(--wf-stroke);border-radius:4px;padding:5px 8px;background:var(--paper);color:var(--muted);font-size:11px}
+.chip{border:1px solid var(--wf-stroke);border-radius:99px;padding:2px 9px;font-size:11px;white-space:nowrap;background:var(--paper)}
+.chip.on{background:var(--wf-ink);color:var(--paper);border-color:var(--wf-ink)}
+.sw{width:18px;height:18px;border-radius:50%;border:1px solid var(--wf-stroke)}
+.price{font-weight:700;font-size:13px}
+.old{text-decoration:line-through;color:var(--muted);font-size:11px}
+.sale{position:absolute;top:6px;right:6px;background:var(--wf-ink);color:var(--paper);font-size:9px;font-weight:700;padding:1px 6px;border-radius:3px}
+.heart{position:absolute;top:6px;left:6px;font-size:13px}
+.lbl{font-weight:600;font-size:11.5px}
+.sm{font-size:10.5px;color:var(--muted)}
+.pin{display:inline-block;font-family:var(--f-mono);font-size:9.5px;font-weight:500;background:var(--accent);color:var(--paper);padding:1px 5px;border-radius:3px;text-decoration:none;vertical-align:middle;white-space:nowrap}
+.pin:focus-visible{outline:2px solid var(--fg)}
+.secure{border:2px solid var(--warn);border-radius:6px;padding:10px;display:grid;gap:7px;background:var(--paper)}
+.tabs{display:flex;gap:0;border-bottom:1px solid var(--wf-stroke)}
+.tabs span{padding:5px 10px;font-size:11px}
+.tabs span.on{border-bottom:2px solid var(--wf-ink);font-weight:700}
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.g5{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.wf table{min-width:0;font-size:11px}
+.wf th,.wf td{padding:5px 7px;border-bottom:1px solid var(--wf-line)}
+.wf th{background:var(--wf-fill);color:var(--wf-ink);font-size:10.5px;letter-spacing:0}
+.st{font-size:10px;padding:1px 7px;border-radius:99px;border:1px solid var(--wf-stroke);white-space:nowrap}
+.st.d{background:var(--wf-ink);color:var(--paper)}
+.screen{display:grid;gap:10px}
+.screen-h{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline}
+.screen-h .mono{color:var(--muted);font-size:.8rem}
+.mobs{display:flex;gap:18px;width:max-content}
+.cap{font-size:.88rem;color:var(--muted);max-width:80ch}
+@media (prefers-reduced-motion: reduce){*{scroll-behavior:auto!important}}
+html{scroll-behavior:smooth}
+</style>
+
+<nav class="toc" aria-label="תוכן העניינים"><div class="in">
+  <a href="#overview">סקירה</a><a href="#bench">מה יש בשפיצר</a><a href="#sitemap">מפת אתר</a><a href="#features">רשימת פיצ'רים</a><a href="#product-data">נתוני מוצר</a><a href="#payment">תשלום – נדרים פלוס</a><a href="#screens">סקיצות מסכים</a><a href="#admin">ממשק ניהול</a><a href="#crud">ניהול מוצרים וקטגוריות</a><a href="#tech">טכנולוגיה ודרישות</a><a href="#phases">שלבים ושאלות פתוחות</a>
+</div></nav>
+
+<div class="wrap">
+
+<header class="hero">
+  <span class="eyebrow">מסמך איפיון · גרסה 1.1 · נובמבר 2026</span>
+  <h1>אתר חנות רהיטים</h1>
+  <p>איפיון מלא לאתר מסחר של חנות רהיטים: קטלוג לפי חדרים, עמודי מוצר עם בחירת צבע ומידה, סל וקופה עם תיאום הובלה, תשלום מאובטח דרך נדרים פלוס, אזור אישי וממשק ניהול. האיפיון נבנה על בסיס סקירה של אתר שפיצר רהיטים (shpitzer.co.il), כולל מה שכדאי לאמץ ממנו ומה שכדאי לעשות טוב יותר.</p>
+  <div class="meta"><span><b>קהל יעד:</b> משפחות, בדגש על משפחות גדולות וקהל דתי/חרדי</span><span><b>שפה:</b> עברית, RTL</span><span><b>סליקה:</b> נדרים פלוס (iframe)</span><span><b>מכשירים:</b> מובייל קודם, ואז דסקטופ</span></div>
+</header>
+
+<div class="panel" style="margin-top:28px"><h3>מה השתנה בגרסה 1.1</h3>
+  <ul>
+    <li>טווח מחירים במוצר עם וריאציות, עד שהלקוח בוחר (F08)</li>
+    <li>שדה "שנות אחריות" בנתוני המוצר</li>
+    <li>תיבת הסכמה לפרטיות בטופס השאלה ובטופס הצעת המחיר (F10, F11)</li>
+    <li>מיון לפי "הכי נמכרים", תווית "הכי נמכר" ו"החל מ-X ₪" באריחי הקטגוריות (F01, F03, F04)</li>
+    <li>מספור הפיצ'רים מחדש ברצף. מספרי הפיצ'רים מגרסה 1.0 השתנו</li>
+    <li>הוסר תפקיד "עורך תוכן": בממשק הניהול יש רק משתמשי מנהל</li>
+    <li>פיצ'ר חדש: ניהול תוכן ובאנרים (F28)</li>
+    <li>פיצ'ר חדש: הגנה מספאם בטפסים, בלי חידות תמונה ללקוח (F39)</li>
+    <li>מוצר או אפשרות שאזלו מהמלאי: מוצגים בגוון בהיר עם סימון "אזל מהמלאי" (F04, F07)</li>
+    <li>טכנולוגיה: Angular ו-C# (ASP.NET Core) במקום וורדפרס, ומסד נתונים SQL Server</li>
+    <li>מאפיינים דינמיים לכל קטגוריה, מוגדרים בממשק הניהול (F27)</li>
+    <li>התאמת הפיצ'רים לסקיצות: מעבר בין תתי-קטגוריות ו"טען עוד" (F03), סכום חיסכון (F08), "שולם" רק אחרי אישור התשלום (F18), תיאום ביקור (F23), תאריך הובלה ולוח בקרה (F29)</li>
+    <li>SEO: מפת אתר XML, נתונים מובנים ותצוגה מקדימה לשיתוף (F36)</li>
+    <li>התאמה לקטלוגי הספקים: צבע נפרד לחלקי הרהיט, ידיות ורגליים, תצורת מיטה (F07), מאפייני מזרן וספה בנתוני המוצר ובסינון (F03)</li>
+    <li>תיקוני ניסוח: "חנות רהיטים" במקום "רשת רהיטים", שגיאות הקלדה</li>
+  </ul></div>
+
+<!-- ================= OVERVIEW ================= -->
+<section id="overview">
+  <h2>סקירה ומטרות</h2>
+  <div class="grid2">
+    <div class="panel"><h3>מטרת האתר</h3>
+      <ul><li>מכירה אונליין של רהיטים עם תשלום מלא באתר</li><li>יצירת לידים למוצרים בייצור אישי או "מחיר לפי הצעה"</li><li>הפניית גולשים לאולם התצוגה (כתובת, שעות, ניווט)</li><li>הצגת מבצעים וקולקציות</li></ul></div>
+    <div class="panel"><h3>סוגי משתמשים</h3>
+      <ul><li><b>גולש אורח</b>: מעיין וקונה כאורח</li><li><b>לקוח רשום</b>: היסטוריית הזמנות, מעקב, כתובת שמורה</li><li><b>מנהל חנות</b>: גישה מלאה לניהול: מוצרים, הזמנות, מבצעים, תוכן ופרטי החנות</li></ul></div>
+  </div>
+</section>
+
+<!-- ================= BENCHMARK ================= -->
+<section id="bench">
+  <h2>מה יש באתר של שפיצר רהיטים</h2>
+  <p class="lead">נבדק ב-14.11.2026: עמוד הבית, תפריט, עמוד קטגוריה (חדר השינה) ושני עמודי מוצר. האתר בנוי על וורדפרס עם ווקומרס.</p>
+  <div class="grid2">
+    <div class="panel"><h3>מבנה ותפריט</h3>
+      <ul>
+        <li>תפריט ראשי לפי חדרים: ארונות, פינת האוכל, ספריות קודש, מערכות ישיבה, חדר השינה, חדר הילדים והנוער, חדר אירוח, המשרד הביתי, מזרנים, רהיטים משלימים</li>
+        <li>תתי-קטגוריות, למשל: ארונות פתיחה/הזזה/פינתיים/חדרי ארונות, מיטות בהפרדה, מיטות הייריזר, ספות נפתחות למיטה, ספריות קודש בסגנון עדכני/עתיק</li>
+        <li>קישורים עליונים: פרויקטים, שאלות נפוצות, סניפים, אודותינו, יצירת קשר, מבצעים</li>
+        <li>אייקונים בכותרת: חיפוש, רשימת משאלות, החשבון שלי, עגלת קניות עם סכום</li>
+      </ul></div>
+    <div class="panel"><h3>עמוד הבית</h3>
+      <ul>
+        <li>באנר ראשי עם מסר ("הבית לריהוט מאז 1946") וכפתורים "למבצעים" ו"אודותינו"</li>
+        <li>אריחי קטגוריות לפי חדרים</li>
+        <li>קרוסלות מוצרים לפי קטגוריה (מערכות ישיבה, חדרי שינה, חדר אירוח) עם "לקולקציה המלאה"</li>
+        <li>פס יתרונות: תשלומים נוחים, מאז 1946, מוצרים איכותיים, שירות התקנה</li>
+        <li>הרשמה לניוזלטר עם אישור דיוור, מאמרים, רשימת סניפים</li>
+      </ul></div>
+    <div class="panel"><h3>עמוד קטגוריה ומוצר</h3>
+      <ul>
+        <li>כרטיס מוצר: תמונה, שם, לב למשאלות, תווית SALE, מחיר מקורי ומחיר מבצע</li>
+        <li>סינון לפי תת-קטגוריה ומיון "מהחדש לישן / מהישן לחדש" בלבד</li>
+        <li>עמוד מוצר: פירורי לחם, גלריה עם זום, תגי אמון (הספקה מהירה, תשלומים נוחים, חומרים איכותיים)</li>
+        <li>טאבים: תיאור המוצר, זמני אספקה. כפתור לשאלה על המוצר, מוצרים דומים</li>
+        <li>רוב המוצרים מוצגים <b>בלי מחיר</b> ובלי כפתור הוספה לסל. המכירה נסגרת מחוץ לאתר או בסניף</li>
+      </ul></div>
+    <div class="panel"><h3>סניפים ושירות</h3>
+      <ul>
+        <li>6 סניפים: בני ברק, ירושלים, בית שמש (2), ביתר, אלעד</li>
+        <li>לכל סניף: כתובת, שעות פתיחה (כולל פיצול צהריים), ניווט, הסדרי נגישות</li>
+        <li>תוסף נגישות</li>
+        <li>פוטר: קולקציה, מידע כללי, תקנון, פרטיות, משלוחים והחזרות, הצהרת נגישות, טופס יצירת קשר</li>
+      </ul></div>
+  </div>
+  <div class="ok"><b>מה נאמץ ומה נשפר</b>
+    <p>נאמץ את חלוקת הקטגוריות לפי חדרים (כולל ספריות קודש ומיטות בהפרדה), עמוד מיקום ושעות (לחנות שלנו, עם סניף אחד) ותגי האמון. נשפר: מחיר וכפתור רכישה בכל מוצר שאפשר (ו"מחיר לפי הצעה" רק לייצור אישי), סינון אמיתי לפי מחיר, צבע, חומר ומידה, בחירת וריאציות בעמוד המוצר, חישוב הובלה בסל, קופה פשוטה עם פרטי משלוח, ותשלום אונליין בתשלומים.</p>
+  </div>
+  <div class="panel"><h3>נבדק גם: Swiss Dreams (swissdreams.co.il)</h3>
+    <p>נבדק ב-18.11.2026: עמוד הבית, עמוד קטגוריה ועמוד מוצר. ממנו אימצנו: טווח מחירים לפני בחירת וריאציה, שדה "שנות אחריות" במוצר, תיבת הסכמה לפרטיות בטופסי פנייה, מיון לפי "הכי נמכרים" ו"החל מ-X ₪" באריחי הקטגוריות.</p></div>
+</section>
+
+<!-- ================= SITEMAP ================= -->
+<section id="sitemap">
+  <h2>מפת האתר</h2>
+  <div class="tree">
+    <div><b>קטלוג</b><ul><li>סלון ומערכות ישיבה<ul><li>ספות מעוצבות</li><li>ספות ריקליינר</li><li>כורסאות</li></ul></li><li>פינת אוכל<ul><li>שולחנות</li><li>כסאות (עץ, מרופדים, בר)</li></ul></li><li>חדר שינה<ul><li>חדרי שינה קומפלט</li><li>מיטות בהפרדה</li><li>מיטות מרופדות</li></ul></li><li>חדרי ילדים ונוער<ul><li>מיטות הייריזר, קומתיים, ספות נוער</li></ul></li><li>חדר אירוח</li><li>ארונות ואחסון</li><li>ספריות קודש</li><li>משרד ביתי</li><li>מזרנים</li><li>רהיטים משלימים</li></ul></div>
+    <div><b>מכירה</b><ul><li>מבצעים</li><li>עמוד מוצר</li><li>חיפוש ותוצאות</li><li>סל קניות</li><li>קופה ותשלום</li><li>אישור הזמנה</li></ul></div>
+    <div><b>אזור אישי</b><ul><li>התחברות / הרשמה</li><li>ההזמנות שלי + מעקב</li><li>פרטים וכתובת</li><li>קריאת שירות</li></ul></div>
+    <div><b>תוכן ומידע</b><ul><li>אולם התצוגה: מיקום ושעות</li><li>אודות</li><li>צור קשר</li><li>תקנון, פרטיות, משלוחים והחזרות</li><li>הצהרת נגישות</li></ul></div>
+    <div><b>ניהול</b><ul><li>לוח בקרה</li><li>מוצרים וקטגוריות</li><li>תוכן ובאנרים</li><li>הזמנות</li><li>לידים</li><li>הובלה ואזורים</li><li>קופונים ומבצעים</li><li>דוחות</li><li>משתמשי ניהול</li></ul></div>
+  </div>
+</section>
+
+<!-- ================= FEATURES ================= -->
+<section id="features">
+  <h2>רשימת פיצ'רים מלאה</h2>
+  <p class="lead">לכל פיצ'ר יש מזהה שמופיע גם על הסקיצות. <span class="tag t-mvp">MVP</span> נדרש להשקה. <span class="tag t-p2">שלב 2</span> אחרי ההשקה. <span class="tag t-q">לבירור</span> עדיין לא הוחלט אם נכלל. בעמודה האחרונה: האם קיים באתר שפיצר.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>מזהה</th><th>פיצ'ר</th><th>פירוט</th><th>עדיפות</th><th>בשפיצר</th></tr></thead>
+    <tbody>
+    <tr class="grp"><td colspan="5">ניווט וקטלוג</td></tr>
+    <tr id="f01"><td class="id">F01</td><td>מגה-מניו לפי חדרים</td><td>קטגוריות ראשיות ותתי-קטגוריות, תמונה מקדמת בכל עמודה. במובייל: תפריט נשלף עם אקורדיון. אריחי הקטגוריות בדף הבית מציגים "החל מ-X ₪": המחיר הנמוך ביותר בקטגוריה, מחושב אוטומטית</td><td><span class="tag t-mvp">MVP</span></td><td class="t-sh">כן</td></tr>
+    <tr id="f02"><td class="id">F02</td><td>חיפוש עם השלמה אוטומטית</td><td>חיפוש לפי שם דגם, קטגוריה ומק"ט. מציג תמונה ומחיר בתוצאות המיידיות, תומך בשגיאות כתיב בסיסיות</td><td><span class="tag t-mvp">MVP</span></td><td class="t-sh">חלקי</td></tr>
+    <tr id="f03"><td class="id">F03</td><td>סינון ומיון בקטגוריה</td><td>סינון: טווח מחיר, צבע, חומר/בד, מידה (למשל 80/190, 90/190, 140/190), מותג (למשל יוניברסל, מגה פולימרים, PERFECT), זמינות מיידית, במבצע. מסננים לפי סוג מוצר: במזרנים, רמת קושי וסוג המזרן; בספות, נפתחת למיטה ועם ארגז מצעים. מיון: מומלץ, הכי נמכרים, מחיר עולה/יורד, חדש. תגיות סינון פעילות עם ניקוי. בראש העמוד: מעבר מהיר בין תתי-הקטגוריות ומספר המוצרים. המוצרים נטענים 16 בכל פעם, עם כפתור "טען עוד"</td><td><span class="tag t-mvp">MVP</span></td><td class="t-sh">מיון בלבד</td></tr>
+    <tr id="f04"><td class="id">F04</td><td>תוויות על כרטיס מוצר</td><td>SALE, חדש, הכי נמכר, בייצור אישי, במלאי. המנהל מסמן את התוויות בעריכת המוצר. הצגת מחיר מקורי ומחיר מבצע. מוצר שאזל מהמלאי נשאר באתר: הכרטיס מוצג בגוון בהיר עם תווית "אזל מהמלאי", ואי אפשר להוסיף אותו לסל</td><td><span class="tag t-mvp">MVP</span></td><td class="t-sh">כן</td></tr>
+    <tr id="f05"><td class="id">F05</td><td>עמוד מבצעים</td><td>כל המוצרים במבצע עם ספירה לאחור למבצעים מתוזמנים</td><td><span class="tag t-mvp">MVP</span></td><td class="t-sh">כן</td></tr>
+    <tr class="grp"><td colspan="5">עמוד מוצר</td></tr>
+    <tr id="f06"><td class="id">F06</td><td>גלריה</td><td>תמונות בגודל מלא, זום, החלקה במובייל, וידאו קצר, החלפת תמונה לפי צבע שנבחר</td><td><span class="tag t-mvp">MVP</span></td><td class="t-sh">כן</td></tr>
+    <tr id="f07"><td class="id">F07</td><td>בחירת וריאציות</td><td>צבע/בד בעיגולי דוגמה, צבע נפרד לחלקים שונים של הרהיט (למשל בספריית קודש: צבע לגוף וצבע שני למדפים ולדלתות), מידה, תצורה (למשל מיטת נוער כפולה, משולשת או מרובעת), כיוון פינה (ימין/שמאל), בחירת ידיות ורגליים מתוך רשימה (עם תוספת מחיר כשיש), תוספות (למשל 2 מזרנים במחיר מיוחד, ארגז מצעים, פינוי רהיט ישן). המחיר מתעדכן לפי הבחירה. אפשרות שאזלה מהמלאי (למשל צבע מסוים) מוצגת בגוון בהיר עם קו אלכסוני ו"אזל מהמלאי" במעבר עכבר, ואי אפשר לבחור בה</td><td><span class="tag t-mvp">MVP</span></td><td class="t-sh">לא (רק בטקסט)</td></tr>
+    <tr id="f08"><td class="id">F08</td><td>מחיר</td><td>מחיר ומחיר מבצע, עם סכום החיסכון ("חיסכון 1,330 ₪"). במוצר עם וריאציות במחירים שונים מוצג טווח מחירים, למשל "2,790 ₪ – 3,200 ₪", בכרטיס בקטגוריה ובעמוד המוצר, עד שהלקוח בוחר אפשרויות. אחרי הבחירה מוצג המחיר המדויק</td><td><span class="tag t-mvp">MVP</span></td><td class="t-sh">חלקי</td></tr>
+    <tr id="f09"><td class="id">F09</td><td>טאבים מידע</td><td>תיאור, מפרט ומידות (רוחב × עומק × גובה), חומרים וטיפול, זמני אספקה, הובלה והרכבה, אחריות (לפי שדה "שנות אחריות" של המוצר)</td><td><span class="tag t-mvp">MVP</span></td><td class="t-sh">חלקי</td></tr>
+    <tr id="f10"><td class="id">F10</td><td>שאלו אותנו על המוצר</td><td>כפתור "יש לך שאלה על הדגם?" שפותח טופס קצר: שם, טלפון, מייל ושאלה. השאלה <b>נשלחת למייל החנות</b>, יחד עם פרטי הקשר של הלקוח (לאן לחזור אליו), שם הדגם, הצבע או המידה שנבחרו וקישור למוצר. הלקוח רואה אישור "השאלה נשלחה, נחזור אליך בהקדם". לפני השליחה הלקוח מסמן תיבת הסכמה, שלא מסומנת מראש: "אני מאשר/ת שימוש בפרטים לצורך יצירת קשר, בהתאם למדיניות הפרטיות". בלי הסימון אי אפשר לשלוח</td><td><span class="tag t-mvp">MVP</span></td><td class="t-sh">כן</td></tr>
+    <tr id="f11"><td class="id">F11</td><td>מחיר לפי הצעה</td><td>למוצרים בייצור אישי: במקום "הוספה לסל" מוצג טופס השארת פרטים (שם, טלפון, עיר, מידות רצויות), עם אותה תיבת הסכמה כמו ב-F10. הליד נכנס לממשק הניהול</td><td><span class="tag t-mvp">MVP</span></td><td class="t-sh">מחוץ לאתר</td></tr>
+    <tr id="f12" class="q"><td class="id">F12</td><td>מוצרים דומים ומשלימים</td><td>"מוצרים דומים" מאותה קטגוריה ו"השלימו את החדר" (למשל שידה ומזרן למיטה)</td><td><span class="tag t-q">לבירור</span></td><td class="t-sh">דומים בלבד</td></tr>
+    <tr id="f13" class="q"><td class="id">F13</td><td>תגי אמון</td><td>הספקה מהירה, תשלומים נוחים, חומרים איכותיים, הרכבה מקצועית, אחריות</td><td><span class="tag t-q">לבירור</span></td><td class="t-sh">כן</td></tr>
+    <tr class="grp"><td colspan="5">סל וקופה</td></tr>
+    <tr id="f14"><td class="id">F14</td><td>מיני-סל נשלף</td><td>נפתח בהוספה לסל: המוצר שנוסף, סכום ביניים, "לסל" ו"לתשלום"</td><td><span class="tag t-mvp">MVP</span></td><td class="t-sh">כן</td></tr>
+    <tr id="f15"><td class="id">F15</td><td>עמוד סל</td><td>שינוי כמות, הסרה, קוד קופון, חישוב עלות הובלה לפי עיר, סיכום עם מע"מ כלול</td><td><span class="tag t-mvp">MVP</span></td><td class="t-sh">בסיסי</td></tr>
+    <tr id="f16" class="q"><td class="id">F16</td><td>קופה עם פרטי הובלה</td><td>שם, טלפון, מייל, כתובת והערות לשליח. קנייה כאורח או בחשבון</td><td><span class="tag t-q">לבירור</span></td><td class="t-sh">לא נבדק</td></tr>
+    <tr id="f17"><td class="id">F17</td><td>תשלום בנדרים פלוס</td><td>iframe מאובטח של נדרים פלוס בתוך עמוד הקופה. אשראי, עד 12 תשלומים (לפי הגדרת מנהל וסכום), אימות שרת-לשרת. פירוט מלא בפרק התשלום</td><td><span class="tag t-mvp">MVP</span></td><td class="t-sh">לא</td></tr>
+    <tr id="f18"><td class="id">F18</td><td>אישור הזמנה</td><td>עמוד תודה עם מספר הזמנה, סיכום, צעדים הבאים. "שולם" מוצג רק אחרי שה-callback מנדרים פלוס אישר את העסקה; עד אז מוצג "ההזמנה בעיבוד". מייל ללקוח, התראה למנהל</td><td><span class="tag t-mvp">MVP</span></td><td class="t-sh">לא נבדק</td></tr>
+    <tr class="grp"><td colspan="5">אזור אישי</td></tr>
+    <tr id="f19"><td class="id">F19</td><td>הרשמה והתחברות</td><td>מייל וסיסמה. איפוס סיסמה במייל</td><td><span class="tag t-mvp">MVP</span></td><td class="t-sh">כן</td></tr>
+    <tr id="f20" class="q"><td class="id">F20</td><td>ההזמנות שלי</td><td>רשימת הזמנות עם סטטוס: התקבלה, שולמה, בייצור, מוכנה להובלה, תואמה הובלה, נמסרה. פרטי הזמנה וחשבונית</td><td><span class="tag t-q">לבירור</span></td><td class="t-sh">חלקי</td></tr>
+    <tr id="f21"><td class="id">F21</td><td>פרטים וכתובת</td><td>עריכת פרטים וכתובת משלוח אחת שמורה, שממולאת אוטומטית בקופה ואפשר לעדכן אותה</td><td><span class="tag t-mvp">MVP</span></td><td class="t-sh">כן</td></tr>
+    <tr id="f22"><td class="id">F22</td><td>קריאת שירות</td><td>פתיחת פנייה על הזמנה קיימת עם תיאור ותמונות</td><td><span class="tag t-p2">שלב 2</span></td><td class="t-sh">לא</td></tr>
+    <tr class="grp"><td colspan="5">תוכן ומידע</td></tr>
+    <tr id="f23"><td class="id">F23</td><td>אולם התצוגה: מיקום ושעות</td><td>עמוד אחד לחנות (סניף יחיד): כתובת, שעות פתיחה, טלפון, תמונות מאולם התצוגה, כפתורי ניווט (Waze, Google Maps) וחיוג. כפתור "תיאום ביקור עם יועץ" פותח טופס קצר (שם, טלפון, מייל, מועד מועדף) שנשלח למייל החנות. הפרטים מופיעים גם בפוטר של כל עמוד</td><td><span class="tag t-mvp">MVP</span></td><td class="t-sh">כן</td></tr>
+    <tr id="f24" class="q"><td class="id">F24</td><td>אודות וצור קשר</td><td>סיפור החברה, טופס פנייה, טלפון</td><td><span class="tag t-q">לבירור</span></td><td class="t-sh">כן</td></tr>
+    <tr id="f25" class="q"><td class="id">F25</td><td>עמודים משפטיים</td><td>תקנון, מדיניות פרטיות, משלוחים והחזרות, הצהרת נגישות</td><td><span class="tag t-q">לבירור</span></td><td class="t-sh">כן</td></tr>
+    <tr class="grp"><td colspan="5">ממשק ניהול</td></tr>
+    <tr id="f26"><td class="id">F26</td><td>ניהול מוצרים</td><td><b>הוספה, עדכון, שכפול, הסתרה ומחיקה</b> של מוצרים. וריאציות (צבע, מידה, תוספות) עם מחיר ומלאי לכל וריאציה, תמונות לכל צבע, מבצעים מתוזמנים, פעולות על כמה מוצרים יחד, ייבוא וייצוא אקסל. פירוט בפרק <a href="#crud">ניהול מוצרים וקטגוריות</a></td><td><span class="tag t-mvp">MVP</span></td><td class="t-sh">—</td></tr>
+    <tr id="f27"><td class="id">F27</td><td>קטגוריות ותפריט</td><td><b>הוספה, עדכון ומחיקה</b> של קטגוריות ותתי-קטגוריות, הצגה או הסתרה בתפריט, תמונה ובאנר, מאפיינים לכל קטגוריה מתוך ספריית מאפיינים משותפת. לכל מאפיין מגדירים אם הוא חובה, אם הוא מסנן באתר, ואם הוא משפיע על מחיר ומלאי (וריאציה). מאפיין חדש אפשר להגדיר בלי מתכנת, וטופס המוצר נבנה לפיו. פירוט בפרק <a href="#crud">ניהול מוצרים וקטגוריות</a></td><td><span class="tag t-mvp">MVP</span></td><td class="t-sh">—</td></tr>
+    <tr id="f28"><td class="id">F28</td><td>ניהול תוכן ובאנרים</td><td>עריכה בממשק הניהול, בלי מתכנת: <b>באנר ראשי</b> בדף הבית (כמה באנרים מתחלפים, לכל אחד תמונה למחשב ותמונה למובייל, כותרת, טקסט, כפתור, קישור ותאריכי הצגה), <b>פס ההודעה העליון</b> (למשל "הובלה חינם מעל 3,000 ₪"), <b>אזור "מבצעי השבוע"</b> (אוטומטית מהמוצרים שבמבצע, או בחירה ידנית), <b>פרטי החנות</b> (כתובת, שעות פתיחה, טלפון ותמונות אולם התצוגה, שמתעדכנים בכל מקום באתר), ו<b>עמודי תוכן</b> (אודות, תקנון, פרטיות, משלוחים והחזרות, הצהרת נגישות) בעורך טקסט פשוט</td><td><span class="tag t-mvp">MVP</span></td><td class="t-sh">—</td></tr>
+    <tr id="f29"><td class="id">F29</td><td>ניהול הזמנות</td><td>רשימה עם סינון לפי סטטוס ותאריך, חיפוש לפי שם, טלפון או מספר הזמנה, הערות פנימיות, סטטוס התשלום מנדרים פלוס. קביעת תאריך וחלון שעות להובלה, שנשלחים ללקוח במייל. לוח בקרה עם מדדים: הזמנות היום, מחזור החודש, הזמנות שממתינות לתיאום</td><td><span class="tag t-mvp">MVP</span></td><td class="t-sh">—</td></tr>
+    <tr id="f30" class="q"><td class="id">F30</td><td>הובלה ואזורים</td><td>אזורי הובלה לפי ערים, מחיר לכל אזור, תוספת קומה ללא מעלית, ימי חלוקה לכל אזור, סף הובלה חינם</td><td><span class="tag t-q">לבירור</span></td><td class="t-sh">—</td></tr>
+    <tr id="f31" class="q"><td class="id">F31</td><td>ניהול לידים</td><td>פניות "מחיר לפי הצעה" וצור קשר, סטטוס (חדש, בטיפול, נסגר)</td><td><span class="tag t-q">לבירור</span></td><td class="t-sh">—</td></tr>
+    <tr id="f32"><td class="id">F32</td><td>קופונים ומבצעים</td><td>אחוז או סכום, מינימום הזמנה, תוקף, הגבלה לקטגוריה, "קנה X קבל Y"</td><td><span class="tag t-mvp">MVP</span></td><td class="t-sh">—</td></tr>
+    <tr id="f33"><td class="id">F33</td><td>דוחות</td><td>מכירות לפי תקופה, קטגוריה ומוצר, נטישת סל, לידים</td><td><span class="tag t-p2">שלב 2</span></td><td class="t-sh">—</td></tr>
+    <tr id="f34"><td class="id">F34</td><td>התאמת תשלומים</td><td>לכל הזמנה: מזהה עסקה בנדרים פלוס, סכום, מספר תשלומים, מספר אישור, סטטוס callback. התראה על הזמנה ששולמה בלי callback</td><td><span class="tag t-mvp">MVP</span></td><td class="t-sh">—</td></tr>
+    <tr id="f35"><td class="id">F35</td><td>משתמשי ניהול</td><td>הוספה והסרה של משתמשי ניהול. יש תפקיד אחד, מנהל, עם גישה מלאה. לכל משתמש שם וסיסמה משלו, כדי שיהיה ברור מי עשה כל שינוי</td><td><span class="tag t-mvp">MVP</span></td><td class="t-sh">—</td></tr>
+    <tr class="grp"><td colspan="5">שיווק וטכני</td></tr>
+    <tr id="f36"><td class="id">F36</td><td>SEO</td><td>כתובות קריאות, כותרות ותיאורים לכל עמוד, מפת אתר XML, נתונים מובנים (Schema.org) למוצרים ולמחירים, תצוגה מקדימה לשיתוף קישורים (Open Graph), הפניות 301 מכתובות ישנות</td><td><span class="tag t-mvp">MVP</span></td><td class="t-sh">—</td></tr>
+    <tr id="f37"><td class="id">F37</td><td>הודעות אוטומטיות</td><td>במייל בלבד: אישור הזמנה, שינוי סטטוס, תיאום הובלה</td><td><span class="tag t-mvp">MVP</span></td><td class="t-sh">—</td></tr>
+    <tr id="f38" class="q"><td class="id">F38</td><td>חשבוניות</td><td>הפקת חשבונית מס/קבלה אוטומטית לאחר תשלום, דרך מערכת חשבוניות (למשל חשבונית ירוקה או iCount), אם נדרים פלוס לא מפיקה חשבונית עסקית</td><td><span class="tag t-q">לבירור</span></td><td class="t-sh">—</td></tr>
+    <tr id="f39"><td class="id">F39</td><td>הגנה מספאם</td><td>הגנה על כל הטפסים באתר (שאלה על מוצר, הצעת מחיר, צור קשר, תיאום ביקור, הרשמה) מפני מילוי אוטומטי של בוטים, באמצעות Cloudflare Turnstile (חינמי). הבדיקה רצה ברקע: ברוב המקרים הלקוח לא רואה דבר, ולכל היותר לוחץ על תיבת סימון אחת. בלי חידות תמונה. שליחה חשודה לא נחסמת אלא מסומנת כספאם בממשק הניהול</td><td><span class="tag t-mvp">MVP</span></td><td class="t-sh">—</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<!-- ================= PRODUCT DATA ================= -->
+<section id="product-data">
+  <h2>נתוני מוצר</h2>
+  <p class="lead">השדות שכל מוצר צריך, כדי שהסינון, עמוד המוצר וחישוב ההובלה יעבדו.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>שדה</th><th>סוג</th><th>דוגמה</th><th>משמש ב</th></tr></thead>
+    <tbody>
+      <tr><td>שם דגם</td><td>טקסט</td><td>חדר שינה דגם שינה חלומית</td><td>הכול</td></tr>
+      <tr><td>מק"ט</td><td>טקסט</td><td class="mono">BR-1042</td><td>חיפוש, הזמנות</td></tr>
+      <tr><td>קטגוריות</td><td>רב-בחירה</td><td>חדר שינה › מיטות בהפרדה</td><td>תפריט, פירורי לחם</td></tr>
+      <tr><td>מחיר / מחיר מבצע / תאריכי מבצע</td><td>מספר + תאריכים</td><td>9,500 ₪ → 8,170 ₪</td><td>כרטיס, מוצר, סל</td></tr>
+      <tr><td>סוג מכירה</td><td>רכישה / מחיר לפי הצעה</td><td>רכישה</td><td>F11</td></tr>
+      <tr><td>וריאציות</td><td>צבע, מידה, כיוון, תוספות</td><td>אפור בהיר · 90/190 · עם 2 מזרנים (+1,800 ₪)</td><td>F07</td></tr>
+      <tr><td>מידות</td><td>רוחב × עומק × גובה (ס"מ)</td><td>200 × 95 × 85</td><td>טאב מפרט, סינון</td></tr>
+      <tr><td>מאפייני מזרן</td><td>רמת קושי (1–10), גובה, סוג (קפיצי פוקט, ספוג, ויסקו), No Flip, שנות אחריות</td><td>רמת קושי 2 (רך מאוד) · 30 ס"מ · קפיצי פוקט וויסקו</td><td>סינון מזרנים, טאב מפרט</td></tr>
+      <tr><td>מאפייני ספה</td><td>נפתחת למיטה (ומידת המיטה הפתוחה), ארגז מצעים</td><td>נפתחת ל-160/190 · עם ארגז מצעים</td><td>סינון ספות, טאב מפרט</td></tr>
+      <tr><td>חומרים ובד</td><td>רשימה</td><td>סנדוויץ', פורמייקה, רגלי מתכת</td><td>סינון, מפרט</td></tr>
+      <tr><td>מותג</td><td>בחירה</td><td>יוניברסל, מגה פולימרים, PERFECT, ת.ב.י</td><td>סינון</td></tr>
+      <tr><td>זמן אספקה</td><td>ימי עבודה</td><td>במלאי: 7–10 · בייצור: 30–45</td><td>עמוד מוצר, קופה</td></tr>
+      <tr><td>שנות אחריות</td><td>מספר</td><td>10</td><td>טאב אחריות (F09)</td></tr>
+      <tr class="q"><td>נפח הובלה / דורש הרכבה <span class="tag t-q">לבירור</span></td><td>מספר / כן-לא</td><td>3 יחידות · כן</td><td>חישוב הובלה</td></tr>
+      <tr><td>תשלומים מקסימליים</td><td>מספר</td><td>12</td><td>F17</td></tr>
+      <tr><td>תמונות לכל צבע, וידאו</td><td>קבצים</td><td>6 תמונות</td><td>F06</td></tr>
+      <tr><td>מוצרים משלימים</td><td>קישורים</td><td>שידה, מזרן</td><td>F12</td></tr>
+      <tr><td>SEO</td><td>כותרת, תיאור, כתובת</td><td class="mono">/product/dream-bedroom</td><td>F36</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<!-- ================= PAYMENT ================= -->
+<section id="payment">
+  <h2>תשלום דרך נדרים פלוס</h2>
+  <p class="lead">התשלום מתבצע בתוך iframe מאובטח של נדרים פלוס שמוטמע בעמוד הקופה. פרטי האשראי מוקלדים ישירות אצל נדרים פלוס ולא עוברים בשרת של האתר, ולכן האתר לא צריך תקן PCI. לפי תשובת התמיכה של נדרים פלוס שפורסמה בפורום מפתחים, iframe הוא הדרך המותרת לסליקה ממערכת חיצונית בלי רישיון PCI.</p>
+
+  <div class="note"><b>לפני שמתחילים לפתח: לברר מול נדרים פלוס</b>
+    <p>נדרים פלוס מיועדת בעיקר לעמותות ולתרומות. צריך לוודא שהם פותחים מסוף לעסק מסחרי (עוסק מורשה / חברה בע"מ), ואיך מופקת <b>חשבונית מס</b> ולא קבלה על תרומה. אם לא, נחבר מערכת חשבוניות נפרדת (F38). שמות הפרמטרים למטה לקוחים מדוגמאות קוד ציבוריות של ה-iframe, ויש לאמת אותם מול התיעוד הרשמי שמקבלים מנדרים פלוס יחד עם מספר המוסד וקוד ה-API.</p></div>
+
+  <h3>תהליך התשלום</h3>
+  <div class="steps">
+    <div><div><span class="who">לקוח · אתר</span><b>הלקוח ממלא פרטים ומשלוח בקופה</b><p>השרת שומר הזמנה בסטטוס "ממתין לתשלום", מחשב את הסכום הסופי (כולל הובלה וקופון) ונועל אותו.</p></div></div>
+    <div><div><span class="who">אתר</span><b>טעינת ה-iframe</b><p>העמוד טוען את <code>https://matara.pro/nedarimplus/iframe?language=he</code>. ה-iframe שולח הודעה <code>Height</code> והעמוד מתאים את הגובה.</p></div></div>
+    <div><div><span class="who">לקוח</span><b>הקלדת פרטי אשראי ובחירת מספר תשלומים</b><p>בתוך ה-iframe בלבד. האתר מציג את מספר התשלומים המותר לפי הסכום.</p></div></div>
+    <div><div><span class="who">אתר → נדרים פלוס</span><b>לחיצה על "לתשלום"</b><p>העמוד שולח ל-iframe הודעת <code>FinishTransaction2</code> עם נתוני העסקה. הכפתור ננעל ומוצג "מבצע חיוב, נא להמתין".</p></div></div>
+    <div><div><span class="who">נדרים פלוס → אתר</span><b>תשובה לדפדפן</b><p>הודעת <code>TransactionResponse</code>. אם <code>Status = Error</code>: מציגים את ההודעה ומאפשרים לנסות שוב. אחרת: מעבירים לעמוד "מעבד הזמנה".</p></div></div>
+    <div><div><span class="who">נדרים פלוס → שרת</span><b>Callback שרת-לשרת</b><p>נדרים פלוס שולחת POST לכתובת ה-CallBack עם פרטי העסקה. השרת מאתר את ההזמנה לפי <code>Param1</code>, בודק שהסכום תואם ושהעסקה לא עובדה כבר, ומסמן "שולמה". <b>רק ה-callback מסמן הזמנה כשולמה</b>, לא ההודעה מהדפדפן.</p></div></div>
+    <div><div><span class="who">שרת</span><b>אחרי התשלום</b><p>הפקת חשבונית, מייל ללקוח, התראה למנהל, הורדת מלאי. עמוד אישור הזמנה.</p></div></div>
+    <div><div><span class="who">שרת · גיבוי</span><b>התאמה יומית</b><p>משימה מתוזמנת מושכת את היסטוריית העסקאות (GetHistoryJson) ומתריעה על הזמנות ששולמו בלי callback או על עסקאות בלי הזמנה.</p></div></div>
+  </div>
+
+  <div class="grid2">
+    <div class="panel" style="min-width:0"><h3>ההודעה שנשלחת ל-iframe</h3>
+<pre class="code">iframe.contentWindow.postMessage({
+  Name: "FinishTransaction2",
+  Value: {
+    Mosad: "1234567",        // מספר מוסד (7 ספרות)
+    ApiValid: "••••••",      // קוד אימות ממסך API Keys
+    PaymentType: "Ragil",    // רגיל
+    Currency: "1",           // שקל
+    Amount: "8170",
+    Tashlumim: "6",          // מספר תשלומים
+    Zeout: "", FirstName: "", LastName: "",
+    Street: "", City: "", Phone: "", Mail: "",
+    Groupe: "אתר",
+    Comment: "הזמנה 10421",
+    Param1: "10421",         // מזהה הזמנה, חוזר ב-callback
+    Param2: "&lt;nonce&gt;",       // טוקן חד-פעמי לאימות
+    CallBack: "https://site.co.il/api/nedarim/callback"
+  }
+}, "https://matara.pro");</pre></div>
+    <div class="panel"><h3>כללי אבטחה</h3>
+      <ul>
+        <li>הסכום נלקח מההזמנה בשרת, לעולם לא מהדפדפן. ה-callback נדחה אם הסכום שונה</li>
+        <li><code>Param2</code> הוא טוקן חד-פעמי לכל הזמנה, ונבדק ב-callback</li>
+        <li>טיפול כפול ב-callback לא מחייב פעמיים (idempotency לפי מזהה עסקה)</li>
+        <li>להגביל את ה-callback לכתובות IP של נדרים פלוס, אם הם מפרסמים רשימה</li>
+        <li>לבדוק מול נדרים פלוס אם אפשר ליצור את העסקה בצד השרת (DebitIframe) ולשלוח ל-iframe רק TransactionId, כדי שקוד ה-ApiValid לא ייחשף בדפדפן</li>
+        <li>לקבל מסוף בדיקות לפני עלייה לאוויר</li>
+        <li>החזר כספי: מתבצע ממערכת נדרים פלוס, והסטטוס מתעדכן ידנית בהזמנה</li>
+      </ul></div>
+  </div>
+</section>
+
+<!-- ================= SCREENS ================= -->
+<section id="screens">
+  <h2>סקיצות מסכים</h2>
+  <p class="lead">סקיצות ברמת שלד (wireframe): מיקום רכיבים והיררכיה, בלי עיצוב סופי. להמחשה צבעונית של אותם מסכים, ראו את הקובץ "השראה עיצובית". התגיות הירוקות מקשרות לפיצ'ר ברשימה. במסך צר, גוללים את הסקיצה לצדדים.</p>
+
+  <!-- S1 HOME -->
+  <div class="screen" id="s-home">
+    <div class="screen-h"><h3>1 · דף הבית</h3><span class="mono">/</span></div>
+    <div class="board"><div class="frame desk">
+      <div class="chrome"><i></i><i></i><i></i><span>store.co.il</span></div>
+      <div class="wf">
+        <div class="row sb sm" style="background:var(--wf-fill);padding:4px 8px;border-radius:4px"><span>הובלה חינם בהזמנה מעל 3,000 ₪ · עד 12 תשלומים ללא ריבית</span><span>אולם התצוגה · צור קשר</span></div>
+        <div class="row sb">
+          <div class="ph" style="width:110px;min-height:34px"></div>
+          <div class="in-f" style="flex:1;max-width:420px">🔍 חיפוש דגם, קטגוריה או מק"ט… <a class="pin" href="#f02">F02</a></div>
+          <div class="row"><span>👤</span><span class="b">🛒 0 ₪ <a class="pin" href="#f14">F14</a></span></div>
+        </div>
+        <div class="row wrapr" style="gap:16px;border-top:1px solid var(--wf-line);border-bottom:1px solid var(--wf-line);padding:6px 0"><span class="lbl">סלון</span><span class="lbl">פינת אוכל</span><span class="lbl">חדר שינה</span><span class="lbl">ילדים ונוער</span><span class="lbl">חדר אירוח</span><span class="lbl">ארונות</span><span class="lbl">ספריות קודש</span><span class="lbl">משרד ביתי</span><span class="lbl">מזרנים</span><span class="lbl">משלימים</span><span class="lbl" style="color:var(--warn)">מבצעים</span><a class="pin" href="#f01">F01</a></div>
+        <div class="box" style="padding:0;overflow:hidden">
+          <div class="ph" style="min-height:210px;border:0;border-radius:0"></div>
+          <div class="box" style="position:absolute;top:40px;right:40px;width:330px"><div class="lbl" style="font-size:18px">הבית לריהוט איכותי</div><div class="ln l"></div><div class="ln m"></div><div class="row"><span class="b p">למבצעים</span><span class="b">לקולקציה החדשה</span></div></div>
+        </div>
+        <div class="lbl">קנו לפי חדר <a class="pin" href="#f01">F01</a></div>
+        <div class="g5"><div class="col"><div class="ph" style="min-height:80px"></div><span class="lbl">סלון</span><span class="sm">החל מ-2,900 ₪</span></div><div class="col"><div class="ph" style="min-height:80px"></div><span class="lbl">חדר שינה</span><span class="sm">החל מ-2,300 ₪</span></div><div class="col"><div class="ph" style="min-height:80px"></div><span class="lbl">ילדים ונוער</span><span class="sm">החל מ-1,490 ₪</span></div><div class="col"><div class="ph" style="min-height:80px"></div><span class="lbl">ספריות קודש</span><span class="sm">החל מ-1,900 ₪</span></div><div class="col"><div class="ph" style="min-height:80px"></div><span class="lbl">מזרנים</span><span class="sm">החל מ-690 ₪</span></div></div>
+        <div class="g4" style="background:var(--wf-fill);padding:10px;border-radius:6px;text-align:center"><span class="lbl">🚚 הספקה מהירה</span><span class="lbl">💳 עד 12 תשלומים</span><span class="lbl">🛠 הרכבה מקצועית</span><span class="lbl">✔ אחריות</span></div>
+        <div class="row sb"><span class="lbl">מבצעי השבוע <a class="pin" href="#f05">F05</a></span><span class="sm">לכל המבצעים ←</span></div>
+        <div class="g4">
+          <div class="box"><span class="sale">SALE</span><div class="ph" style="min-height:100px"></div><div class="lbl">חדר שינה דגם שינה חלומית</div><div class="row"><span class="price">8,170 ₪</span><span class="old">9,500 ₪</span></div></div>
+          <div class="box"><span class="sale">SALE</span><div class="ph" style="min-height:100px"></div><div class="lbl">ספה פינתית נפתחת דגם TLV</div><div class="row"><span class="price">4,500 ₪</span><span class="old">5,600 ₪</span></div></div>
+          <div class="box"><div class="ph" style="min-height:100px"></div><div class="lbl">מיטת הייריזר כפולה 90</div><div class="row"><span class="price">4,900 ₪</span></div></div>
+          <div class="box"><span class="sale">SALE</span><div class="ph" style="min-height:100px"></div><div class="lbl">ספת אירוח נפתחת דגם לורן</div><div class="row"><span class="price">4,990 ₪</span><span class="old">7,000 ₪</span></div></div>
+        </div>
+        <div class="box"><div class="lbl">בואו לבקר באולם התצוגה <a class="pin" href="#f23">F23</a></div><div class="ph" style="min-height:70px"></div><span class="sm">כתובת · שעות פתיחה · טלפון</span></div>
+        <div class="box" style="background:var(--wf-fill)"><div class="g4"><div class="col"><span class="lbl">הקולקציה</span><div class="ln m"></div><div class="ln s"></div><div class="ln m"></div></div><div class="col"><span class="lbl">שירות</span><div class="ln m"></div><div class="ln s"></div><div class="ln m"></div></div><div class="col"><span class="lbl">מידע <a class="pin" href="#f25">F25</a></span><span class="sm">תקנון · פרטיות · משלוחים והחזרות · הצהרת נגישות</span></div><div class="col"><span class="lbl">צרו קשר <a class="pin" href="#f23">F23</a></span><span class="sm">כתובת · שעות פתיחה · טלפון</span></div></div></div>
+      </div>
+    </div></div>
+  </div>
+
+  <!-- S2 CATEGORY -->
+  <div class="screen" id="s-cat">
+    <div class="screen-h"><h3>2 · עמוד קטגוריה</h3><span class="mono">/category/bedroom</span></div>
+    <div class="board"><div class="frame desk">
+      <div class="chrome"><i></i><i></i><i></i><span>store.co.il/category/bedroom</span></div>
+      <div class="wf">
+        <span class="sm">עמוד הבית › חדר השינה</span>
+        <div class="row sb"><span class="lbl" style="font-size:18px">חדר השינה</span><span class="sm">64 מוצרים</span></div>
+        <div class="row"><span class="chip on">הכול</span><span class="chip">חדרי שינה</span><span class="chip">מיטות בהפרדה</span><span class="chip">מיטות מרופדות</span><span class="chip">מיטות מתכווננות</span></div>
+        <div style="display:grid;grid-template-columns:200px 1fr;gap:14px">
+          <div class="box"><div class="lbl">סינון <a class="pin" href="#f03">F03</a></div>
+            <span class="lbl">מחיר</span><div class="ln l"></div><div class="row sb sm"><span>1,000 ₪</span><span>15,000 ₪</span></div>
+            <span class="lbl">צבע</span><div class="row"><span class="sw" style="background:var(--paper)"></span><span class="sw" style="background:var(--wf-line)"></span><span class="sw" style="background:var(--wf-stroke)"></span><span class="sw" style="background:var(--wf-ink)"></span></div>
+            <span class="lbl">מידת מזרן</span><span class="sm">☑ 90/190<br>☐ 80/190<br>☐ 140/190<br>☐ 160/200</span>
+            <span class="lbl">חומר</span><span class="sm">☐ עץ מלא<br>☐ סנדוויץ'<br>☐ ריפוד בד</span>
+            <span class="lbl">מותג</span><span class="sm">☐ יוניברסל<br>☐ מגה פולימרים<br>☐ PERFECT</span>
+            <span class="sm">☐ במלאי מיידי<br>☐ במבצע</span>
+          </div>
+          <div class="col">
+            <div class="row sb"><div class="row"><span class="chip">90/190 ✕</span><span class="sm">נקה הכול</span></div><span class="in-f">מיון: מומלץ ▾</span></div>
+            <div class="g3">
+              <div class="box"><span class="sale">SALE</span><div class="ph" style="min-height:120px"></div><div class="lbl">חדר שינה דגם שינה חלומית</div><div class="row"><span class="sw" style="width:12px;height:12px"></span><span class="sw" style="width:12px;height:12px;background:var(--wf-ink)"></span></div><div class="row"><span class="price">8,170 ₪</span><span class="old">9,500 ₪</span></div><a class="pin" href="#f04">F04</a></div>
+              <div class="box"><span class="sale">הכי נמכר</span><div class="ph" style="min-height:120px"></div><div class="lbl">מיטה מרופדת דגם רבלס</div><div class="row"><span class="sw" style="width:12px;height:12px"></span><span class="sw" style="width:12px;height:12px;background:var(--wf-line)"></span></div><span class="price">3,290 ₪</span></div>
+              <div class="box"><span class="sale" style="background:var(--accent)">בייצור אישי</span><div class="ph" style="min-height:120px"></div><div class="lbl">מיטה מתכווננת FLEX 4000</div><span class="sm">מחיר לפי הצעה</span><span class="b g" style="font-size:11px">לקבלת הצעה</span></div>
+              <div class="box"><div class="ph" style="min-height:120px"></div><div class="lbl">מיטה מרופדת דגם מקסי</div><span class="price">2,890 ₪ – 3,400 ₪</span><span class="sm">טווח לפי מידה ובד <a class="pin" href="#f08">F08</a></span></div>
+              <div class="box"><div class="ph" style="min-height:120px"></div><div class="lbl">מיטה מרופדת דגם דבלין</div><span class="price">3,490 ₪</span></div>
+              <div class="box"><div class="ph" style="min-height:120px"></div><div class="lbl">מיטה מרופדת דגם אמסטרדם</div><span class="price">3,190 ₪</span></div>
+            </div>
+            <span class="b" style="justify-self:center">טען עוד מוצרים (6 מתוך 64)</span>
+          </div>
+        </div>
+      </div>
+    </div></div>
+  </div>
+
+  <!-- S3 PRODUCT -->
+  <div class="screen" id="s-product">
+    <div class="screen-h"><h3>3 · עמוד מוצר</h3><span class="mono">/product/dream-bedroom</span></div>
+    <div class="board"><div class="frame desk">
+      <div class="chrome"><i></i><i></i><i></i><span>store.co.il/product/dream-bedroom</span></div>
+      <div class="wf">
+        <span class="sm">עמוד הבית › חדר השינה › מיטות בהפרדה › חדר שינה דגם שינה חלומית</span>
+        <div style="display:grid;grid-template-columns:1.15fr 1fr;gap:18px">
+          <div class="col"><div class="ph" style="min-height:300px;position:relative"></div><div class="g5"><div class="ph"></div><div class="ph"></div><div class="ph"></div><div class="ph"></div><div class="ph"></div></div><a class="pin" href="#f06">F06 גלריה, זום, וידאו</a></div>
+          <div class="col" style="gap:10px">
+            <div class="row sb"><span class="lbl" style="font-size:18px">חדר שינה דגם שינה חלומית</span></div>
+            <span class="sm">מק"ט BR-1042</span>
+            <div class="row"><span class="price" style="font-size:20px">8,170 ₪</span><span class="old">9,500 ₪</span><span class="chip">חיסכון 1,330 ₪</span></div>
+            <div class="lbl">צבע: אפור בהיר <a class="pin" href="#f07">F07</a></div>
+            <div class="row"><span class="sw" style="width:24px;height:24px;outline:2px solid var(--wf-ink);outline-offset:2px"></span><span class="sw" style="width:24px;height:24px;background:var(--wf-line)"></span><span class="sw" style="width:24px;height:24px;background:var(--wf-stroke)"></span><span class="sw" style="width:24px;height:24px;background:var(--wf-ink)"></span><span class="sw" title="אזל מהמלאי" style="width:24px;height:24px;opacity:.45;background:linear-gradient(to top right,transparent 46%,var(--wf-ink) 47% 53%,transparent 54%),var(--wf-fill)"></span><span class="sm">אזל</span></div>
+            <div class="lbl">מידת מזרן</div>
+            <div class="row"><span class="chip">80/190</span><span class="chip on">90/190</span></div>
+            <div class="lbl">תוספות</div>
+            <span class="sm">☐ 2 מזרנים במחיר מיוחד (+1,800 ₪)<br>☐ פינוי חדר ישן (+250 ₪)</span>
+            <div class="row"><span class="in-f">− 1 +</span><span class="b p" style="flex:1">הוספה לסל</span></div>
+            <span class="b g">✉ יש לך שאלה על הדגם? <a class="pin" href="#f10">F10</a></span>
+            <div class="box dash"><span class="lbl">טופס שאלה (נפתח בלחיצה)</span><div class="g2"><span class="in-f">שם</span><span class="in-f">טלפון</span></div><span class="in-f">מייל</span><span class="in-f" style="min-height:36px">השאלה שלך</span><span class="sm">☐ אני מאשר/ת שימוש בפרטים לצורך יצירת קשר, בהתאם למדיניות הפרטיות</span><span class="b p">שליחה</span><span class="sm">נשלח למייל החנות עם פרטי הקשר שלך ופרטי הדגם</span></div>
+            <div class="g3 sm" style="text-align:center;background:var(--wf-fill);padding:8px;border-radius:6px"><span>🚚 אספקה 30–45 ימי עבודה</span><span>💳 תשלומים נוחים</span><span>✔ חומרים איכותיים</span></div>
+            <a class="pin" href="#f13">F13</a>
+          </div>
+        </div>
+        <div class="tabs"><span class="on">תיאור</span><span>מפרט ומידות</span><span>זמני אספקה</span><span>הובלה והרכבה</span><span>אחריות</span><a class="pin" href="#f09" style="align-self:center;margin-inline-start:8px">F09</a></div>
+        <div class="col"><div class="ln l"></div><div class="ln l"></div><div class="ln m"></div><div class="ln l"></div></div>
+        <div class="lbl">השלימו את החדר <a class="pin" href="#f12">F12</a></div>
+        <div class="g4"><div class="box"><div class="ph" style="min-height:70px"></div><div class="ln m"></div><span class="price">1,490 ₪</span></div><div class="box"><div class="ph" style="min-height:70px"></div><div class="ln m"></div><span class="price">890 ₪</span></div><div class="box"><div class="ph" style="min-height:70px"></div><div class="ln m"></div><span class="price">2,190 ₪</span></div><div class="box"><div class="ph" style="min-height:70px"></div><div class="ln m"></div><span class="price">640 ₪</span></div></div>
+      </div>
+    </div></div>
+    <p class="cap">במוצר מסוג "מחיר לפי הצעה" (<a href="#f11">F11</a>) הבלוק של כמות והוספה לסל מוחלף בטופס: שם, טלפון, עיר, מידות רצויות, הערות, וכפתור "שלחו לי הצעת מחיר".</p>
+  </div>
+
+  <!-- S4 CART -->
+  <div class="screen" id="s-cart">
+    <div class="screen-h"><h3>4 · סל קניות</h3><span class="mono">/cart</span></div>
+    <div class="board"><div class="frame desk">
+      <div class="chrome"><i></i><i></i><i></i><span>store.co.il/cart</span></div>
+      <div class="wf">
+        <div class="row"><span class="chip on">1 סל</span><span class="sm">›</span><span class="chip">2 פרטים והובלה</span><span class="sm">›</span><span class="chip">3 תשלום</span></div>
+        <div style="display:grid;grid-template-columns:1fr 300px;gap:16px">
+          <div class="col">
+            <div class="box"><div class="row" style="align-items:flex-start"><div class="ph" style="width:110px;min-height:80px"></div><div class="col" style="flex:1"><span class="lbl">חדר שינה דגם שינה חלומית</span><span class="sm">צבע: אפור בהיר · מזרן 90/190 · + 2 מזרנים</span><span class="sm">אספקה: 30–45 ימי עבודה</span></div><div class="col" style="justify-items:end"><span class="price">9,970 ₪</span><span class="in-f">− 1 +</span><span class="sm">הסרה</span></div></div></div>
+            <div class="box"><div class="row" style="align-items:flex-start"><div class="ph" style="width:110px;min-height:80px"></div><div class="col" style="flex:1"><span class="lbl">שידה 4 מגירות</span><span class="sm">צבע: אפור בהיר</span><span class="sm">במלאי · אספקה 7–10 ימי עבודה</span></div><div class="col" style="justify-items:end"><span class="price">1,490 ₪</span><span class="in-f">− 1 +</span><span class="sm">הסרה</span></div></div></div>
+            <span class="sm">← המשך קנייה</span>
+          </div>
+          <div class="box"><span class="lbl">סיכום הזמנה <a class="pin" href="#f15">F15</a></span>
+            <div class="row sb"><span>סכום ביניים</span><span>11,460 ₪</span></div>
+            <div class="row"><span class="in-f" style="flex:1">קוד קופון</span><span class="b">החל</span></div>
+            <span class="lbl">חישוב הובלה</span><span class="in-f">עיר: בית שמש ▾</span>
+            <div class="row sb"><span>הובלה והרכבה</span><span>חינם</span></div>
+            <div class="row sb" style="border-top:1px solid var(--wf-line);padding-top:6px"><span class="lbl">סה"כ (כולל מע"מ)</span><span class="price">11,460 ₪</span></div>
+            <span class="b p">להמשך הזמנה</span>
+          </div>
+        </div>
+      </div>
+    </div></div>
+  </div>
+
+  <!-- S5 CHECKOUT -->
+  <div class="screen" id="s-checkout">
+    <div class="screen-h"><h3>5 · קופה ותשלום בנדרים פלוס</h3><span class="mono">/checkout</span></div>
+    <div class="board"><div class="frame desk">
+      <div class="chrome"><i></i><i></i><i></i><span>store.co.il/checkout</span></div>
+      <div class="wf">
+        <div class="row"><span class="chip">1 סל ✓</span><span class="sm">›</span><span class="chip on">2 פרטים והובלה</span><span class="sm">›</span><span class="chip on">3 תשלום</span></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr 260px;gap:14px">
+          <div class="box"><span class="lbl">פרטי המזמין <a class="pin" href="#f16">F16</a></span>
+            <span class="sm">יש לך חשבון? התחברות</span>
+            <div class="g2"><span class="in-f">שם פרטי</span><span class="in-f">שם משפחה</span></div>
+            <span class="in-f">טלפון נייד</span><span class="in-f">אימייל</span>
+            <span class="lbl">כתובת להובלה</span>
+            <div class="g2"><span class="in-f">עיר</span><span class="in-f">רחוב ומספר</span></div>
+            <span class="in-f" style="min-height:40px">הערות לשליח</span>
+            <span class="sm">☐ אני מאשר/ת את התקנון ומדיניות הביטולים</span>
+          </div>
+          <div class="secure"><span class="lbl">תשלום מאובטח <a class="pin" href="#f17">F17</a></span>
+            <span class="sm">iframe של נדרים פלוס · מסגרת מאובטחת</span>
+            <span class="in-f">מספר כרטיס</span>
+            <div class="g2"><span class="in-f">תוקף MM/YY</span><span class="in-f">CVV</span></div>
+            <span class="in-f">ת"ז בעל הכרטיס</span>
+            <span class="lbl">מספר תשלומים</span>
+            <span class="in-f">6 תשלומים × 1,910 ₪ ▾</span>
+            <span class="b p">לתשלום 11,460 ₪</span>
+            <span class="sm" style="text-align:center">🔒 פרטי האשראי לא נשמרים באתר</span>
+            <div class="box dash sm">מצב המתנה: "מבצע חיוב, נא להמתין…"<br>מצב שגיאה: הודעת נדרים פלוס + "נסו שוב"</div>
+          </div>
+          <div class="box"><span class="lbl">ההזמנה שלך</span>
+            <div class="row"><div class="ph" style="width:44px;min-height:34px"></div><span class="sm" style="flex:1">חדר שינה שינה חלומית</span><span class="sm">9,970</span></div>
+            <div class="row"><div class="ph" style="width:44px;min-height:34px"></div><span class="sm" style="flex:1">שידה 4 מגירות</span><span class="sm">1,490</span></div>
+            <div class="row sb"><span>הובלה</span><span>חינם</span></div>
+            <div class="row sb" style="border-top:1px solid var(--wf-line);padding-top:6px"><span class="lbl">סה"כ</span><span class="price">11,460 ₪</span></div>
+            <span class="sm">אספקה משוערת: 30–45 ימי עבודה. נציג יתאם יום ושעה בטלפון</span>
+          </div>
+        </div>
+      </div>
+    </div></div>
+    <p class="cap">פרטי ההזמנה נשמרים לפני הצגת התשלום. הכפתור "לתשלום" שולח את ההודעה ל-iframe. ההזמנה מסומנת כשולמה רק אחרי ה-callback מנדרים פלוס.</p>
+  </div>
+
+  <!-- S6 CONFIRM + S8 ACCOUNT side by side -->
+  <div class="screen" id="s-confirm">
+    <div class="screen-h"><h3>6 · אישור הזמנה · 7 · ההזמנות שלי</h3><span class="mono">/order-received · /account/orders</span></div>
+    <div class="board"><div style="display:flex;gap:18px;width:max-content">
+      <div class="frame desk" style="width:470px">
+        <div class="chrome"><i></i><i></i><i></i><span>store.co.il/order-received/10421</span></div>
+        <div class="wf" style="text-align:center;justify-items:center">
+          <div style="width:48px;height:48px;border-radius:50%;border:2px solid var(--accent);display:grid;place-items:center;color:var(--accent);font-size:22px">✓</div>
+          <span class="lbl" style="font-size:17px">תודה! ההזמנה התקבלה <a class="pin" href="#f18">F18</a></span>
+          <span>מספר הזמנה <b>10421</b> · שולם 11,460 ₪ ב-6 תשלומים</span>
+          <span class="sm">שלחנו אישור למייל</span>
+          <div class="box" style="width:100%;text-align:right"><span class="lbl">מה קורה עכשיו</span><span class="sm">1. המוצרים נכנסים לייצור / ליקוט<br>2. נציג יתקשר לתאם יום הובלה<br>3. הובלה והרכבה בבית</span></div>
+          <div class="row"><span class="b p">למעקב הזמנה</span><span class="b">חזרה לחנות</span></div>
+        </div>
+      </div>
+      <div class="frame desk" style="width:490px">
+        <div class="chrome"><i></i><i></i><i></i><span>store.co.il/account/orders</span></div>
+        <div class="wf">
+          <div style="display:grid;grid-template-columns:120px 1fr;gap:12px">
+            <div class="col sm"><span class="lbl">החשבון שלי</span><b>ההזמנות שלי</b><span>פרטים וכתובת</span><span>קריאת שירות</span><span>התנתקות</span></div>
+            <div class="col"><span class="lbl">ההזמנות שלי <a class="pin" href="#f20">F20</a></span>
+              <table><thead><tr><th>הזמנה</th><th>תאריך</th><th>סכום</th><th>סטטוס</th></tr></thead><tbody>
+                <tr><td>10421</td><td>14.11.26</td><td>11,460 ₪</td><td><span class="st d">בייצור</span></td></tr>
+                <tr><td>09877</td><td>02.08.26</td><td>3,290 ₪</td><td><span class="st">נמסרה</span></td></tr>
+              </tbody></table>
+              <div class="box"><span class="lbl">הזמנה 10421</span><div class="row sm" style="gap:4px"><span class="st d">התקבלה</span>—<span class="st d">שולמה</span>—<span class="st d">בייצור</span>—<span class="st">מוכנה</span>—<span class="st">תואמה</span>—<span class="st">נמסרה</span></div><span class="sm">חשבונית PDF · פתיחת קריאת שירות</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div></div>
+  </div>
+
+  <!-- S7 MOBILE -->
+  <div class="screen" id="s-mobile">
+    <div class="screen-h"><h3>8 · מובייל: בית, מוצר, קופה</h3><span class="mono">375px</span></div>
+    <div class="board"><div class="mobs">
+      <div class="frame mob"><div class="wf">
+        <div class="row sb"><span>☰</span><div class="ph" style="width:80px;min-height:24px"></div><div class="row"><span>🔍</span><span>🛒</span></div></div>
+        <div class="ph" style="min-height:150px"></div>
+        <span class="b p">למבצעים</span>
+        <div class="row" style="overflow:hidden"><span class="chip">סלון</span><span class="chip">שינה</span><span class="chip">ילדים</span><span class="chip">ספריות</span></div>
+        <div class="g2"><div class="box"><span class="sale">SALE</span><div class="ph" style="min-height:80px"></div><div class="ln m"></div><span class="price">4,500 ₪</span></div><div class="box"><div class="ph" style="min-height:80px"></div><div class="ln m"></div><span class="price">4,900 ₪</span></div></div>
+      </div></div>
+      <div class="frame mob"><div class="wf">
+        <div class="row sb"><span>→</span><span class="sm">חדר השינה</span><span></span></div>
+        <div class="ph" style="min-height:190px"></div>
+        <div class="row" style="justify-content:center;gap:4px"><span class="sw" style="width:6px;height:6px;background:var(--wf-ink)"></span><span class="sw" style="width:6px;height:6px"></span><span class="sw" style="width:6px;height:6px"></span></div>
+        <span class="lbl" style="font-size:14px">חדר שינה דגם שינה חלומית</span>
+        <div class="row"><span class="price">8,170 ₪</span><span class="old">9,500 ₪</span></div>
+        <div class="row"><span class="sw"></span><span class="sw" style="background:var(--wf-line)"></span><span class="sw" style="background:var(--wf-ink)"></span></div>
+        <div class="row"><span class="chip">80/190</span><span class="chip on">90/190</span></div>
+        <div class="box sm">תיאור ▾</div><div class="box sm">מפרט ומידות ▾</div>
+        <div class="row" style="border-top:1px solid var(--wf-stroke);padding-top:8px"><span class="b p" style="flex:1">הוספה לסל</span></div>
+        <span class="sm" style="text-align:center">סרגל רכישה קבוע בתחתית</span>
+      </div></div>
+      <div class="frame mob"><div class="wf">
+        <div class="row sb"><span>→</span><span class="lbl">תשלום</span><span class="sm">3/3</span></div>
+        <div class="box sm"><div class="row sb"><span>2 מוצרים</span><span>11,460 ₪ ▾</span></div></div>
+        <div class="box sm"><div class="row sb"><span>✓ פרטים והובלה</span><span>עריכה</span></div><span>בית שמש · רחוב הגפן 12</span></div>
+        <div class="secure"><span class="lbl">נדרים פלוס</span><span class="in-f">מספר כרטיס</span><div class="g2"><span class="in-f">תוקף</span><span class="in-f">CVV</span></div><span class="in-f">ת"ז</span><span class="in-f">6 תשלומים ▾</span></div>
+        <span class="b p">לתשלום 11,460 ₪</span>
+        <span class="sm" style="text-align:center">🔒 תשלום מאובטח</span>
+      </div></div>
+    </div></div>
+  </div>
+
+  <!-- S9 BRANCHES -->
+  <div class="screen" id="s-branches">
+    <div class="screen-h"><h3>9 · אולם התצוגה</h3><span class="mono">/store</span></div>
+    <div class="board"><div class="frame desk">
+      <div class="chrome"><i></i><i></i><i></i><span>store.co.il/store</span></div>
+      <div class="wf">
+        <div class="row sb"><span class="lbl" style="font-size:18px">בואו לבקר באולם התצוגה <a class="pin" href="#f23">F23</a></span></div>
+        <div style="display:grid;grid-template-columns:1.2fr 1fr;gap:14px">
+          <div class="col"><div class="ph" style="min-height:200px"></div><div class="g4"><div class="ph"></div><div class="ph"></div><div class="ph"></div><div class="ph"></div></div><span class="sm">תמונות מאולם התצוגה</span></div>
+          <div class="box"><span class="lbl" style="font-size:14px">כתובת</span><span class="sm">רחוב, מספר, עיר · קומה / כניסה · חניה</span>
+            <span class="lbl" style="font-size:14px">שעות פתיחה</span><span class="sm">א'–ה' 10:00–14:00 | 17:00–21:00<br>ו' 9:00–12:00 · שבת וחג סגור</span>
+            <div class="row"><span class="b">Waze</span><span class="b">Google Maps</span><span class="b">חייגו</span></div>
+            <span class="sm">הסדרי נגישות בחנות</span>
+            <span class="b p">תיאום ביקור עם יועץ</span>
+          </div>
+        </div>
+      </div>
+    </div></div>
+  </div>
+
+  <!-- S10 ADMIN -->
+  <div class="screen" id="s-admin">
+    <div class="screen-h"><h3>10 · ממשק ניהול: הזמנות</h3><span class="mono">/admin/orders</span></div>
+    <div class="board"><div class="frame desk">
+      <div class="chrome"><i></i><i></i><i></i><span>store.co.il/admin/orders</span></div>
+      <div class="wf" style="grid-template-columns:150px 1fr">
+        <div class="col sm" style="background:var(--wf-fill);padding:8px;border-radius:6px"><span class="lbl">ניהול</span><span>לוח בקרה</span><b>הזמנות</b><span>מוצרים</span><span>קטגוריות</span><span>תוכן ובאנרים</span><span>לידים</span><span>הובלה ואזורים</span><span>קופונים</span><span>דוחות</span><span>משתמשים</span></div>
+        <div class="col">
+          <div class="g4"><div class="box"><span class="sm">הזמנות היום</span><span class="price">7</span></div><div class="box"><span class="sm">מחזור החודש</span><span class="price">184,300 ₪</span></div><div class="box"><span class="sm">ממתינות לתיאום</span><span class="price">12</span></div><div class="box"><span class="sm">לידים חדשים</span><span class="price">5</span></div></div>
+          <div class="row"><span class="chip on">הכול</span><span class="chip">ממתין לתשלום</span><span class="chip">שולמה</span><span class="chip">בייצור</span><span class="chip">מוכנה</span><span class="chip">תואמה</span><span class="chip">נמסרה</span><span class="in-f" style="margin-inline-start:auto">חיפוש: שם, טלפון, מס' הזמנה</span></div>
+          <table><thead><tr><th>מס'</th><th>לקוח</th><th>עיר</th><th>סכום</th><th>תשלום נדרים <a class="pin" href="#f34">F34</a></th><th>סטטוס <a class="pin" href="#f29">F29</a></th><th>תאריך הובלה</th></tr></thead><tbody>
+            <tr><td>10421</td><td>ישראל ישראלי</td><td>בית שמש</td><td>11,460 ₪</td><td>✓ אושר · 6 תש'</td><td><span class="st d">בייצור</span></td><td>—</td></tr>
+            <tr><td>10420</td><td>לקוח לדוגמה</td><td>אלעד</td><td>4,500 ₪</td><td>✓ אושר · 1 תש'</td><td><span class="st">מוכנה</span></td><td>18.11</td></tr>
+            <tr><td>10419</td><td>לקוח לדוגמה</td><td>ירושלים</td><td>3,290 ₪</td><td style="color:var(--warn)">⚠ אין callback</td><td><span class="st">ממתין לתשלום</span></td><td>—</td></tr>
+          </tbody></table>
+        </div>
+      </div>
+    </div></div>
+  </div>
+</section>
+
+<!-- ================= ADMIN ================= -->
+<section id="admin">
+  <h2>ממשק ניהול: סטטוסים ומשתמשים</h2>
+  <div class="grid2">
+    <div class="panel"><h3>סטטוסי הזמנה</h3>
+      <ul><li><b>ממתין לתשלום</b>: נוצרה, אין callback</li><li><b>שולמה</b>: callback אושר. נשלח אישור ללקוח</li><li><b>בייצור / בליקוט</b></li><li><b>מוכנה להובלה</b></li><li><b>תואמה הובלה</b>: נשלח מייל עם תאריך וחלון שעות</li><li><b>נמסרה</b></li><li><b>בוטלה / הוחזרה</b>: החזר כספי בנדרים פלוס</li></ul></div>
+    <div class="panel"><h3>משתמשי ניהול</h3>
+      <ul><li>תפקיד אחד בלבד: <b>מנהל</b>, עם גישה מלאה לכל ממשק הניהול</li><li>אפשר להגדיר כמה משתמשי מנהל, לכל אחד שם משתמש וסיסמה משלו</li><li>כל שינוי נרשם עם שם המשתמש שביצע אותו</li></ul></div>
+  </div>
+</section>
+
+<!-- ================= CRUD ================= -->
+<section id="crud">
+  <h2>ניהול מוצרים וקטגוריות</h2>
+  <p class="lead">הפעולות שמנהל החנות מבצע על המוצרים ועל הקטגוריות: הוספה, עדכון ומחיקה, כולל מה קורה באתר אחרי כל פעולה.</p>
+
+  <h3>פעולות על מוצר</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>פעולה</th><th>איך עושים</th><th>כללים ומה קורה באתר</th></tr></thead>
+    <tbody>
+      <tr><td><b>הוספת מוצר</b></td><td>"מוצר חדש" ברשימת המוצרים. טופס עם לשוניות: פרטים כלליים, מחיר ומבצע, וריאציות, תמונות, מפרט ומידות, אספקה והובלה, מוצרים משלימים, SEO</td><td>שדות חובה: שם, קטגוריה אחת לפחות, מחיר (או "מחיר לפי הצעה"), תמונה ראשית. מק"ט ייחודי, נבדק בשמירה. אפשר לשמור כ<b>טיוטה</b> (לא מוצג באתר) או <b>לפרסם</b>. כתובת URL נוצרת אוטומטית מהשם וניתנת לעריכה</td></tr>
+      <tr class="q"><td><b>שכפול מוצר</b> <span class="tag t-q">לבירור</span></td><td>"שכפל" ברשימה או בעמוד העריכה</td><td>נוצרת טיוטה עם כל הנתונים, השם מקבל "(עותק)" והמק"ט מתרוקן. נוח לדגמים דומים בצבע אחר</td></tr>
+      <tr><td><b>עדכון מוצר</b></td><td>לחיצה על המוצר ברשימה פותחת את טופס העריכה. "שמירה" מעדכנת מיד</td><td>שינוי מחיר לא משנה הזמנות שכבר בוצעו, הן שומרות את המחיר שבו נקנו. שינוי כתובת URL יוצר הפניה 301 אוטומטית מהכתובת הישנה. מוצג "עודכן לאחרונה ע"י… בתאריך…". היסטוריית שינויים ל-90 יום עם אפשרות לשחזר גרסה</td></tr>
+      <tr><td><b>הסתרת מוצר</b></td><td>מתג "מוצג באתר" / "מוסתר"</td><td>המוצר נעלם מהקטגוריות, מהחיפוש ומהקרוסלות. מי שמגיע לכתובת שלו רואה "המוצר אינו זמין כרגע" ומוצרים דומים. מומלץ במקום מחיקה למוצר שיחזור</td></tr>
+      <tr><td><b>מחיקת מוצר</b></td><td>"מחיקה" ברשימה או בטופס, עם חלון אישור שמציג את שם המוצר</td><td>אחרי האישור המוצר נמחק מיד, בלי אפשרות שחזור. מוצר שנמחק <b>לא נמחק מהזמנות קיימות</b>: שם, מחיר ווריאציה נשמרים בהזמנה. המוצר מוסר מסלים של לקוחות. הכתובת שלו מפנה (301) לקטגוריה הראשית שלו</td></tr>
+      <tr><td><b>פעולות על כמה מוצרים</b></td><td>סימון כמה מוצרים ברשימה ובחירת פעולה</td><td>שינוי קטגוריה, העלאה או הורדה של מחיר באחוזים, הגדרת מבצע, הסתרה או הצגה, מחיקה. לפני ביצוע מוצג "הפעולה תחול על 14 מוצרים"</td></tr>
+      <tr class="q"><td><b>ייבוא וייצוא</b> <span class="tag t-q">לבירור</span></td><td>העלאת קובץ אקסל/CSV או הורדת כל המוצרים לקובץ</td><td>בייבוא: לפי מק"ט, מוצר קיים מתעדכן ומוצר חדש נוסף. לפני ביצוע מוצג סיכום: X חדשים, Y עדכונים, Z שגיאות עם מספר שורה</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>וריאציות בתוך מוצר</h3>
+  <div class="grid2">
+    <div class="panel"><h3>הוספה ועדכון</h3><ul><li>מגדירים מאפיינים (צבע, מידה, כיוון פינה) ובוחרים ערכים</li><li>"צור את כל השילובים" יוצר את הווריאציות אוטומטית</li><li>לכל וריאציה: מק"ט, מחיר (או תוספת למחיר הבסיס), מלאי, זמן אספקה, תמונה</li><li>תוספות (מזרן, פינוי) הן שדות בחירה עם תוספת מחיר, לא וריאציות</li></ul></div>
+    <div class="panel"><h3>מחיקה</h3><ul><li>אפשר למחוק וריאציה אחת (למשל צבע שירד מהייצור) בלי למחוק את המוצר</li><li>אפשר גם לסמן אותה "לא זמינה": היא מוצגת באפור ואי אפשר לבחור בה</li><li>וריאציה שנמחקה נשארת בהזמנות קיימות כפי שהוזמנה</li></ul></div>
+  </div>
+
+  <h3>פעולות על קטגוריה</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>פעולה</th><th>איך עושים</th><th>כללים ומה קורה באתר</th></tr></thead>
+    <tbody>
+      <tr><td><b>הוספת קטגוריה</b></td><td>"קטגוריה חדשה" במסך הקטגוריות. שדות: שם, קטגוריית אב (או ראשית), כתובת URL, תמונה, באנר, טקסט עליון, מאפייני סינון, SEO, מתג "מוצג בתפריט"</td><td>שם וכתובת ייחודיים בתוך אותה קטגוריית אב. עד 3 רמות (למשל פינת אוכל › כסאות › כסאות עץ). קטגוריה חדשה מופיעה בתפריט רק אם המתג פעיל</td></tr>
+      <tr><td><b>עדכון קטגוריה</b></td><td>לחיצה על הקטגוריה בעץ פותחת טופס עריכה בצד</td><td>שינוי שם מתעדכן מיד בתפריט, בפירורי הלחם ובפילטרים. שינוי כתובת יוצר הפניה 301</td></tr>
+      <tr><td><b>הסתרת קטגוריה</b></td><td>מתג "מוצג באתר"</td><td>יוצאת מהתפריט ומהאתר. המוצרים שבה ממשיכים להופיע בקטגוריות האחרות שלהם</td></tr>
+      <tr class="q"><td><b>מחיקת קטגוריה</b> <span class="tag t-q">לבירור</span></td><td>"מחיקה" בטופס הקטגוריה. חלון אישור מציג כמה מוצרים ותתי-קטגוריות יש בה</td><td>
+        <b>קטגוריה ריקה</b>: נמחקת מיד.<br>
+        <b>יש בה מוצרים</b>: חובה לבחור לאן להעביר אותם (קטגוריה אחרת), או לאשר שהם יישארו רק בקטגוריות האחרות שלהם. מוצר שזו הקטגוריה היחידה שלו חייב לקבל קטגוריה חדשה.<br>
+        <b>יש בה תתי-קטגוריות</b>: הן עולות רמה אחת למעלה, או מועברות לקטגוריה שבוחרים.<br>
+        הכתובת של הקטגוריה מפנה (301) לקטגוריית האב או לדף הבית. מוצרים לא נמחקים לעולם כתוצאה ממחיקת קטגוריה</td></tr>
+    </tbody>
+  </table></div>
+
+  <div class="note"><b>הגנות נגד טעויות</b><p>כל מחיקה דורשת אישור בחלון נפרד, כי אין סל מחזור ואי אפשר לשחזר. למוצר שעשוי לחזור, עדיף להסתיר במקום למחוק.</p></div>
+
+  <!-- admin products list -->
+  <div class="screen">
+    <div class="screen-h"><h3>11 · ניהול: רשימת מוצרים</h3><span class="mono">/admin/products</span></div>
+    <div class="board"><div class="frame desk">
+      <div class="chrome"><i></i><i></i><i></i><span>store.co.il/admin/products</span></div>
+      <div class="wf" style="grid-template-columns:150px 1fr">
+        <div class="col sm" style="background:var(--wf-fill);padding:8px;border-radius:6px"><span class="lbl">ניהול</span><span>לוח בקרה</span><span>הזמנות</span><b>מוצרים</b><span>קטגוריות</span><span>תוכן ובאנרים</span><span>לידים</span><span>הובלה ואזורים</span><span>קופונים</span></div>
+        <div class="col">
+          <div class="row sb"><span class="lbl" style="font-size:15px">מוצרים (412) <a class="pin" href="#f26">F26</a></span><div class="row"><span class="b">ייבוא</span><span class="b">ייצוא</span><span class="b p">+ מוצר חדש</span></div></div>
+          <div class="row"><span class="in-f" style="flex:1">חיפוש לפי שם או מק"ט</span><span class="in-f">קטגוריה: הכול ▾</span><span class="in-f">סטטוס: הכול ▾</span><span class="in-f">מלאי: הכול ▾</span></div>
+          <div class="row" style="background:var(--wf-fill);padding:5px 8px;border-radius:4px"><span class="sm">2 מוצרים מסומנים</span><span class="in-f">פעולה: שינוי מחיר / קטגוריה / הסתרה / מחיקה ▾</span><span class="b">בצע</span></div>
+          <table><thead><tr><th>☐</th><th>תמונה</th><th>שם</th><th>מק"ט</th><th>קטגוריה</th><th>מחיר</th><th>מלאי</th><th>סטטוס</th><th>פעולות</th></tr></thead><tbody>
+            <tr><td>☑</td><td><div class="ph" style="width:34px;min-height:26px"></div></td><td>חדר שינה שינה חלומית</td><td>BR-1042</td><td>מיטות בהפרדה</td><td>8,170 ₪</td><td>6</td><td><span class="st d">מוצג</span></td><td class="sm">עריכה · שכפול · מחיקה</td></tr>
+            <tr><td>☑</td><td><div class="ph" style="width:34px;min-height:26px"></div></td><td>מיטה מרופדת רבלס</td><td>BD-2210</td><td>מיטות מרופדות</td><td>3,290 ₪</td><td>14</td><td><span class="st d">מוצג</span></td><td class="sm">עריכה · שכפול · מחיקה</td></tr>
+            <tr><td>☐</td><td><div class="ph" style="width:34px;min-height:26px"></div></td><td>ספת עור דוריקו</td><td>SF-0310</td><td>מערכות ישיבה</td><td>לפי הצעה</td><td>—</td><td><span class="st">טיוטה</span></td><td class="sm">עריכה · שכפול · מחיקה</td></tr>
+          </tbody></table>
+        </div>
+      </div>
+    </div></div>
+  </div>
+
+  <!-- admin product edit -->
+  <div class="screen">
+    <div class="screen-h"><h3>12 · ניהול: הוספה ועריכה של מוצר</h3><span class="mono">/admin/products/new · /admin/products/1042</span></div>
+    <div class="board"><div class="frame desk">
+      <div class="chrome"><i></i><i></i><i></i><span>store.co.il/admin/products/1042</span></div>
+      <div class="wf">
+        <div class="row sb"><span class="sm">מוצרים › עריכת מוצר · עודכן לאחרונה 12.11.26 ע"י מנהל</span><div class="row"><span class="b">שכפול</span><span class="b">צפייה באתר</span><span class="b" style="border-color:var(--warn);color:var(--warn)">מחיקה</span></div></div>
+        <div class="tabs"><span class="on">פרטים כלליים</span><span>מחיר ומבצע</span><span>וריאציות</span><span>תמונות</span><span>מפרט ומידות</span><span>אספקה והובלה</span><span>משלימים</span><span>SEO</span><span>היסטוריה</span></div>
+        <div style="display:grid;grid-template-columns:1fr 240px;gap:14px">
+          <div class="col">
+            <span class="lbl">שם המוצר *</span><span class="in-f">חדר שינה דגם שינה חלומית</span>
+            <div class="g2"><div class="col"><span class="lbl">מק"ט *</span><span class="in-f">BR-1042</span></div><div class="col"><span class="lbl">מותג</span><span class="in-f">ייצור עצמי ▾</span></div></div>
+            <span class="lbl">סוג מכירה</span><span class="sm">◉ רכישה באתר &nbsp; ○ מחיר לפי הצעה (טופס ליד)</span>
+            <span class="lbl">תיאור</span><div class="box" style="min-height:80px"><div class="sm">B I U · רשימה · קישור</div><div class="ln l"></div><div class="ln l"></div><div class="ln m"></div></div>
+            <span class="lbl">וריאציות (תצוגה מקדימה)</span>
+            <table><thead><tr><th>צבע</th><th>מידה</th><th>מק"ט</th><th>מחיר</th><th>מלאי</th><th></th></tr></thead><tbody>
+              <tr><td>אפור בהיר</td><td>90/190</td><td>BR-1042-G90</td><td>8,170</td><td>4</td><td class="sm">✎ 🗑</td></tr>
+              <tr><td>שחור</td><td>90/190</td><td>BR-1042-B90</td><td>8,750</td><td>2</td><td class="sm">✎ 🗑</td></tr>
+            </tbody></table>
+            <span class="sm">+ הוספת וריאציה · צור את כל השילובים</span>
+          </div>
+          <div class="col">
+            <div class="box"><span class="lbl">פרסום</span><span class="sm">סטטוס: ◉ מוצג ○ מוסתר ○ טיוטה</span><span class="b p">שמירה</span><span class="sm" style="text-align:center">שינויים לא שמורים יסומנו</span></div>
+            <div class="box"><span class="lbl">קטגוריות * <a class="pin" href="#f27">F27</a></span><span class="sm">☑ חדר השינה<br>&nbsp;&nbsp;☑ מיטות בהפרדה<br>&nbsp;&nbsp;☐ חדרי שינה<br>☐ מבצעים</span><span class="sm">קטגוריה ראשית: מיטות בהפרדה ▾</span></div>
+            <div class="box"><span class="lbl">תמונה ראשית *</span><div class="ph" style="min-height:90px"></div><span class="sm">גרירה להחלפה</span></div>
+            <div class="box"><span class="lbl">תוויות</span><span class="sm">☑ SALE ☐ חדש ☐ הכי נמכר ☐ בייצור אישי</span></div>
+          </div>
+        </div>
+        <div class="box dash" style="max-width:420px;justify-self:center;border-color:var(--warn)"><span class="lbl">חלון אישור מחיקה</span><span class="sm">למחוק את "חדר שינה דגם שינה חלומית"? לא ניתן לשחזר אחרי מחיקה. הזמנות קיימות לא ייפגעו.</span><div class="row"><span class="b" style="border-color:var(--warn);color:var(--warn)">מחיקה</span><span class="b">ביטול</span></div></div>
+      </div>
+    </div></div>
+  </div>
+
+  <!-- admin categories -->
+  <div class="screen">
+    <div class="screen-h"><h3>13 · ניהול: קטגוריות</h3><span class="mono">/admin/categories</span></div>
+    <div class="board"><div class="frame desk">
+      <div class="chrome"><i></i><i></i><i></i><span>store.co.il/admin/categories</span></div>
+      <div class="wf">
+        <div class="row sb"><span class="lbl" style="font-size:15px">קטגוריות <a class="pin" href="#f27">F27</a></span><span class="b p">+ קטגוריה חדשה</span></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
+          <div class="box"><span class="sm">עץ הקטגוריות</span>
+            <div class="col sm">
+              <div class="row sb"><span>▾ סלון ומערכות ישיבה</span><span>38 · 👁</span></div>
+              <div class="row sb" style="padding-inline-start:18px"><span>ספות מעוצבות</span><span>21 · 👁</span></div>
+              <div class="row sb" style="padding-inline-start:18px"><span>ספות ריקליינר</span><span>9 · 👁</span></div>
+              <div class="row sb" style="background:var(--wf-fill);padding:3px;border-radius:3px"><span>▾ <b>חדר השינה</b></span><span>64 · 👁</span></div>
+              <div class="row sb" style="padding-inline-start:18px"><span>חדרי שינה</span><span>12 · 👁</span></div>
+              <div class="row sb" style="padding-inline-start:18px"><span>מיטות בהפרדה</span><span>18 · 👁</span></div>
+              <div class="row sb" style="padding-inline-start:18px"><span>מיטות מרופדות</span><span>34 · 👁</span></div>
+              <div class="row sb"><span>▸ ספריות קודש</span><span>22 · 👁</span></div>
+              <div class="row sb"><span>▸ חדר אירוח</span><span>15 · 🚫 מוסתר</span></div>
+            </div>
+          </div>
+          <div class="box"><span class="lbl">עריכת קטגוריה: חדר השינה</span>
+            <span class="lbl">שם *</span><span class="in-f">חדר השינה</span>
+            <span class="lbl">קטגוריית אב</span><span class="in-f">— ראשית — ▾</span>
+            <span class="lbl">כתובת URL</span><span class="in-f">/category/bedroom</span>
+            <div class="g2"><div class="col"><span class="lbl">תמונה</span><div class="ph" style="min-height:50px"></div></div><div class="col"><span class="lbl">באנר</span><div class="ph" style="min-height:50px"></div></div></div>
+            <span class="lbl">מסננים בעמוד הקטגוריה</span><span class="sm">☑ מחיר ☑ צבע ☑ מידת מזרן ☑ חומר ☐ מותג</span>
+            <span class="sm">☑ מוצג באתר ☑ מוצג בתפריט</span>
+            <div class="row"><span class="b p">שמירה</span><span class="b" style="border-color:var(--warn);color:var(--warn)">מחיקה</span></div>
+          </div>
+        </div>
+        <div class="box dash" style="max-width:520px;justify-self:center;border-color:var(--warn)"><span class="lbl">חלון מחיקת קטגוריה עם תוכן</span><span class="sm">בקטגוריה "חדר השינה" יש 64 מוצרים ו-3 תתי-קטגוריות. מוצרים לא יימחקו.</span><span class="sm">מוצרים: <span class="in-f">העבר אל: רהיטים משלימים ▾</span></span><span class="sm">תתי-קטגוריות: ◉ העלה רמה ○ העבר אל… </span><div class="row"><span class="b" style="border-color:var(--warn);color:var(--warn)">מחק קטגוריה</span><span class="b">ביטול</span></div></div>
+      </div>
+    </div></div>
+  </div>
+</section>
+
+<!-- ================= TECH ================= -->
+<section id="tech">
+  <h2>טכנולוגיה ודרישות לא-פונקציונליות</h2>
+  <div class="grid2">
+    <div class="panel"><h3>פלטפורמה</h3>
+      <ul><li><b>צד לקוח:</b> Angular עם Angular SSR (רינדור בצד השרת). ה-SSR נדרש כדי שגוגל יקרא את עמודי המוצרים והקטגוריות (F36), וכדי שהעמוד הראשון ייטען מהר במובייל</li><li><b>צד שרת:</b> ASP.NET Core Web API ב-C#, עם Entity Framework Core</li><li><b>מסד נתונים:</b> SQL Server, עם Collation עברית (Hebrew_CI_AS) ו-Full-Text Search לחיפוש</li><li><b>ממשק הניהול:</b> נבנה כחלק מהאפליקציה (אזור /admin), עם התחברות נפרדת ואימות דו-שלבי</li><li><b>אחסון:</b> <span class="tag t-q">לבירור</span></li></ul></div>
+    <div class="panel"><h3>חיבורים חיצוניים</h3>
+      <ul><li>נדרים פלוס: סליקה (iframe + callback)</li><li>מערכת חשבוניות (חשבונית ירוקה / iCount) אם נדרש</li><li>שירות שליחת מיילים (למשל Amazon SES או Brevo)</li></ul></div>
+    <div class="panel"><h3>ביצועים ואבטחה</h3>
+      <ul><li>תמונות WebP/AVIF, טעינה עצלה, CDN</li><li>LCP מתחת ל-2.5 שניות במובייל</li><li>HTTPS, חומת אש (Cloudflare), עדכוני אבטחה</li><li>גיבוי יומי עם שמירה ל-30 יום</li><li>אימות דו-שלבי למשתמשי ניהול</li><li>הגנה מספאם בכל הטפסים (F39)</li></ul></div>
+    <div class="panel"><h3>רגולציה</h3>
+      <ul><li>נגישות: תקן ישראלי 5568 (WCAG 2.0 AA) והצהרת נגישות</li><li>חוק הגנת הצרכן: פרטי עוסק, ביטול עסקה מרחוק, מדיניות החזרות</li><li>חוק הגנת הפרטיות (כולל תיקון 13): מדיניות פרטיות, אבטחת מידע</li><li>חוק הספאם: אישור דיוור נפרד ולא מסומן מראש</li><li>באנר עוגיות</li></ul></div>
+  </div>
+</section>
+
+<!-- ================= PHASES ================= -->
+<section id="phases">
+  <h2>שלבי עבודה ושאלות פתוחות</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>שלב</th><th>מה כולל</th><th>הערכת זמן</th></tr></thead>
+    <tbody>
+      <tr><td>1. אפיון ועיצוב</td><td>אישור מסמך זה, עיצוב UI לדף בית, קטגוריה, מוצר, סל, קופה, מובייל</td><td>2–3 שבועות</td></tr>
+      <tr><td>2. פיתוח MVP</td><td>כל הפיצ'רים המסומנים MVP, כולל החיבור לנדרים פלוס ומסוף בדיקות</td><td>6–8 שבועות</td></tr>
+      <tr><td>3. תוכן ובדיקות</td><td>העלאת מוצרים ותמונות, עמודים משפטיים, בדיקות תשלום, נגישות ומובייל</td><td>2–3 שבועות</td></tr>
+      <tr><td>4. השקה</td><td>מעבר למסוף אמיתי, הפניות 301, חיבור אנליטיקס</td><td>שבוע</td></tr>
+      <tr><td>5. שלב 2</td><td>קריאות שירות (F22), דוחות (F33)</td><td>לפי עדיפות</td></tr>
+    </tbody>
+  </table></div>
+  <div class="grid2">
+    <div class="panel"><h3>שאלות לנדרים פלוס</h3>
+      <ul><li>האם אפשר מסוף לעסק מסחרי, ואיך מופקת חשבונית מס?</li><li>תיעוד רשמי עדכני של ה-iframe, ה-callback ו-GetHistoryJson</li><li>יצירת עסקה בצד השרת (DebitIframe) כדי לא לחשוף את ApiValid</li><li>מספר תשלומים מקסימלי, תשלומי קרדיט, עמלות</li><li>האם יש Bit, Apple Pay, Google Pay בתוך ה-iframe?</li><li>אימות callback: חתימה או רשימת IP</li><li>מסוף בדיקות וכרטיסי בדיקה</li><li>ביצוע החזרים וביטולים</li></ul></div>
+    <div class="panel"><h3>החלטות שנדרשות ממך</h3>
+      <ul><li>שם החנות, לוגו ושפה עיצובית</li><li>האם כל המוצרים יוצגו עם מחיר, או חלקם "לפי הצעה"?</li><li>מדיניות הובלה: אזורים, מחירים, סף להובלה חינם</li><li>מספר תשלומים מקסימלי ולפי איזה סכום</li><li>כתובת החנות ושעות פתיחה</li><li>מעבר מאתר קיים? (לצורך הפניות 301)</li></ul></div>
+  </div>
+  <p class="lead" style="font-size:.85rem">מקורות: סקירת shpitzer.co.il ב-14.11.2026; סקירת swissdreams.co.il ב-18.11.2026; דוגמת iframe של נדרים פלוס ב-matara.pro/nedarimplus/iframe/sample2.html; קוד דוגמה ציבורי של PostNedarim; דיוני מפתחים בפורום תחומים על סליקה בנדרים פלוס.</p>
+</section>
+
+</div>
+
+</body></html>

@@ -1,0 +1,1057 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>תוכנית פיתוח ומשימות</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@500;700&family=IBM+Plex+Sans+Hebrew:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+:root{
+  --bg:#f3f4f2; --paper:#fff; --fg:#1d2321; --muted:#5d6763; --rule:#d6dbd8;
+  --accent:#2f5d50; --accent-soft:#e2ece8; --warn:#9a5b12; --warn-soft:#f7ecdc; --code:#f6f7f6;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#141917; --paper:#1b211f; --fg:#e6ebe8; --muted:#9aa6a1; --rule:#2e3734;
+  --accent:#7fb8a6; --accent-soft:#22332d; --warn:#e2a95c; --warn-soft:#33281a; --code:#202725; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141917; --paper:#1b211f; --fg:#e6ebe8; --muted:#9aa6a1; --rule:#2e3734;
+  --accent:#7fb8a6; --accent-soft:#22332d; --warn:#e2a95c; --warn-soft:#33281a; --code:#202725; color-scheme:dark}
+*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:"IBM Plex Sans Hebrew",Arial,sans-serif;font-size:15.5px;line-height:1.65}
+.wrap{max-width:1100px;margin:0 auto;padding:0 16px 64px}
+h1,h2,h3{font-family:"Frank Ruhl Libre",Georgia,serif;line-height:1.2;margin:0}
+h1{font-size:clamp(2rem,5vw,2.9rem)}
+h2{font-size:1.7rem;padding-top:8px}
+h3{font-size:1.2rem}
+p{margin:0;max-width:75ch}
+code,.mono{font-family:"IBM Plex Mono",Consolas,monospace;font-size:.84em;direction:ltr;unicode-bidi:isolate}
+.hero{padding:40px 0 26px;border-bottom:1px solid var(--rule);display:grid;gap:12px}
+.eyebrow{font-size:.78rem;letter-spacing:.08em;color:var(--muted);font-weight:600}
+.lead{color:var(--muted)}
+nav.toc{position:sticky;top:0;z-index:5;background:var(--paper);border-bottom:1px solid var(--rule)}
+nav.toc .in{max-width:1100px;margin:0 auto;display:flex;gap:4px;overflow-x:auto;padding:8px 16px}
+nav.toc a{white-space:nowrap;text-decoration:none;color:var(--muted);font-size:.88rem;padding:5px 10px;border-radius:6px}
+nav.toc a:hover{background:var(--accent-soft);color:var(--accent)}
+section{display:grid;gap:16px;padding-top:40px;scroll-margin-top:52px}
+.panel{background:var(--paper);border:1px solid var(--rule);border-radius:10px;padding:16px 20px;display:grid;gap:8px;align-content:start}
+.panel ul,.req ul{margin:0;padding-inline-start:20px;display:grid;gap:4px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
+.grid2>*{min-width:0}
+.req{background:var(--paper);border:1px solid var(--rule);border-radius:10px;padding:16px 20px;display:grid;gap:8px}
+.req h3 .tag{margin-inline-start:8px}
+.note{background:var(--warn-soft);border-inline-start:3px solid var(--warn);padding:12px 16px;border-radius:6px;display:grid;gap:4px}
+.note b{color:var(--warn)}
+.ok{background:var(--accent-soft);border-inline-start:3px solid var(--accent);padding:12px 16px;border-radius:6px;display:grid;gap:4px}
+.tag{display:inline-block;font-size:.72rem;font-weight:600;padding:1px 8px;border-radius:99px;white-space:nowrap;font-family:"IBM Plex Sans Hebrew"}
+.t-must{background:var(--accent);color:var(--paper)}
+.t-q{background:var(--warn-soft);color:var(--warn);border:1px solid var(--warn)}
+.t-out{background:var(--rule);color:var(--muted)}
+.tbl{overflow-x:auto;background:var(--paper);border:1px solid var(--rule);border-radius:10px}
+table{border-collapse:collapse;width:100%;min-width:720px;font-size:.88rem}
+th,td{text-align:right;padding:8px 10px;border-bottom:1px solid var(--rule);vertical-align:top}
+th{font-weight:600;color:var(--muted);font-size:.78rem;background:var(--bg);position:sticky;top:0}
+tr:last-child td{border-bottom:0}
+td.id{font-family:"IBM Plex Mono",monospace;font-size:.8rem;color:var(--accent);white-space:nowrap;font-weight:500}
+td.d{white-space:nowrap;text-align:center;font-weight:600}
+td.f{font-family:"IBM Plex Mono",monospace;font-size:.78rem;color:var(--muted);white-space:nowrap}
+tr.grp td{background:var(--accent-soft);font-weight:700;font-family:"Frank Ruhl Libre",serif;font-size:1.02rem}
+tr.sum td{font-weight:700;background:var(--bg)}
+pre{margin:0;background:var(--code);border:1px solid var(--rule);border-radius:8px;padding:12px 14px;overflow-x:auto;direction:ltr;text-align:left;font-family:"IBM Plex Mono",monospace;font-size:.78rem;line-height:1.55}
+.ent{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px}
+.ent .panel h3{font-family:"IBM Plex Mono",monospace;font-size:.98rem;direction:ltr;text-align:left}
+.ent table{min-width:0;font-size:.8rem;table-layout:fixed}
+.ent td{overflow-wrap:anywhere}
+.ent td:first-child{width:36%;font-family:"IBM Plex Mono",monospace;direction:ltr;text-align:left;color:var(--accent)}
+.ent td:nth-child(2){width:25%;font-family:"IBM Plex Mono",monospace;font-size:.72rem;color:var(--muted);direction:ltr;text-align:left;white-space:nowrap;overflow-wrap:normal}
+.idx{font-size:.8rem;color:var(--muted);border-top:1px dashed var(--rule);padding-top:6px}
+.idx code{color:var(--fg)}
+.flow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:.85rem}
+.flow span{background:var(--paper);border:1px solid var(--rule);border-radius:6px;padding:3px 9px}
+.flow i{color:var(--muted);font-style:normal}
+#structure .grid2{grid-template-columns:1fr}
+@media print{pre{white-space:pre-wrap;overflow:visible}nav.toc{display:none}body{background:#fff}.wrap{max-width:none}section{break-inside:auto}.req,.panel,.ent .panel{break-inside:avoid}}
+</style>
+</head>
+<body>
+
+<nav class="toc" aria-label="תוכן העניינים"><div class="in">
+  <a href="#goal">מטרה</a><a href="#stack">טכנולוגיות</a><a href="#structure">מבנה הפרויקט</a><a href="#model">מודל נתונים</a><a href="#reqs">דרישות פיתוח</a><a href="#api">חוזה API</a><a href="#status">סטטוסים</a><a href="#perf">ביצועים ואינדקסים</a><a href="#cache">Cache</a><a href="#tests">בדיקות</a><a href="#tasks">משימות</a><a href="#order">סדר ותלויות</a><a href="#scope">מחוץ לתכולה</a><a href="#docs">תיעוד ואיכות</a>
+</div></nav>
+
+<div class="wrap">
+
+<header class="hero">
+  <span class="eyebrow">מסמך פיתוח · נגזר מאיפיון גרסה 1.1 · נובמבר 2026</span>
+  <h1>אתר חנות רהיטים: תוכנית פיתוח ומשימות</h1>
+  <p class="lead">פירוק האיפיון לדרישות פיתוח, מודל נתונים, חוזה API ומשימות עם תוצר, תלויות והערכת מאמץ. המסמך כתוב באותה מתכונת של מבדק Full Stack: דרישות מוגדרות כ"חובה", כל הסינון, המיון והדפדוף מתבצעים בצד השרת, ויש עקביות מלאה בין הדרישות למשימות.</p>
+  <p class="lead">מזהי הפיצ'רים (F01–F39) תואמים לאיפיון הראשי. סעיפים שמסומנים באיפיון "לבירור" אינם כלולים בהערכת המאמץ, ומופיעים בנפרד בסוף.</p>
+</header>
+
+<!-- ================================================================ -->
+<section id="goal">
+  <h2>מטרת המסמך</h2>
+  <div class="grid2">
+    <div class="panel"><h3>מה המסמך מגדיר</h3>
+      <ul>
+        <li>תרגום האיפיון ליחידות עבודה ברורות: Feature ← Task</li>
+        <li>מודל נתונים: טבלאות, שדות, קשרים ואינדקסים</li>
+        <li>חוזה API: Endpoints, פרמטרים, סטטוסים ושגיאות</li>
+        <li>דרישות רוחביות: Validation, Concurrency, Audit, Cache, ביצועים, בדיקות</li>
+        <li>סדר ביצוע, תלויות והערכת מאמץ</li>
+      </ul></div>
+    <div class="panel"><h3>עקרונות מנחים</h3>
+      <ul>
+        <li><b>הכול בצד השרת:</b> אין העברה של כלל הרשומות ל-Client לצורך סינון, מיון או דפדוף</li>
+        <li><b>המחיר נקבע בשרת:</b> הדפדפן לעולם לא קובע מחיר, הנחה או סכום לחיוב</li>
+        <li><b>Concurrency נאכף בבסיס הנתונים</b> (RowVersion), לא רק ב-UI</li>
+        <li><b>DTOs בלבד</b> ביציאה מה-API, לא ישויות DB</li>
+        <li><b>פשוט ונכון לפני מורכב:</b> בלי Microservices, בלי CQRS מלא, בלי Event Sourcing</li>
+      </ul></div>
+  </div>
+</section>
+
+<!-- ================================================================ -->
+<section id="stack">
+  <h2>טכנולוגיות ומבנה הפתרון</h2>
+  <div class="grid2">
+    <div class="panel"><h3>Backend</h3>
+      <ul>
+        <li>ASP.NET Core Web API (.NET 8 LTS ומעלה), C#</li>
+        <li>Entity Framework Core, Migrations</li>
+        <li>FluentValidation, ProblemDetails לשגיאות</li>
+        <li>Serilog ללוגים מובנים, בלי מידע אישי או פרטי תשלום</li>
+        <li>Hosted Service למשימות רקע: התאמת תשלומים ושליחת מיילים מתור</li>
+      </ul></div>
+    <div class="panel"><h3>Frontend</h3>
+      <ul>
+        <li>Angular עם Angular SSR (נדרש ל-SEO, F36)</li>
+        <li>RxJS: <code>debounceTime</code>, <code>switchMap</code>, <code>distinctUntilChanged</code></li>
+        <li>Lazy-loaded feature areas: <code>catalog</code>, <code>product</code>, <code>cart</code>, <code>checkout</code>, <code>account</code>, <code>admin</code></li>
+        <li>HTTP Interceptors: auth, שגיאות ו-ProblemDetails, טעינה</li>
+      </ul></div>
+    <div class="panel"><h3>בסיס נתונים: SQL Server Express <span class="tag t-must">הוחלט</span></h3>
+      <ul>
+        <li>SQL Server עם EF Core (<code>Microsoft.EntityFrameworkCore.SqlServer</code>)</li>
+        <li>Collation עברית: <code>Hebrew_CI_AS</code>, להשוואה ולמיון נכונים של טקסט בעברית</li>
+        <li>Concurrency: עמודת <code>rowversion</code> מובנית, שמתעדכנת אוטומטית בכל שינוי</li>
+        <li>חיפוש טקסט: Full-Text Search עם Word Breaker לעברית</li>
+        <li>גרסה: <b>Express</b>, חינמית ובלי עלות רישיון. מוגבלת ל-10GB למסד, ומשתמשת בעד 4 ליבות ובכ-1.4GB זיכרון. מספיקה לחנות לשנים, כי התמונות נשמרות ב-S3 ולא במסד</li>
+        <li>הקוד זהה ל-Standard. אם יהיה צורך במעבר, מחליפים שרת ולא קוד</li>
+        <li>ב-Express אין SQL Agent. אם המסד ירוץ בקונטיינר ולא ב-RDS, הגיבוי היומי הוא סקריפט <code>BACKUP DATABASE</code> מתוזמן שמעלה ל-S3 (משימה T-71)</li>
+        <li>הקוד נכתב לפי כללי הניידות (פרק <a href="#docs">איכות קוד</a>), כך שמעבר עתידי ל-PostgreSQL נשאר עבודה של כמה ימים</li>
+      </ul></div>
+    <div class="panel"><h3>מבנה ה-Solution</h3>
+      <p>שלוש שכבות, באותו מבנה של פרויקט RequestsSystem: <code>Store.Api</code>, <code>Store.BL</code>, <code>Store.DAL</code>, ופרויקט בדיקות אחד. העץ המלא בפרק <a href="#structure">מבנה הפרויקט</a>.</p></div>
+  </div>
+</section>
+
+<!-- ================================================================ -->
+<section id="structure">
+  <h2>מבנה הפרויקט</h2>
+  <p class="lead">המבנה זהה לפרויקט <code>RequestsSystem</code>: שלוש שכבות בצד השרת (Api, BL, DAL), פרויקט בדיקות אחד שמחולק לתיקיות לפי תחום, תיקיית <code>docs</code> עם תוכנית העבודה וההחלטות, ו-Angular שמחולק ל-<code>core</code>, <code>features</code>, <code>models</code> ו-<code>services</code>. ההבדל היחיד: יש כאן כמה תחומים (קטלוג, סל, הזמנות, ניהול), ולכן בתוך <code>Dtos</code>, <code>Services</code> ו-<code>features</code> יש תת-תיקייה לכל תחום.</p>
+
+  <div class="grid2">
+    <div class="panel"><h3>שורש ה-Repository</h3>
+<pre>FurnitureStore/
+  .config/dotnet-tools.json      dotnet-ef
+  .github/workflows/ci.yml       build + tests (backend, frontend)
+  .env.example
+  docker-compose.yml             sqlserver + api + web
+  README.md
+  backend/
+  frontend/
+  docs/</pre></div>
+    <div class="panel"><h3>docs</h3>
+<pre>docs/
+  work-plan.md          המשימות מהמסמך הזה
+  decisions.md          החלטות וחלופות
+  api-contract.md       Endpoints, פרמטרים, סטטוסים
+  ai-usage.md
+  design/               סקיצות מסכים
+  images/               צילומי מסך לתיעוד
+  performance/
+    queries.sql         השאילתות שנמדדו
+    measure.ps1
+    plans/before/  plans/after/   *.sqlplan
+    results-before.md  results-after.md</pre></div>
+  </div>
+
+  <h3>Backend</h3>
+  <div class="grid2">
+    <div class="panel"><h3>Store.Api</h3>
+<pre>backend/
+  FurnitureStore.sln
+  Dockerfile  .dockerignore
+  src/Store.Api/
+    Controllers/
+      HealthController.cs
+      CategoriesController.cs
+      ProductsController.cs        search, suggest, by slug
+      CartController.cs
+      OrdersController.cs          create, status
+      PaymentsController.cs        Nedarim callback
+      LeadsController.cs
+      ContentController.cs         banners, settings, pages
+      AccountController.cs
+      Admin/
+        AdminDashboardController.cs
+        AdminProductsController.cs
+        AdminCategoriesController.cs
+        AdminOrdersController.cs   status, bulk, history
+        AdminContentController.cs
+        AdminCouponsController.cs
+        AdminLeadsController.cs
+        AdminUsersController.cs
+    ErrorHandling/
+      GlobalExceptionHandler.cs    ProblemDetails
+    Http/
+      CurrentUserAccessor.cs
+      CartTokenAccessor.cs
+    Startup/
+      DatabaseStartup.cs           migrate + seed
+      AuthStartup.cs               Identity, cookie, 2FA
+      RateLimitingStartup.cs
+    BackgroundJobs/
+      PaymentReconciliationJob.cs
+      EmailOutboxJob.cs
+    Program.cs
+    Store.http
+    appsettings.json  appsettings.Development.json</pre></div>
+
+    <div class="panel"><h3>Store.BL</h3>
+<pre>src/Store.BL/
+  Caching/
+    CacheOptions.cs
+    ICatalogCache.cs  MemoryCatalogCache.cs   menu, "from" prices
+    IContentCache.cs  MemoryContentCache.cs   banners, settings
+    IDashboardCache.cs  MemoryDashboardCache.cs
+  Domain/
+    OrderStatusTransitions.cs
+    PriceCalculator.cs             cart, coupon, delivery
+    SearchTextNormalizer.cs        Hebrew spelling variants
+    SlugGenerator.cs
+  Dtos/
+    Common/    PagedResult.cs  BulkUpdateResultDto.cs
+    Catalog/   ProductCardDto.cs  ProductDetailsDto.cs
+               ProductQueryParameters.cs  ProductFacetsDto.cs
+               CategoryTreeDto.cs  SuggestionDto.cs
+    Cart/      CartDto.cs  AddCartItemRequest.cs  ApplyCouponRequest.cs
+    Orders/    CreateOrderRequest.cs  OrderCreatedDto.cs
+               OrderAdminDto.cs  OrderQueryParameters.cs
+               UpdateOrderStatusRequest.cs  BulkUpdateOrderStatusRequest.cs
+               OrderHistoryItemDto.cs  DashboardStatsDto.cs
+    Payments/  NedarimCallbackDto.cs
+    Products/  ProductEditDto.cs  SaveProductRequest.cs
+               BulkProductActionRequest.cs  AdminProductQueryParameters.cs
+    Content/   BannerDto.cs  SiteSettingsDto.cs  ContentPageDto.cs
+    Leads/     CreateLeadRequest.cs  LeadDto.cs
+  Exceptions/
+    ValidationException.cs
+  Integrations/                    interfaces only
+    INedarimClient.cs  IImageStorage.cs
+    IEmailSender.cs  ITurnstileVerifier.cs
+  Mapping/
+    ProductMapping.cs  CategoryMapping.cs  OrderMapping.cs
+    CartMapping.cs  ContentMapping.cs
+  Results/                         closed records, like UpdateStatusResult
+    UpdateOrderStatusResult.cs     Success / NotFound / Conflict / InvalidTransition
+    SaveProductResult.cs           Success / NotFound / Conflict / DuplicateSku
+    CreateOrderResult.cs           Success / CartChanged / OutOfStock
+    PaymentCallbackResult.cs       Paid / AlreadyProcessed / Mismatch / NotFound
+    ApplyCouponResult.cs
+  Services/
+    Catalog/   ICatalogQueryService.cs  CatalogQueryService.cs
+    Cart/      ICartService.cs  CartService.cs
+    Orders/    IOrderQueryService.cs  OrderQueryService.cs
+               IOrderCommandService.cs  OrderCommandService.cs
+    Payments/  IPaymentService.cs  PaymentService.cs
+    Products/  IProductAdminQueryService.cs  ProductAdminQueryService.cs
+               IProductAdminCommandService.cs  ProductAdminCommandService.cs
+    Categories/ ICategoryCommandService.cs  CategoryCommandService.cs
+    Content/   IContentQueryService.cs  IContentCommandService.cs ...
+    Leads/     ILeadCommandService.cs  LeadCommandService.cs
+    Coupons/   ICouponCommandService.cs  CouponCommandService.cs
+  Validation/
+    ProductQueryParametersValidator.cs
+    OrderQueryParametersValidator.cs
+    UpdateOrderStatusRequestValidator.cs
+    BulkUpdateOrderStatusRequestValidator.cs
+    CreateOrderRequestValidator.cs  CreateLeadRequestValidator.cs
+    SaveProductRequestValidator.cs  BulkProductActionRequestValidator.cs
+  DependencyInjection.cs           AddBl()</pre></div>
+
+    <div class="panel"><h3>Store.DAL</h3>
+<pre>src/Store.DAL/
+  AppDbContext.cs
+  Configurations/                  one IEntityTypeConfiguration per entity
+    ProductConfiguration.cs  ProductVariantConfiguration.cs
+    CategoryConfiguration.cs  OrderConfiguration.cs
+    OrderStatusHistoryConfiguration.cs  PaymentTransactionConfiguration.cs ...
+  Entities/
+    Enums.cs                       ProductStatus, OrderStatus, LeadType ...
+    Category.cs  Product.cs  ProductVariant.cs  ProductCategory.cs
+    Attribute.cs  AttributeOption.cs  CategoryAttribute.cs  ProductAttributeValue.cs  ProductImage.cs  ProductAddon.cs
+    Brand.cs  Cart.cs  CartItem.cs  Coupon.cs
+    Order.cs  OrderItem.cs  OrderStatusHistory.cs  PaymentTransaction.cs
+    Lead.cs  Banner.cs  SiteSetting.cs  ContentPage.cs
+    AdminChangeLog.cs  UrlRedirect.cs  EmailOutboxMessage.cs
+  Migrations/
+  Repositories/
+    IProductRepository.cs  ProductRepository.cs
+    ProductFilter.cs  ProductFacets.cs
+    ICategoryRepository.cs  CategoryRepository.cs
+    IOrderRepository.cs  OrderRepository.cs
+    OrderFilter.cs  OrderStats.cs
+    ICartRepository.cs  IPaymentRepository.cs  ILeadRepository.cs
+    IContentRepository.cs  ICouponRepository.cs
+    IAdminChangeLogRepository.cs  IEmailOutboxRepository.cs ...
+  External/                        implementations of BL/Integrations
+    Nedarim/NedarimClient.cs
+    Storage/S3ImageStorage.cs
+    Email/SesEmailSender.cs
+    Turnstile/TurnstileVerifier.cs
+  Seeding/
+    DatabaseSeeder.cs
+    CatalogGenerator.cs  OrderGenerator.cs  LeadGenerator.cs
+    SeedData.cs
+  DependencyInjection.cs           AddDal()</pre></div>
+
+    <div class="panel"><h3>Store.Tests</h3>
+<pre>backend/tests/Store.Tests/
+  Api/
+    GlobalExceptionHandlerTests.cs
+  Caching/
+    MemoryCatalogCacheTests.cs  MemoryDashboardCacheTests.cs
+  Domain/
+    OrderStatusTransitionsTests.cs
+    PriceCalculatorTests.cs
+    SearchTextNormalizerTests.cs
+  Integration/
+    ApiFixture.cs                  API + SQL Server (Testcontainers)
+    ProductsApiTests.cs            filters, sort, facets
+    ProductRepositoryTests.cs
+    OrderStatusUpdateTests.cs      409 on concurrent update
+    BulkOrderUpdateTests.cs        partial success
+    PaymentCallbackTests.cs        duplicate, amount mismatch
+    CartApiTests.cs
+  Seeding/
+    CatalogGeneratorTests.cs
+  Validation/
+    ProductQueryParametersValidatorTests.cs
+    UpdateOrderStatusRequestValidatorTests.cs
+    BulkUpdateOrderStatusRequestValidatorTests.cs</pre></div>
+  </div>
+
+  <div class="ok"><b>כללים שעוברים מ-RequestsSystem</b>
+    <ul>
+      <li><b>Api</b> מכיר רק את BL. <b>BL</b> מכיר את DAL דרך ממשקי Repository. Controllers דקים, שממפים <code>Results</code> לקודי HTTP</li>
+      <li><b>Query ו-Command בשירותים נפרדים</b>: <code>IOrderQueryService</code> לקריאה, <code>IOrderCommandService</code> לשינויים</li>
+      <li><b>תוצאה צפויה היא Result, לא Exception</b>: NotFound, Conflict ו-InvalidTransition חוזרים כ-record סגור. רק קלט לא תקין זורק <code>ValidationException</code></li>
+      <li><b>Repository מקבל Filter</b> (<code>ProductFilter</code>, <code>OrderFilter</code>) ומחזיר עמוד אחד וספירה, בלי Tracking</li>
+      <li><b>DependencyInjection.cs בכל שכבה</b>: <code>AddBl()</code>, <code>AddDal()</code></li>
+      <li><b>אינטגרציות חיצוניות</b>: הממשקים ב-<code>BL/Integrations</code>, והמימוש ב-<code>DAL/External</code>. כך BL לא תלוי ב-AWS או בנדרים פלוס, ואפשר להחליף אותם ב-Fake בבדיקות</li>
+    </ul></div>
+
+  <h3>Frontend</h3>
+  <div class="grid2">
+    <div class="panel"><h3>frontend/src/app</h3>
+<pre>frontend/
+  Dockerfile  nginx.conf  proxy.conf.json
+  angular.json  package.json  .prettierrc  .editorconfig
+  src/app/
+    app.config.ts  app.routes.ts  app.ts
+    core/
+      api-error.ts
+      error.interceptor.ts  error.interceptor.spec.ts
+      auth.interceptor.ts  cart-token.interceptor.ts
+      auth.service.ts  admin.guard.ts
+    shared/
+      labels.ts                    status and attribute labels
+      components/  price/  swatch/  list-state/
+    models/
+      paged-result.model.ts
+      product.model.ts  product-query.model.ts  facets.model.ts
+      category.model.ts  cart.model.ts
+      order.model.ts  order-query.model.ts  bulk-update.model.ts
+      lead.model.ts  content.model.ts
+    services/
+      products-api.service.ts  categories-api.service.ts
+      cart-api.service.ts  orders-api.service.ts
+      leads-api.service.ts  content-api.service.ts
+      admin-products-api.service.ts  admin-orders-api.service.ts ...
+      *.spec.ts</pre></div>
+    <div class="panel"><h3>features</h3>
+<pre>features/
+  catalog/
+    components/
+      category-page/  product-filters/  active-filters/
+      product-grid/  product-card/  sort-select/  load-more/
+    catalog-list.state.ts  catalog-list.state.spec.ts
+    testing/product-fixtures.ts
+  search/
+    components/  search-box/  search-results/
+  product/
+    components/
+      product-page/  gallery/  variant-picker/  price-box/
+      product-tabs/  question-form/  quote-form/
+    product-page.state.ts
+  cart/
+    components/  mini-cart/  cart-page/  coupon-box/
+    cart.state.ts
+  checkout/
+    components/
+      checkout-page/  details-form/  nedarim-frame/
+      order-processing/  order-confirmation/
+  account/
+    components/  login/  register/  reset-password/  address/
+  content/
+    components/  home-page/  showroom-page/  content-page/
+  admin/                           lazy loaded, client-side only
+    shared/  conflict-dialog/  bulk-result-dialog/  bulk-action-bar/
+    dashboard/  stats-cards/
+    products/
+      components/  products-page/  products-table/
+                   product-editor/  variants-generator/
+      products-list.state.ts
+    orders/
+      components/  orders-page/  orders-filters/  orders-table/
+                   status-change-dialog/  history-panel/
+      orders-list.state.ts  order-status-actions.ts
+    categories/  content/  coupons/  users/</pre></div>
+  </div>
+  <p class="lead">כמו ב-RequestsSystem: כל רכיב בתיקייה משלו (<code>.ts</code>, <code>.html</code>, <code>.scss</code>). קריאות ה-API רק ב-<code>services</code>. ה-state של רשימה, עם debounce, switchMap ו-Query Params, בקובץ <code>*-list.state.ts</code> אחד לכל רשימה.</p>
+</section>
+
+<!-- ================================================================ -->
+<section id="model">
+  <h2>מודל נתונים</h2>
+  <p class="lead">כל טבלה שמתעדכנת על ידי יותר ממשתמש אחד כוללת <code>RowVersion</code> לזיהוי עדכון מתחרה, ו-<code>CreatedAt</code>/<code>UpdatedAt</code>. מחירים נשמרים כ-<code>decimal(10,2)</code>. סכומים ופרטי מוצר בהזמנה נשמרים כ-Snapshot, כך ששינוי מחיר או מחיקת מוצר לא משנים הזמנה קיימת.</p>
+
+  <h3>קטלוג</h3>
+  <div class="ent">
+    <div class="panel"><h3>Categories</h3><table>
+      <tr><td>Id</td><td>int PK</td><td>מזהה</td></tr>
+      <tr><td>ParentId</td><td>int? FK</td><td>קטגוריית אב (עד 3 רמות)</td></tr>
+      <tr><td>Name, Slug</td><td>nvarchar</td><td>שם וכתובת</td></tr>
+      <tr><td>ImageUrl, BannerUrl</td><td>nvarchar?</td><td>תמונה ובאנר</td></tr>
+      <tr><td>IsVisible, ShowInMenu</td><td>bit</td><td>הצגה באתר ובתפריט</td></tr>
+      <tr><td>SortOrder</td><td>int</td><td>סדר בתפריט</td></tr>
+      <tr><td>SeoTitle, SeoDescription</td><td>nvarchar?</td><td>SEO</td></tr>
+      <tr><td>RowVersion</td><td>rowversion</td><td>Concurrency</td></tr>
+    </table><div class="idx">אינדקסים: <code>UNIQUE(ParentId, Slug)</code>, <code>(ParentId, SortOrder)</code></div></div>
+
+    <div class="panel"><h3>Products</h3><table>
+      <tr><td>Id</td><td>int PK</td><td>מזהה</td></tr>
+      <tr><td>Sku, Slug</td><td>nvarchar</td><td>מק"ט וכתובת, ייחודיים</td></tr>
+      <tr><td>Name, ShortLine, Description</td><td>nvarchar</td><td>שם, שורת תיאור, תיאור</td></tr>
+      <tr><td>BrandId</td><td>int? FK</td><td>יצרן</td></tr>
+      <tr><td>PrimaryCategoryId</td><td>int FK</td><td>לפירורי לחם ולהפניית 301</td></tr>
+      <tr><td>SaleType</td><td>enum</td><td>Purchase / Quote (F11)</td></tr>
+      <tr><td>Status</td><td>enum</td><td>Draft / Published / Hidden</td></tr>
+      <tr><td>Labels</td><td>flags</td><td>New, BestSeller, Custom (F04)</td></tr>
+      <tr><td>MinPrice, MaxPrice</td><td>decimal</td><td>מחושב מהווריאציות: טווח מחיר (F08) וסינון</td></tr>
+      <tr><td>MinSalePrice</td><td>decimal?</td><td>המחיר האפקטיבי הנמוך במבצע</td></tr>
+      <tr><td>SaleStartsAt, SaleEndsAt</td><td>datetime?</td><td>מבצע מתוזמן (F05)</td></tr>
+      <tr><td>IsInStock</td><td>bit</td><td>מחושב: לפחות וריאציה אחת זמינה</td></tr>
+      <tr><td>SalesCount</td><td>int</td><td>למיון "הכי נמכרים" (F03)</td></tr>
+      <tr><td>WarrantyYears, LeadTimeMin/MaxDays</td><td>int</td><td>אחריות וזמן אספקה</td></tr>
+      <tr><td>Width, Depth, Height</td><td>int?</td><td>מידות בס"מ</td></tr>
+      <tr><td>MaxInstallments</td><td>int</td><td>מספר תשלומים מרבי (F17)</td></tr>
+      <tr><td>RowVersion, UpdatedBy</td><td></td><td>Concurrency ו"עודכן ע"י"</td></tr>
+    </table><div class="idx">אינדקסים: <code>UNIQUE(Sku)</code>, <code>UNIQUE(Slug)</code>, <code>(Status, MinPrice)</code>, <code>(Status, SalesCount DESC)</code>, <code>(Status, CreatedAt DESC)</code>, Full-Text Index על <code>Name, Sku, ShortLine</code> (עברית)</div></div>
+
+    <div class="panel"><h3>ProductCategories</h3><table>
+      <tr><td>ProductId</td><td>int FK</td><td>מוצר</td></tr>
+      <tr><td>CategoryId</td><td>int FK</td><td>קטגוריה</td></tr>
+    </table><div class="idx">מפתח: <code>PK(CategoryId, ProductId)</code>, ובנוסף <code>(ProductId)</code>. הסינון המרכזי הוא לפי קטגוריה, ולכן CategoryId ראשון</div></div>
+
+    <div class="panel"><h3>Attributes · AttributeOptions</h3><table>
+      <tr><td>Attribute.Code, Name</td><td>nvarchar</td><td>מזהה קבוע ושם לתצוגה: doors_count / מספר דלתות</td></tr>
+      <tr><td>Attribute.DataType</td><td>enum</td><td>Option / MultiOption / Number / Boolean / Text</td></tr>
+      <tr><td>Attribute.Unit</td><td>nvarchar?</td><td>ס"מ, ק"ג. רק ל-Number</td></tr>
+      <tr><td>Attribute.IsActive</td><td>bit</td><td>מאפיין שהוסתר לא מוצג בטפסים חדשים</td></tr>
+      <tr><td>Option.Label, SortOrder</td><td></td><td>ערך לבחירה: ונגה, 90/190</td></tr>
+      <tr><td>Option.HexColor, SwatchUrl</td><td>nvarchar?</td><td>עיגול צבע או תמונת חומר</td></tr>
+    </table><div class="idx">ספריית מאפיינים אחת לכל האתר. אותו מאפיין (למשל "צבע ריפוד") משמש כמה קטגוריות, ולכן הסינון וה-Facets עובדים על אותם מזהים. <code>UNIQUE(Code)</code>, <code>UNIQUE(AttributeId, Label)</code></div></div>
+
+    <div class="panel"><h3>CategoryAttributes</h3><table>
+      <tr><td>CategoryId, AttributeId</td><td>PK</td><td>איזה מאפיין שייך לאיזו קטגוריה</td></tr>
+      <tr><td>IsRequired</td><td>bit</td><td>חובה למלא בטופס המוצר</td></tr>
+      <tr><td>IsFilter</td><td>bit</td><td>מוצג כמסנן בעמוד הקטגוריה</td></tr>
+      <tr><td>IsVariant</td><td>bit</td><td>יוצר וריאציות עם מחיר ומלאי משלהן</td></tr>
+      <tr><td>ShowInSpecs</td><td>bit</td><td>מוצג בטאב "מפרט ומידות"</td></tr>
+      <tr><td>SortOrder</td><td>int</td><td>סדר בטופס, במסננים ובמפרט</td></tr>
+    </table><div class="idx">תת-קטגוריה יורשת את המאפיינים של קטגוריית האב, ויכולה להוסיף משלה. הורדת מאפיין מקטגוריה לא מוחקת ערכים קיימים מהמוצרים</div></div>
+
+    <div class="panel"><h3>ProductVariants</h3><table>
+      <tr><td>Id</td><td>int PK</td><td>מזהה</td></tr>
+      <tr><td>ProductId</td><td>int FK</td><td>מוצר</td></tr>
+      <tr><td>Sku</td><td>nvarchar</td><td>מק"ט וריאציה, ייחודי</td></tr>
+      <tr><td>Price, SalePrice</td><td>decimal</td><td>מחיר הווריאציה</td></tr>
+      <tr><td>Stock</td><td>int?</td><td>null = ייצור לפי הזמנה, ללא מעקב מלאי</td></tr>
+      <tr><td>IsAvailable</td><td>bit</td><td>"אזל מהמלאי" (F07)</td></tr>
+      <tr><td>RowVersion</td><td></td><td>מונע מכירה כפולה</td></tr>
+    </table><div class="idx">טבלת קשר <code>VariantAttributeValues(VariantId, AttributeValueId)</code>; אינדקס <code>(ProductId)</code></div></div>
+
+    <div class="panel"><h3>ProductAttributeValues</h3><table>
+      <tr><td>ProductId, AttributeId</td><td>FK</td><td>מוצר ומאפיין</td></tr>
+      <tr><td>OptionId</td><td>int?</td><td>ל-Option ול-MultiOption (שורה לכל ערך)</td></tr>
+      <tr><td>NumberValue</td><td>decimal?</td><td>ל-Number: 4 דלתות, דרגת קושי 3</td></tr>
+      <tr><td>BoolValue</td><td>bit?</td><td>ל-Boolean: נפתחת למיטה</td></tr>
+      <tr><td>TextValue</td><td>nvarchar?</td><td>ל-Text: מידע לתצוגה בלבד</td></tr>
+    </table><div class="idx">אינדקסים: <code>(AttributeId, OptionId, ProductId)</code> לבחירה מרשימה ול-Facets; <code>(AttributeId, NumberValue, ProductId)</code> לטווחים. ערך שאינו וריאציה בלבד; מאפייני וריאציה נשמרים ב-<code>VariantAttributeValues(VariantId, AttributeId, OptionId)</code></div></div>
+
+    <div class="panel"><h3>ProductImages · ProductAddons · RelatedProducts</h3><table>
+      <tr><td>Image.Url, Alt, SortOrder, IsMain</td><td></td><td>גלריה (F06)</td></tr>
+      <tr><td>Image.AttributeValueId</td><td>int?</td><td>החלפת תמונה לפי צבע</td></tr>
+      <tr><td>Addon.Name, PriceDelta</td><td></td><td>תוספות: מזרנים, פינוי (F07)</td></tr>
+      <tr><td>Related.Type</td><td>enum</td><td>Similar / Complete (F12, לבירור)</td></tr>
+    </table></div>
+
+    <div class="panel"><h3>Brands</h3><table>
+      <tr><td>Id, Name, LogoUrl</td><td></td><td>יוניברסל, מגה פולימרים, PERFECT, ת.ב.י</td></tr>
+    </table></div>
+  </div>
+
+  <h3>לקוחות, סל והזמנות</h3>
+  <div class="ent">
+    <div class="panel"><h3>Users · Addresses</h3><table>
+      <tr><td>Email, PasswordHash</td><td></td><td>ASP.NET Core Identity</td></tr>
+      <tr><td>FullName, Phone</td><td></td><td>פרטים (F21)</td></tr>
+      <tr><td>Role</td><td>enum</td><td>Customer / Admin (F35)</td></tr>
+      <tr><td>TwoFactorEnabled</td><td>bit</td><td>חובה ל-Admin</td></tr>
+      <tr><td>Address.City, Street, Floor, Notes</td><td></td><td>כתובת שמורה אחת</td></tr>
+    </table><div class="idx">אינדקס <code>UNIQUE(NormalizedEmail)</code></div></div>
+
+    <div class="panel"><h3>Carts · CartItems</h3><table>
+      <tr><td>Cart.UserId / AnonymousToken</td><td></td><td>סל לאורח ולמחובר, איחוד בהתחברות</td></tr>
+      <tr><td>Item.VariantId, Quantity</td><td></td><td>שורה בסל</td></tr>
+      <tr><td>Item.AddonIds</td><td>nvarchar(max) JSON</td><td>תוספות שנבחרו</td></tr>
+    </table><div class="idx">הסל לא שומר מחיר. המחיר מחושב בכל קריאה מהווריאציה והתוספות</div></div>
+
+    <div class="panel"><h3>Orders</h3><table>
+      <tr><td>Id, OrderNumber</td><td></td><td>מספר הזמנה ייחודי, למשל 10421</td></tr>
+      <tr><td>UserId</td><td>int?</td><td>null בקנייה כאורח</td></tr>
+      <tr><td>CustomerName, Phone, Email</td><td></td><td>פרטי המזמין</td></tr>
+      <tr><td>City, Street, DeliveryNotes</td><td></td><td>כתובת להובלה</td></tr>
+      <tr><td>Subtotal, Discount, DeliveryFee, Total</td><td>decimal</td><td>ננעלים ביצירת ההזמנה</td></tr>
+      <tr><td>CouponId</td><td>int?</td><td>קופון</td></tr>
+      <tr><td>Status</td><td>enum</td><td>ראו פרק הסטטוסים</td></tr>
+      <tr><td>PaymentNonce</td><td>guid</td><td>טוקן חד-פעמי ל-Param2</td></tr>
+      <tr><td>DeliveryDate, DeliveryWindow</td><td></td><td>הובלה שתואמה בטלפון</td></tr>
+      <tr><td>InternalNotes</td><td></td><td>הערות פנימיות</td></tr>
+      <tr><td>RowVersion</td><td></td><td>Concurrency בעדכון סטטוס</td></tr>
+    </table><div class="idx">אינדקסים: <code>UNIQUE(OrderNumber)</code>, <code>(Status, CreatedAt DESC)</code>, <code>(CreatedAt DESC)</code>, <code>(Phone)</code>, <code>(CustomerName)</code> לחיפוש לפי תחילת שם</div></div>
+
+    <div class="panel"><h3>OrderItems</h3><table>
+      <tr><td>OrderId, ProductId, VariantId</td><td></td><td>קישור (ProductId יכול להיות null אחרי מחיקה)</td></tr>
+      <tr><td>NameSnapshot, SkuSnapshot</td><td></td><td>שם ומק"ט בזמן ההזמנה</td></tr>
+      <tr><td>OptionsSnapshot</td><td>nvarchar(max) JSON</td><td>צבע, מידה, תוספות</td></tr>
+      <tr><td>UnitPrice, Quantity, LineTotal</td><td>decimal</td><td>מחיר בזמן ההזמנה</td></tr>
+    </table></div>
+
+    <div class="panel"><h3>OrderStatusHistory (Audit)</h3><table>
+      <tr><td>OrderId</td><td>int FK</td><td>הזמנה</td></tr>
+      <tr><td>PreviousStatus, NewStatus</td><td>enum</td><td>מעבר</td></tr>
+      <tr><td>ChangedAt</td><td>datetime</td><td>מתי</td></tr>
+      <tr><td>ChangedBy</td><td>nvarchar</td><td>משתמש, או "system:nedarim-callback"</td></tr>
+      <tr><td>Note</td><td>nvarchar?</td><td>הערה</td></tr>
+    </table><div class="idx">אינדקס <code>(OrderId, ChangedAt)</code>. נכתבת באותה טרנזקציה של עדכון הסטטוס</div></div>
+
+    <div class="panel"><h3>PaymentTransactions</h3><table>
+      <tr><td>OrderId</td><td>int FK</td><td>הזמנה</td></tr>
+      <tr><td>ProviderTransactionId</td><td>nvarchar</td><td>מזהה עסקה בנדרים פלוס, ייחודי</td></tr>
+      <tr><td>Amount, Installments, ApprovalNumber</td><td></td><td>פרטי החיוב (F34)</td></tr>
+      <tr><td>CallbackReceivedAt</td><td>datetime</td><td>מתי הגיע ה-callback</td></tr>
+      <tr><td>Status</td><td>enum</td><td>Approved / Rejected / Mismatch</td></tr>
+      <tr><td>RawPayload</td><td>nvarchar(max) JSON</td><td>בלי נתוני כרטיס</td></tr>
+    </table><div class="idx"><code>UNIQUE(ProviderTransactionId)</code>: מבטיח Idempotency ב-callback כפול</div></div>
+
+    <div class="panel"><h3>Coupons</h3><table>
+      <tr><td>Code</td><td>nvarchar</td><td>ייחודי, לא תלוי אותיות גדולות</td></tr>
+      <tr><td>Type, Value</td><td></td><td>אחוז או סכום (F32)</td></tr>
+      <tr><td>MinOrder, CategoryId</td><td></td><td>תנאים</td></tr>
+      <tr><td>ValidFrom, ValidTo</td><td></td><td>תוקף</td></tr>
+      <tr><td>UsageLimit, UsedCount</td><td>int</td><td>מוגן ב-RowVersion</td></tr>
+    </table></div>
+  </div>
+
+  <h3>פניות, תוכן ותשתית</h3>
+  <div class="ent">
+    <div class="panel"><h3>Leads · LeadStatusHistory</h3><table>
+      <tr><td>Type</td><td>enum</td><td>Question (F10) / Quote (F11) / Contact / Visit (F23)</td></tr>
+      <tr><td>ProductId, OptionsSnapshot</td><td></td><td>הדגם שהלקוח צפה בו</td></tr>
+      <tr><td>Name, Phone, Email, Message</td><td></td><td>פרטי הפנייה</td></tr>
+      <tr><td>ConsentAt</td><td>datetime</td><td>אישור יצירת קשר (חובה)</td></tr>
+      <tr><td>Status, IsSpam</td><td></td><td>New / InProgress / Closed; סימון ספאם (F39)</td></tr>
+    </table><div class="idx">אינדקס <code>(Status, CreatedAt DESC)</code></div></div>
+
+    <div class="panel"><h3>Banners · SiteSettings · ContentPages</h3><table>
+      <tr><td>Banner.DesktopImage, MobileImage</td><td></td><td>באנר ראשי (F28)</td></tr>
+      <tr><td>Banner.StartsAt, EndsAt, SortOrder</td><td></td><td>תזמון וסדר</td></tr>
+      <tr><td>Setting.Key, Value</td><td></td><td>כתובת, שעות, טלפון, פס עליון</td></tr>
+      <tr><td>Page.Slug, Title, Html</td><td></td><td>אודות, תקנון, פרטיות, נגישות</td></tr>
+    </table></div>
+
+    <div class="panel"><h3>AdminChangeLog</h3><table>
+      <tr><td>EntityType, EntityId</td><td></td><td>על מה</td></tr>
+      <tr><td>Action, DiffJson</td><td></td><td>מה השתנה</td></tr>
+      <tr><td>ChangedBy, ChangedAt</td><td></td><td>מי ומתי</td></tr>
+    </table><div class="idx">שמירה ל-90 יום (F26). אינדקס <code>(EntityType, EntityId, ChangedAt DESC)</code></div></div>
+
+    <div class="panel"><h3>UrlRedirects · EmailOutbox</h3><table>
+      <tr><td>Redirect.OldPath, NewPath</td><td></td><td>הפניות 301 (F26, F27, F34)</td></tr>
+      <tr><td>Outbox.To, Template, Payload</td><td></td><td>מייל אישור הזמנה ואיפוס סיסמה</td></tr>
+      <tr><td>Outbox.Status, Attempts, NextAttemptAt</td><td></td><td>שליחה חוזרת אמינה</td></tr>
+    </table><div class="idx"><code>UNIQUE(OldPath)</code>; <code>(Status, NextAttemptAt)</code></div></div>
+  </div>
+
+  <div class="note"><b>נתוני בדיקה</b><p>התיקייה <code>Store.DAL/Seeding</code> יוצרת נתונים באופן חוזר: כ-2,000 מוצרים עם וריאציות ומאפיינים, 100,000 הזמנות עם היסטוריית סטטוסים, ו-20,000 פניות. הכמות של ההזמנות והפניות מדמה כמה שנים של פעילות, ומאפשרת למדוד ביצועים אמיתיים בממשק הניהול. הרצה חוזרת מוחקת ויוצרת מחדש, עם Seed קבוע לקבלת אותן תוצאות.</p></div>
+</section>
+
+<!-- ================================================================ -->
+<section id="reqs">
+  <h2>דרישות פיתוח</h2>
+  <p class="lead">כל פרק הוא יחידת דרישות. המשימות בהמשך מפנות לפרקים לפי המספר שלהם (R1–R12).</p>
+
+  <div class="req"><h3>R1. קטלוג: שליפה, סינון ומיון <span class="tag t-must">חובה</span></h3>
+    <p>API לשליפת מוצרים בקטגוריה, בחיפוש ובעמוד המבצעים. אין להעביר את כלל המוצרים ל-Client לצורך סינון, מיון או דפדוף. (F03, F05)</p>
+    <ul>
+      <li>Pagination בצד השרת: <code>page</code> ו-<code>pageSize</code>, ברירת מחדל 16 ומקסימום 48 ("טען עוד")</li>
+      <li>סינון משולב: קטגוריה (כולל תתי-קטגוריות), טווח מחיר, ערכי מאפיינים (צבע, מידה, חומר, דרגת קושי, נפתחת למיטה, ארגז מצעים), מותג, <code>inStock</code>, <code>onSale</code></li>
+      <li>מיון: מומלץ, הכי נמכרים, מחיר, חדש, עם Asc/Desc</li>
+      <li>Aggregations לפי הסינון הנוכחי: מספר מוצרים לכל ערך מסנן (Facets), ומחיר מינימלי ומקסימלי לטווח המחיר</li>
+      <li>Aggregation לדף הבית: "החל מ-X ₪" לכל קטגוריה (F01)</li>
+      <li>Validation לכל הפרמטרים: pageSize מוגבל, ערכי מיון מרשימה סגורה, מזהים קיימים. שגיאה מחזירה 400 עם ProblemDetails</li>
+      <li><code>CancellationToken</code> בכל פעולת I/O, כך שבקשה שבוטלה בדפדפן לא ממשיכה לרוץ בבסיס הנתונים</li>
+      <li>החזרת <code>ProductCardDto</code> בלבד: מזהה, שם, Slug, תמונה ראשית, טווח מחיר, תוויות, דוגמאות צבע</li>
+      <li>רק מוצרים בסטטוס Published ובקטגוריות מוצגות</li>
+    </ul>
+    <p class="lead">יש לתעד כיצד נמנעת טעינת כלל הנתונים לזיכרון: <code>IQueryable</code> עד <code>Skip/Take</code>, <code>AsNoTracking</code>, ו-Projection ל-DTO לפני ההרצה. בנוסף, לתעד איך האינדקסים תומכים בשאילתות (פרק "ביצועים").</p></div>
+
+  <div class="req"><h3>R2. חיפוש טקסט והשלמה אוטומטית <span class="tag t-must">חובה</span></h3>
+    <ul>
+      <li>חיפוש לפחות בשם, במק"ט ובשורת התיאור (F02)</li>
+      <li>Endpoint השלמה: מינימום 2 תווים, עד 6 תוצאות עם תמונה ומחיר</li>
+      <li>התאמה לפי תחילת מילה (prefix) ב-Full-Text Search, ונרמול כתיב בסיסי לפני החיפוש, למשל ו/וו ו-י/יי</li>
+      <li>החיפוש משתלב עם הסינון והמיון של R1 באותו Endpoint</li>
+    </ul></div>
+
+  <div class="req"><h3>R3. עמוד מוצר ווריאציות <span class="tag t-must">חובה</span></h3>
+    <ul>
+      <li>Endpoint לפי Slug: פרטים, גלריה, מאפייני וריאציה, תוספות, מפרט, זמני אספקה ואחריות (F06–F09)</li>
+      <li>מוצר שלא קיים או מוסתר: 404 עם "המוצר אינו זמין" ומוצרים דומים. Slug ישן: 301 לכתובת החדשה</li>
+      <li>מטריצת וריאציות מלאה בתשובה (מזהה, ערכים, מחיר, זמינות). כך החלפת צבע או מידה בדפדפן לא דורשת קריאה נוספת לשרת</li>
+      <li>אפשרות שאזלה מסומנת <code>isAvailable=false</code> (F07)</li>
+      <li>טווח מחיר עד לבחירה, מחיר מדויק אחריה, וסכום חיסכון (F08)</li>
+    </ul></div>
+
+  <div class="req"><h3>R4. סל וחישוב מחיר בשרת <span class="tag t-must">חובה</span></h3>
+    <ul>
+      <li>סל לאורח (טוקן בעוגייה) ולמשתמש מחובר. איחוד הסלים בהתחברות (F14, F15)</li>
+      <li>המחיר, ההנחה ודמי ההובלה מחושבים בשרת בכל קריאה. ה-Client מציג בלבד</li>
+      <li>קופון: בדיקת תוקף, מינימום הזמנה, קטגוריה ומכסת שימוש. שגיאה ברורה ללקוח (F32)</li>
+      <li>וריאציה שאזלה או מוצר שהוסתר אחרי שנכנס לסל: השורה מסומנת, ואי אפשר להמשיך לתשלום</li>
+      <li>דמי הובלה: בשלב ראשון לפי טבלת ערים פשוטה. מודל האזורים המלא (F30) לבירור</li>
+    </ul></div>
+
+  <div class="req"><h3>R5. הזמנה ותשלום בנדרים פלוס <span class="tag t-must">חובה</span></h3>
+    <ul>
+      <li>יצירת הזמנה בסטטוס <code>PendingPayment</code>, עם סכום נעול ו-<code>PaymentNonce</code> חדש (F16, F17)</li>
+      <li>ה-Client מקבל מהשרת את נתוני העסקה לשליחה ל-iframe. הסכום לא נלקח מהדפדפן</li>
+      <li>Callback שרת-לשרת:
+        <ul>
+          <li>מאתרים את ההזמנה לפי Param1 ובודקים את ה-Nonce (Param2) ואת הסכום</li>
+          <li>שמירת העסקה עם <code>UNIQUE(ProviderTransactionId)</code>: callback כפול לא מחייב פעמיים ולא משנה סטטוס פעמיים</li>
+          <li>מעבר ל-<code>Paid</code>, Audit, ועדכון מלאי ו-SalesCount, כולם בטרנזקציה אחת</li>
+          <li>הכנסת מייל האישור לתור (Outbox), לא שליחה ישירה בתוך הטרנזקציה</li>
+        </ul></li>
+      <li>רק ה-callback מסמן הזמנה כשולמה. התשובה בדפדפן מציגה "ההזמנה בעיבוד" עד לאישור (F18)</li>
+      <li>הורדת מלאי בעדכון מותנה, <code>WHERE Stock &gt;= @qty</code>, כדי למנוע מכירה של יותר מהמלאי</li>
+      <li>משימה יומית: התאמה מול היסטוריית העסקאות, עם התראה על הזמנה ששולמה בלי callback או על עסקה בלי הזמנה (F34)</li>
+    </ul></div>
+
+  <div class="req"><h3>R6. עדכון סטטוס הזמנה ותחרותיות <span class="tag t-must">חובה</span></h3>
+    <ul>
+      <li>הזמנה שאינה קיימת: 404</li>
+      <li>סטטוס לא חוקי או מעבר שאינו מותר (לפי טבלת המעברים): 422 עם הסבר</li>
+      <li>Optimistic Concurrency: הבקשה כוללת <code>rowVersion</code>. בשני עדכונים מתחרים רק אחד מצליח, והשני מקבל 409 Conflict עם המצב העדכני</li>
+      <li><code>UpdatedAt</code> ו-<code>RowVersion</code> מתעדכנים בכל שינוי. אין Lost Update</li>
+      <li>אותו מנגנון חל על עריכת מוצר, קטגוריה, קופון ופנייה בממשק הניהול (F26, F27, F29, F31)</li>
+    </ul></div>
+
+  <div class="req"><h3>R7. היסטוריית שינויים <span class="tag t-must">חובה</span></h3>
+    <ul>
+      <li>לכל שינוי סטטוס בהזמנה נשמרים PreviousStatus, NewStatus, ChangedAt ו-ChangedBy, באותה טרנזקציה</li>
+      <li>Endpoint לצפייה בהיסטוריית הזמנה, ותצוגה בממשק הניהול</li>
+      <li>יומן שינויים כללי לעריכות בממשק הניהול: מוצרים, מחירים, קטגוריות, תוכן. שמירה ל-90 יום ושחזור גרסה של מוצר (F26)</li>
+    </ul></div>
+
+  <div class="req"><h3>R8. פעולות Bulk בממשק הניהול <span class="tag t-must">חובה</span></h3>
+    <ul>
+      <li>עדכון סטטוס לעד 100 הזמנות בבקשה אחת (F29)</li>
+      <li>פעולות על עד 100 מוצרים: שינוי מחיר באחוזים, שינוי קטגוריה, הסתרה או הצגה, מבצע (F26)</li>
+      <li><b>ההחלטה: Partial Success.</b> כל פריט מעובד בנפרד, והתשובה מחזירה לכל פריט אחת מהתוצאות: <code>updated</code>, <code>notFound</code>, <code>conflict</code>, <code>invalidTransition</code></li>
+      <li>הנימוק: מדובר בפעולות ניהול עצמאיות. כשל בהזמנה אחת, למשל עדכון מתחרה של עובד אחר, לא צריך לחסום 99 הזמנות תקינות. המנהל רואה בדיוק מה לא עודכן ולמה, ויכול לנסות שוב רק אותן</li>
+      <li>מעל 100 פריטים: 400</li>
+    </ul></div>
+
+  <div class="req"><h3>R9. ממשק ניהול: CRUD <span class="tag t-must">חובה</span></h3>
+    <ul>
+      <li>מוצרים: יצירה, עדכון, שכפול, הסתרה, מחיקה, טיוטה ופרסום, מחולל וריאציות, העלאת תמונות (F26)</li>
+      <li>רשימת מוצרים בניהול: חיפוש, סינון (קטגוריה, סטטוס, מלאי), מיון ודפדוף, כולם בצד השרת</li>
+      <li>קטגוריות: עץ, הוספה, עריכה, מחיקה עם העברת מוצרים ותתי-קטגוריות (F27)</li>
+      <li>הזמנות: רשימה עם סינון לפי סטטוס ותאריך, חיפוש לפי שם, טלפון ומספר הזמנה, הערות, תאריך הובלה ולוח בקרה (F29)</li>
+      <li>תוכן ובאנרים, פרטי החנות, עמודי תוכן (F28); קופונים (F32); משתמשי ניהול עם 2FA (F35)</li>
+      <li>ספריית מאפיינים ושיוך מאפיינים לקטגוריה: סוג, חובה, מסנן, וריאציה וסדר. טופס המוצר נבנה לפי המאפיינים של הקטגוריות שלו</li>
+      <li>שינוי Slug יוצר הפניית 301 אוטומטית. מחיקת מוצר לא נוגעת בהזמנות קיימות</li>
+    </ul></div>
+
+  <div class="req"><h3>R10. Angular <span class="tag t-must">חובה</span></h3>
+    <ul>
+      <li>חיפוש, סינון, מיון ודפדוף בצד השרת. מצב הסינון נשמר ב-Query Params, כך שאפשר לשתף קישור ולחזור אחורה</li>
+      <li><code>debounceTime(300)</code> בחיפוש וב-slider המחיר, ו-<code>distinctUntilChanged</code></li>
+      <li><code>switchMap</code>: כשהחיפוש או הסינון משתנים מהר, הבקשה הקודמת מבוטלת וה-CancellationToken בשרת נעצר</li>
+      <li>Loading, Empty ו-Error State בכל רשימה ובכל טופס</li>
+      <li>ממשק ניהול: טיפול ב-409. הודעה "ההזמנה עודכנה על ידי משתמש אחר", טעינה מחדש של המצב העדכני, ואפשרות לנסות שוב</li>
+      <li>הצגת Aggregations: Facets עם ספירה, וטווח מחירים</li>
+      <li>הפרדת אחריות: Components לתצוגה בלבד, Services ו-Facades לקריאות API ולמצב</li>
+      <li>SSR לעמודי קטלוג ומוצר (F36). אזור הניהול רץ בצד הלקוח בלבד</li>
+    </ul></div>
+
+  <div class="req"><h3>R11. אבטחה ופרטיות <span class="tag t-must">חובה</span></h3>
+    <ul>
+      <li>Identity עם Cookie מאובטח (HttpOnly, SameSite) ותפקידים. 2FA חובה למשתמשי ניהול (F19, F35)</li>
+      <li>אימות Cloudflare Turnstile בשרת בכל טופס ציבורי, ו-Rate Limiting ל-Endpoints של טפסים, התחברות והשלמה אוטומטית (F39)</li>
+      <li>בלוגים אין טלפון, מייל, כתובת או נתוני תשלום</li>
+      <li>סודות (ApiValid, מפתחות) ב-Secrets Manager או במשתני סביבה, לא בקוד</li>
+      <li>תיבת הסכמה בטפסים נשמרת עם תאריך (תיקון 13)</li>
+    </ul></div>
+
+  <div class="req"><h3>R12. SEO, מיילים ונגישות <span class="tag t-must">חובה</span></h3>
+    <ul>
+      <li>SSR, כותרת ותיאור לכל עמוד, sitemap.xml, נתונים מובנים (Schema.org Product/Offer), Open Graph, הפניות 301 (F36)</li>
+      <li>מייל אוטומטי ללקוח: אישור הזמנה בלבד, עם חשבונית מצורפת. בנוסף, מייל איפוס סיסמה. שאר העדכונים בטלפון (F37)</li>
+      <li>מיילים לחנות על פנייה חדשה (F10, F11, F23)</li>
+      <li>נגישות לפי ת"י 5568 (WCAG 2.0 AA)</li>
+    </ul></div>
+</section>
+
+<!-- ================================================================ -->
+<section id="api">
+  <h2>חוזה API עיקרי</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>Method</th><th>Endpoint</th><th>תיאור</th><th>תשובות</th></tr></thead>
+    <tbody>
+      <tr class="grp"><td colspan="4">ציבורי</td></tr>
+      <tr><td class="f">GET</td><td class="f">/api/categories/tree</td><td>עץ קטגוריות לתפריט, כולל "החל מ"</td><td class="f">200 (Cache)</td></tr>
+      <tr><td class="f">GET</td><td class="f">/api/products</td><td>שליפה עם סינון, חיפוש, מיון, דפדוף ו-Facets</td><td class="f">200, 400</td></tr>
+      <tr><td class="f">GET</td><td class="f">/api/products/suggest?q=</td><td>השלמה אוטומטית</td><td class="f">200, 400</td></tr>
+      <tr><td class="f">GET</td><td class="f">/api/products/{slug}</td><td>עמוד מוצר</td><td class="f">200, 301, 404</td></tr>
+      <tr><td class="f">GET/POST/PATCH/DELETE</td><td class="f">/api/cart, /api/cart/items/{id}</td><td>סל, עם מחיר מחושב</td><td class="f">200, 400, 409</td></tr>
+      <tr><td class="f">POST</td><td class="f">/api/cart/coupon</td><td>החלת קופון</td><td class="f">200, 422</td></tr>
+      <tr><td class="f">POST</td><td class="f">/api/orders</td><td>יצירת הזמנה ממתינה לתשלום והחזרת נתוני iframe</td><td class="f">201, 400, 409</td></tr>
+      <tr><td class="f">GET</td><td class="f">/api/orders/{number}/status</td><td>מצב לעמוד "ההזמנה בעיבוד"</td><td class="f">200, 404</td></tr>
+      <tr><td class="f">POST</td><td class="f">/api/payments/nedarim/callback</td><td>Callback שרת-לשרת</td><td class="f">200 (גם בכפילות), 400</td></tr>
+      <tr><td class="f">POST</td><td class="f">/api/leads</td><td>שאלה, הצעת מחיר, צור קשר, תיאום ביקור</td><td class="f">202, 400, 429</td></tr>
+      <tr class="grp"><td colspan="4">ניהול (Role=Admin)</td></tr>
+      <tr><td class="f">GET</td><td class="f">/api/admin/dashboard</td><td>הזמנות היום, מחזור החודש, ממתינות לתיאום</td><td class="f">200 (Cache)</td></tr>
+      <tr><td class="f">GET</td><td class="f">/api/admin/orders</td><td>רשימה עם סינון, חיפוש, מיון ודפדוף</td><td class="f">200, 400</td></tr>
+      <tr><td class="f">PATCH</td><td class="f">/api/admin/orders/{id}/status</td><td>עדכון סטטוס עם rowVersion</td><td class="f">200, 404, 409, 422</td></tr>
+      <tr><td class="f">POST</td><td class="f">/api/admin/orders/status-bulk</td><td>עד 100 הזמנות, Partial Success</td><td class="f">200, 400</td></tr>
+      <tr><td class="f">GET</td><td class="f">/api/admin/orders/{id}/history</td><td>היסטוריית סטטוסים</td><td class="f">200, 404</td></tr>
+      <tr><td class="f">GET/POST/PUT/DELETE</td><td class="f">/api/admin/products</td><td>CRUD מוצרים, PUT עם rowVersion</td><td class="f">200, 201, 404, 409, 422</td></tr>
+      <tr><td class="f">POST</td><td class="f">/api/admin/products/bulk</td><td>פעולה על עד 100 מוצרים</td><td class="f">200, 400</td></tr>
+      <tr><td class="f">CRUD</td><td class="f">/api/admin/categories, /banners, /settings, /pages, /coupons, /leads, /users</td><td>שאר ישויות הניהול</td><td class="f">200, 201, 404, 409, 422</td></tr>
+    </tbody>
+  </table></div>
+
+  <div class="grid2">
+    <div class="panel"><h3>דוגמה: שליפת מוצרים</h3>
+<pre>GET /api/products?category=bedroom&amp;q=מיטה
+    &amp;priceMin=1000&amp;priceMax=6000
+    &amp;attr=color:12,color:14,size:3&amp;inStock=true
+    &amp;sort=bestSelling&amp;dir=desc&amp;page=1&amp;pageSize=16
+
+200 OK
+{
+  "items": [ { "id": 1042, "name": "...", "slug": "...",
+               "image": "...", "minPrice": 2790, "maxPrice": 3200,
+               "salePrice": null, "labels": ["BestSeller"],
+               "swatches": [ "#C9C6BF", "#3B3B3B" ] } ],
+  "page": 1, "pageSize": 16, "total": 64,
+  "facets": { "color": [ { "id": 12, "label": "אפור", "count": 18 } ],
+              "size":  [ { "id": 3, "label": "90/190", "count": 22 } ] },
+  "priceRange": { "min": 1490, "max": 9500 }
+}</pre></div>
+    <div class="panel"><h3>דוגמה: Bulk עם Partial Success</h3>
+<pre>POST /api/admin/orders/status-bulk
+{ "newStatus": "InProduction",
+  "items": [ { "id": 10421, "rowVersion": "AAAAAAAB9xE=" },
+             { "id": 10420, "rowVersion": "AAAAAAAB9w0=" },
+             { "id": 99999, "rowVersion": "AAAAAAAAAAA=" } ] }
+
+200 OK
+{ "updated": 1, "failed": 2,
+  "results": [
+    { "id": 10421, "result": "updated", "rowVersion": "AAAAAAAB9yQ=" },
+    { "id": 10420, "result": "conflict",
+      "currentStatus": "ReadyForDelivery" },
+    { "id": 99999, "result": "notFound" } ] }</pre></div>
+  </div>
+</section>
+
+<!-- ================================================================ -->
+<section id="status">
+  <h2>סטטוסי הזמנה ומעברים מותרים</h2>
+  <div class="flow"><span>PendingPayment</span><i>←</i><span>Paid</span><i>←</i><span>InProduction</span><i>←</i><span>ReadyForDelivery</span><i>←</i><span>DeliveryScheduled</span><i>←</i><span>Delivered</span></div>
+  <div class="tbl"><table>
+    <thead><tr><th>מ-</th><th>מותר אל</th><th>מי</th></tr></thead>
+    <tbody>
+      <tr><td class="f">PendingPayment</td><td class="f">Paid, Cancelled</td><td>Paid: רק ה-callback של נדרים פלוס. Cancelled: מנהל, או אחרי 24 שעות ללא תשלום</td></tr>
+      <tr><td class="f">Paid</td><td class="f">InProduction, ReadyForDelivery, Cancelled</td><td>מנהל. ReadyForDelivery ישירות למוצר שנמצא במלאי</td></tr>
+      <tr><td class="f">InProduction</td><td class="f">ReadyForDelivery, Cancelled</td><td>מנהל</td></tr>
+      <tr><td class="f">ReadyForDelivery</td><td class="f">DeliveryScheduled, Cancelled</td><td>מנהל, ובמעבר חובה להזין תאריך וחלון שעות</td></tr>
+      <tr><td class="f">DeliveryScheduled</td><td class="f">Delivered, ReadyForDelivery</td><td>מנהל (חזרה אחורה כשההובלה נדחית)</td></tr>
+      <tr><td class="f">Delivered</td><td class="f">Returned</td><td>מנהל</td></tr>
+      <tr><td class="f">Cancelled, Returned</td><td class="f">—</td><td>סופי. החזר כספי מבוצע בנדרים פלוס ומתועד בהערה</td></tr>
+    </tbody>
+  </table></div>
+  <p class="lead">טבלת המעברים מוגדרת במקום אחד ב-Domain, ונבדקת ב-Unit Tests. כל מעבר אחר מחזיר 422.</p>
+</section>
+
+<!-- ================================================================ -->
+<section id="perf">
+  <h2>ביצועים ואינדקסים</h2>
+  <p class="lead">שתי הפעולות המרכזיות למדידה, על בסיס נתוני ה-Seed:</p>
+  <div class="grid2">
+    <div class="panel"><h3>1. שליפת מוצרים בקטגוריה עם סינון</h3>
+      <ul>
+        <li>השאילתה מתחילה מ-<code>ProductCategories(CategoryId, ProductId)</code>, כך שנסרקים רק מוצרי הקטגוריה</li>
+        <li>סינון מאפיינים: <code>EXISTS</code> על <code>ProductAttributeValues(AttributeValueId, ProductId)</code> לכל קבוצת מסנן</li>
+        <li>מיון ודפדוף: <code>(Status, MinPrice)</code> ו-<code>(Status, SalesCount DESC)</code> מאפשרים לקרוא רק את העמוד הדרוש</li>
+        <li>Facets: שאילתת <code>GROUP BY AttributeValueId</code> אחת על אותה קבוצת מוצרים, ולא שאילתה לכל ערך</li>
+        <li>מדידה: Actual Execution Plan ו-<code>SET STATISTICS IO, TIME ON</code> לפני ואחרי האינדקסים, ותיעוד זמן ההרצה ומספר הקריאות</li>
+      </ul></div>
+    <div class="panel"><h3>2. רשימת הזמנות בניהול</h3>
+      <ul>
+        <li>סינון לפי סטטוס וטווח תאריכים: <code>(Status, CreatedAt DESC)</code></li>
+        <li>חיפוש לפי טלפון: אינדקס <code>(Phone)</code>. חיפוש לפי תחילת שם: אינדקס על <code>CustomerName</code></li>
+        <li>ספירה כוללת לדפדוף: מחושבת רק כשהמסננים משתנים, לא בכל מעבר עמוד</li>
+        <li>Bottleneck צפוי: <code>COUNT(*)</code> על טווח רחב. שיפור: Keyset Pagination אחרי 10,000 תוצאות, או ספירה משוערת</li>
+      </ul></div>
+  </div>
+  <div class="ok"><b>אין טעינה מלאה לפני סינון</b><p>כל השאילתות נבנות כ-<code>IQueryable</code>, עם <code>AsNoTracking</code> ו-Projection ל-DTO (<code>Select</code>), ורק בסוף <code>Skip/Take</code> ו-<code>ToListAsync(ct)</code>. בבדיקת קוד נבדק שאין <code>ToList</code> לפני <code>Where</code>.</p></div>
+</section>
+
+<!-- ================================================================ -->
+<section id="cache">
+  <h2>Cache</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>מה נשמר</th><th>למה</th><th>Expiration</th><th>Invalidation</th></tr></thead>
+    <tbody>
+      <tr><td>עץ קטגוריות ותפריט, כולל "החל מ"</td><td>נקרא בכל עמוד, ומשתנה לעתים רחוקות</td><td>שעה</td><td>שמירת קטגוריה, ושינוי מחיר או סטטוס של מוצר</td></tr>
+      <tr><td>באנרים, פרטי החנות, פס עליון</td><td>נקראים בכל עמוד</td><td>שעה</td><td>שמירה בממשק התוכן (F28)</td></tr>
+      <tr><td>לוח בקרה בניהול</td><td>Aggregations יקרים על 100,000 הזמנות</td><td>60 שניות</td><td>מחיקה בכל שינוי סטטוס או הזמנה חדשה</td></tr>
+    </tbody>
+  </table></div>
+  <div class="grid2">
+    <div class="panel"><h3>מה <u>לא</u> נשמר ב-Cache</h3><p>תוצאות סינון וחיפוש (יש יותר מדי צירופים, וחלק מהם משתנים לפי מלאי), סלים, מחירים בקופה. הנתונים האלה נקראים תמיד מבסיס הנתונים.</p></div>
+    <div class="panel"><h3>מספר מופעי שרת</h3><p>בשלב ראשון יש שרת אחד, ו-<code>IMemoryCache</code> מספיק. כשעוברים ליותר ממופע אחד: Redis (ב-AWS: ElastiCache) דרך <code>IDistributedCache</code>, עם מפתחות שכוללים מספר גרסה. Invalidation מתבצע בהעלאת הגרסה, כך שכל המופעים רואים אותו מצב.</p></div>
+  </div>
+</section>
+
+<!-- ================================================================ -->
+<section id="tests">
+  <h2>בדיקות אוטומטיות</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>סוג</th><th>תרחיש</th><th>מה נבדק</th></tr></thead>
+    <tbody>
+      <tr><td>Integration</td><td>שליפת מוצרים עם סינון משולב ומיון</td><td>נכונות התוצאות, הספירה וה-Facets, מול SQL Server אמיתי (Testcontainers)</td></tr>
+      <tr><td>Integration</td><td>שני עדכוני סטטוס מתחרים לאותה הזמנה</td><td>אחד מקבל 200 והשני 409. נוצרה רשומת Audit אחת</td></tr>
+      <tr><td>Integration</td><td>Callback כפול מנדרים פלוס</td><td>חיוב אחד, מעבר סטטוס אחד, מייל אחד בתור</td></tr>
+      <tr><td>Integration</td><td>Callback עם סכום שונה</td><td>ההזמנה לא מסומנת כשולמה. העסקה נשמרת כ-Mismatch</td></tr>
+      <tr><td>Integration</td><td>Bulk עם הזמנה לא קיימת ועם Conflict</td><td>Partial Success עם תוצאה נכונה לכל פריט</td></tr>
+      <tr><td>Unit</td><td>Validation: pageSize=500, sort לא חוקי, טווח מחיר הפוך</td><td>400 עם ProblemDetails</td></tr>
+      <tr><td>Unit</td><td>טבלת מעברי סטטוס</td><td>כל מעבר מותר עובר, וכל מעבר אחר נכשל</td></tr>
+      <tr><td>Unit</td><td>חישוב סל: וריאציה, תוספות, קופון והובלה</td><td>סכום נכון, ושגיאה בקופון שפג תוקפו</td></tr>
+      <tr><td>Angular</td><td>רכיב חיפוש</td><td>Debounce, וביטול בקשה קודמת ב-switchMap</td></tr>
+      <tr><td>E2E</td><td>רכישה מלאה מול מסוף הבדיקות של נדרים פלוס</td><td>מסל ועד עמוד אישור ומייל</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<!-- ================================================================ -->
+<section id="tasks">
+  <h2>חלוקה למשימות</h2>
+  <p class="lead">הערכת המאמץ בימי עבודה של מפתחת אחת, Full Stack. בעמודת "קשר" מופיעים הפיצ'רים מהאיפיון (F) והדרישות מהמסמך הזה (R).</p>
+  <div class="tbl"><table>
+    <thead><tr><th>מזהה</th><th>משימה</th><th>מה נדרש</th><th>תוצר מצופה</th><th>תלוי ב-</th><th>ימים</th><th>קשר</th></tr></thead>
+    <tbody>
+      <tr class="grp"><td colspan="7">שלב 0 · תכנון והקמה</td></tr>
+      <tr><td class="id">T-00</td><td>החלטות טכנולוגיות</td><td>SQL Server Express (הוחלט), אחסון (RDS או קונטיינר), אימות משתמשים ואחסון תמונות. רישום חלופות ב-decisions.md</td><td>מסמך החלטות (ADR) קצר</td><td>—</td><td class="d">1</td><td class="f">R11</td></tr>
+      <tr><td class="id">T-01</td><td>הקמת ה-Solution</td><td>Store.Api, Store.BL, Store.DAL ו-Store.Tests לפי מבנה RequestsSystem, Angular SSR, docker-compose עם SQL Server, ‎.env.example, CI שמריץ build ובדיקות</td><td>שלד שרץ מקומית, ו-CI ירוק</td><td>T-00</td><td class="d">2</td><td class="f">—</td></tr>
+      <tr><td class="id">T-02</td><td>תכנון מודל הנתונים</td><td>ERD, שדות, קשרים, RowVersion ואינדקסים לפי תרחישי השליפה</td><td>ERD ו-Migration ראשון</td><td>T-00</td><td class="d">2</td><td class="f">R1, R6</td></tr>
+      <tr><td class="id">T-03</td><td>נתוני בדיקה חוזרים</td><td>מחולל: 2,000 מוצרים, 100,000 הזמנות, 20,000 פניות, Seed קבוע</td><td>פקודה אחת שיוצרת מחדש את כל הנתונים</td><td>T-02</td><td class="d">2</td><td class="f">R1, perf</td></tr>
+      <tr><td class="id">T-04</td><td>תשתיות רוחביות</td><td>ProblemDetails גלובלי, FluentValidation, Serilog ללא PII, חוזה Paging משותף, CancellationToken</td><td>Middleware וספריות משותפות עם בדיקה</td><td>T-01</td><td class="d">2</td><td class="f">R1, R11</td></tr>
+      <tr><td class="id">T-05</td><td>אימות והרשאות</td><td>Identity, Cookie, תפקידים, 2FA לניהול, איפוס סיסמה (מייל דרך Outbox)</td><td>הרשמה, התחברות ו-Guard לניהול</td><td>T-04</td><td class="d">3</td><td class="f">F19, F35, R11</td></tr>
+
+      <tr class="grp"><td colspan="7">שלב 1 · קטלוג, צד שרת</td></tr>
+      <tr><td class="id">T-10</td><td>קטגוריות ותפריט</td><td>Endpoint עץ, "החל מ" לכל קטגוריה כ-Aggregation, Cache</td><td><code>GET /categories/tree</code> עם בדיקה</td><td>T-03, T-04</td><td class="d">1.5</td><td class="f">F01, R1</td></tr>
+      <tr><td class="id">T-11</td><td>שליפת מוצרים</td><td>סינון משולב, מיון, דפדוף, Validation, DTO, Projection</td><td><code>GET /products</code> שעובד על נתוני ה-Seed</td><td>T-10</td><td class="d">4</td><td class="f">F03, F05, R1</td></tr>
+      <tr><td class="id">T-12</td><td>Facets וטווח מחיר</td><td>ספירה לכל ערך מסנן לפי הסינון הנוכחי, מחיר מינימלי ומקסימלי</td><td>שדות <code>facets</code> ו-<code>priceRange</code> בתשובה</td><td>T-11</td><td class="d">2</td><td class="f">F03, R1</td></tr>
+      <tr><td class="id">T-13</td><td>חיפוש והשלמה</td><td>Full-Text Index בעברית, Endpoint השלמה</td><td><code>GET /products/suggest</code></td><td>T-11</td><td class="d">2</td><td class="f">F02, R2</td></tr>
+      <tr><td class="id">T-14</td><td>עמוד מוצר</td><td>מטריצת וריאציות, תמונות לפי צבע, תוספות, מפרט, 301 ל-Slug ישן</td><td><code>GET /products/{slug}</code></td><td>T-11</td><td class="d">2</td><td class="f">F06–F09, R3</td></tr>
+      <tr><td class="id">T-15</td><td>מבצעים מתוזמנים</td><td>מחיר מבצע לפי תאריכים, עמוד מבצעים, תאריך סיום לספירה לאחור</td><td>מסנן <code>onSale</code> ושדה <code>saleEndsAt</code></td><td>T-11</td><td class="d">1</td><td class="f">F05, F08</td></tr>
+
+      <tr class="grp"><td colspan="7">שלב 2 · קטלוג, Angular</td></tr>
+      <tr><td class="id">T-20</td><td>מבנה האתר</td><td>Header, תפריט לפי חדרים, Footer, SSR, Interceptors, טיפול בשגיאות</td><td>Layout שרץ ב-SSR</td><td>T-10</td><td class="d">3</td><td class="f">F01, R10</td></tr>
+      <tr><td class="id">T-21</td><td>עמוד קטגוריה</td><td>מסננים, Facets, מיון, "טען עוד", Query Params, debounce, switchMap, מצבי טעינה, ריק ושגיאה</td><td>עמוד קטגוריה מלא</td><td>T-12, T-20</td><td class="d">4</td><td class="f">F03, F04, R10</td></tr>
+      <tr><td class="id">T-22</td><td>חיפוש בכותרת</td><td>השלמה עם debounce וביטול בקשות, עמוד תוצאות</td><td>רכיב חיפוש עם בדיקה</td><td>T-13, T-20</td><td class="d">1.5</td><td class="f">F02, R10</td></tr>
+      <tr><td class="id">T-23</td><td>עמוד מוצר</td><td>גלריה, בחירת וריאציות ועדכון מחיר מיידי, "אזל", טאבים, תגי אמון</td><td>עמוד מוצר מלא</td><td>T-14, T-20</td><td class="d">4</td><td class="f">F06–F09, F13</td></tr>
+      <tr><td class="id">T-24</td><td>פניות: צד שרת</td><td>Endpoint פניות, Turnstile, Rate Limit, מייל לחנות, תיבת הסכמה</td><td><code>POST /leads</code></td><td>T-04</td><td class="d">1.5</td><td class="f">F10, F11, F23, F39</td></tr>
+      <tr><td class="id">T-25</td><td>פניות: טפסים</td><td>"יש לך שאלה?", "קבלו הצעת מחיר", תיאום ביקור</td><td>טפסים עם Validation ומצבי UI</td><td>T-23, T-24</td><td class="d">1.5</td><td class="f">F10, F11, F23</td></tr>
+      <tr><td class="id">T-26</td><td>דף הבית ותוכן</td><td>באנר, אריחי חדרים, מבצעי השבוע, אולם התצוגה, עמודי תוכן</td><td>דף בית ועמודי תוכן</td><td>T-20, T-46</td><td class="d">2</td><td class="f">F01, F05, F23</td></tr>
+
+      <tr class="grp"><td colspan="7">שלב 3 · סל, קופה ותשלום</td></tr>
+      <tr><td class="id">T-30</td><td>סל: צד שרת</td><td>סל לאורח ולמחובר, איחוד, חישוב מחיר בשרת, קופון, הובלה לפי עיר</td><td>Endpoints של הסל עם Unit Tests</td><td>T-14</td><td class="d">3</td><td class="f">F14, F15, F32, R4</td></tr>
+      <tr><td class="id">T-31</td><td>סל: Angular</td><td>חלון סל קטן, עמוד סל, קופון, בחירת עיר</td><td>סל עובד מקצה לקצה</td><td>T-30, T-23</td><td class="d">2</td><td class="f">F14, F15</td></tr>
+      <tr><td class="id">T-32</td><td>יצירת הזמנה</td><td>טופס פרטים, הזמנה ממתינה עם סכום נעול ו-Nonce, Snapshot לשורות</td><td><code>POST /orders</code></td><td>T-30</td><td class="d">2</td><td class="f">F16, R5</td></tr>
+      <tr><td class="id">T-33</td><td>iframe נדרים פלוס</td><td>הטמעה, התאמת גובה, FinishTransaction2, מצבי המתנה ושגיאה</td><td>עמוד תשלום מול מסוף בדיקות</td><td>T-32</td><td class="d">2</td><td class="f">F17, R5</td></tr>
+      <tr><td class="id">T-34</td><td>Callback ו-Idempotency</td><td>בדיקת Nonce וסכום, UNIQUE על עסקה, טרנזקציה אחת, הורדת מלאי מותנית, Outbox</td><td>Endpoint ו-3 בדיקות Integration</td><td>T-32</td><td class="d">2.5</td><td class="f">F17, F18, R5</td></tr>
+      <tr><td class="id">T-35</td><td>התאמת תשלומים יומית</td><td>Hosted Service מול היסטוריית העסקאות, התראות</td><td>משימה מתוזמנת ותצוגה בניהול</td><td>T-34</td><td class="d">1.5</td><td class="f">F34, R5</td></tr>
+      <tr><td class="id">T-36</td><td>אישור הזמנה ומייל</td><td>עמוד "בעיבוד" ואז "תודה", מייל אישור עם חשבונית מצורפת</td><td>עמוד ומייל</td><td>T-34</td><td class="d">1.5</td><td class="f">F18, F37</td></tr>
+      <tr><td class="id">T-37</td><td>חשבון לקוח</td><td>הרשמה, התחברות, איפוס סיסמה, כתובת שמורה שממולאת בקופה</td><td>אזור אישי בסיסי</td><td>T-05, T-32</td><td class="d">2</td><td class="f">F19, F21</td></tr>
+
+      <tr class="grp"><td colspan="7">שלב 4 · ממשק ניהול</td></tr>
+      <tr><td class="id">T-40</td><td>מעטפת הניהול ולוח בקרה</td><td>Layout, Guard, לוח בקרה עם Aggregations ו-Cache</td><td>אזור ניהול נגיש למנהל בלבד</td><td>T-05</td><td class="d">2</td><td class="f">F29, F35</td></tr>
+      <tr><td class="id">T-41</td><td>רשימת מוצרים ופעולות Bulk</td><td>חיפוש, סינון, מיון ודפדוף בשרת. Bulk לעד 100 מוצרים, Partial Success</td><td>מסך רשימה ו-Endpoint Bulk</td><td>T-40, T-11</td><td class="d">3</td><td class="f">F26, R8</td></tr>
+      <tr><td class="id">T-42</td><td>עריכת מוצר</td><td>CRUD, טיוטה ופרסום, שכפול, מחולל וריאציות, העלאת תמונות, 301, טיפול ב-409, יומן שינויים</td><td>טופס עריכה מלא</td><td>T-41, T-49, T-53</td><td class="d">5</td><td class="f">F04, F07, F26, R6, R7</td></tr>
+      <tr><td class="id">T-43</td><td>קטגוריות</td><td>עץ, CRUD, מחיקה עם העברת מוצרים, מסננים לכל קטגוריה</td><td>מסך קטגוריות</td><td>T-40</td><td class="d">2</td><td class="f">F27</td></tr>
+      <tr><td class="id">T-44</td><td>ניהול הזמנות</td><td>רשימה ומסננים בשרת, מעברי סטטוס, 409, היסטוריה, Bulk לעד 100, תאריך הובלה, הערות</td><td>מסך הזמנות ובדיקות Concurrency</td><td>T-40, T-34</td><td class="d">4</td><td class="f">F29, R6, R7, R8</td></tr>
+      <tr><td class="id">T-45</td><td>בדיקת תשלומים</td><td>פרטי העסקה לכל הזמנה, והתראות על אי-התאמה</td><td>תצוגה בהזמנה וברשימה</td><td>T-35, T-44</td><td class="d">1</td><td class="f">F34</td></tr>
+      <tr><td class="id">T-46</td><td>תוכן ובאנרים</td><td>באנרים מתוזמנים, פרטי החנות, פס עליון, עמודי תוכן, Invalidation ל-Cache</td><td>מסכי תוכן</td><td>T-40</td><td class="d">2.5</td><td class="f">F28, F24, F25</td></tr>
+      <tr><td class="id">T-47</td><td>קופונים</td><td>CRUD ותנאים, מונה שימוש עם RowVersion</td><td>מסך קופונים</td><td>T-40, T-30</td><td class="d">1.5</td><td class="f">F32</td></tr>
+      <tr><td class="id">T-49</td><td>ספריית מאפיינים</td><td>מסך מאפיינים (סוג, יחידה, ערכים, דוגמאות צבע), שיוך לקטגוריה עם חובה, מסנן, וריאציה וסדר, ירושה מקטגוריית אב, טופס מוצר דינמי</td><td>מסך מאפייני קטגוריה וטופס מוצר שנבנה לפיו</td><td>T-43</td><td class="d">2</td><td class="f">F03, F07, F27</td></tr>
+      <tr><td class="id">T-48</td><td>משתמשי ניהול</td><td>הוספה, הסרה, איפוס 2FA</td><td>מסך משתמשים</td><td>T-40</td><td class="d">1</td><td class="f">F35</td></tr>
+
+      <tr class="grp"><td colspan="7">שלב 5 · SEO, ביצועים, Cache ואבטחה</td></tr>
+      <tr><td class="id">T-50</td><td>SEO</td><td>Meta לכל עמוד, sitemap.xml, Schema.org, Open Graph, הפניות 301</td><td>בדיקת Lighthouse SEO מעל 90</td><td>T-23, T-26</td><td class="d">2</td><td class="f">F36, R12</td></tr>
+      <tr><td class="id">T-51</td><td>Cache</td><td>מימוש לפי טבלת ה-Cache, Invalidation, ותיעוד המעבר ל-Redis</td><td>Cache עם בדיקת Invalidation</td><td>T-10, T-40, T-46</td><td class="d">1.5</td><td class="f">cache</td></tr>
+      <tr><td class="id">T-52</td><td>מדידת ביצועים</td><td>Execution Plan לשתי הפעולות המרכזיות, כוונון אינדקסים, זיהוי Bottleneck</td><td>פרק ביצועים בתיעוד, עם מדידות</td><td>T-12, T-44</td><td class="d">2</td><td class="f">perf</td></tr>
+      <tr><td class="id">T-53</td><td>תמונות</td><td>העלאה ל-S3, יצירת גדלים, WebP, CDN</td><td>Pipeline תמונות</td><td>T-01</td><td class="d">1.5</td><td class="f">F06, F26</td></tr>
+      <tr><td class="id">T-54</td><td>הקשחת אבטחה</td><td>Rate Limiting, Security Headers, ניהול סודות, בדיקת לוגים ללא PII</td><td>רשימת בדיקה שעברה</td><td>T-24, T-34</td><td class="d">1</td><td class="f">R11, F39</td></tr>
+
+      <tr class="grp"><td colspan="7">שלב 6 · בדיקות ונגישות</td></tr>
+      <tr><td class="id">T-60</td><td>Unit Tests</td><td>חישוב סל, מעברי סטטוס, Validators</td><td>בדיקות שרצות ב-CI</td><td>T-30, T-44</td><td class="d">2</td><td class="f">tests</td></tr>
+      <tr><td class="id">T-61</td><td>Integration Tests</td><td>Testcontainers: סינון, Conflict, Callback כפול, Bulk</td><td>לפחות 5 בדיקות Integration</td><td>T-34, T-44</td><td class="d">3</td><td class="f">tests</td></tr>
+      <tr><td class="id">T-62</td><td>E2E</td><td>רכישה מלאה מול מסוף הבדיקות (Playwright)</td><td>תרחיש רכישה אוטומטי</td><td>T-36</td><td class="d">2</td><td class="f">tests</td></tr>
+      <tr><td class="id">T-63</td><td>נגישות</td><td>בדיקה לפי ת"י 5568, תיקונים, הצהרת נגישות</td><td>דוח בדיקה ותיקונים</td><td>T-26, T-31</td><td class="d">2</td><td class="f">R12</td></tr>
+
+      <tr class="grp"><td colspan="7">שלב 7 · תיעוד, פריסה והשקה</td></tr>
+      <tr><td class="id">T-70</td><td>תיעוד</td><td>README, ו-docs: work-plan.md, decisions.md, api-contract.md, ai-usage.md, performance/</td><td>תיעוד מלא ב-Repository</td><td>כל השלבים</td><td class="d">1.5</td><td class="f">docs</td></tr>
+      <tr><td class="id">T-71</td><td>פריסה ל-AWS</td><td>שרת, SQL Server Express (RDS או קונטיינר), S3/CloudFront, SES, גיבויים יומיים ל-30 יום (בקונטיינר: סקריפט BACKUP ל-S3), ניטור</td><td>סביבת Staging וסביבת Production</td><td>T-00</td><td class="d">2</td><td class="f">R11</td></tr>
+      <tr><td class="id">T-72</td><td>הדרכת בעלת החנות</td><td>דף הסבר להעלאת מוצרים, תמונות ומאפיינים, ופגישת הדרכה</td><td>מדריך קצר</td><td>T-42</td><td class="d">1</td><td class="f">F26</td></tr>
+      <tr><td class="id">T-73</td><td>השקה</td><td>מעבר למסוף אמיתי, DNS, הפניות 301 מאתר קודם, בדיקה אחרונה</td><td>אתר באוויר</td><td>T-50, T-62, T-71</td><td class="d">1</td><td class="f">—</td></tr>
+
+      <tr class="sum"><td colspan="5">סה"כ, בלי מרווח ביטחון</td><td class="d">105</td><td></td></tr>
+      <tr class="sum"><td colspan="5">כולל 15% מרווח ביטחון</td><td class="d">~121</td><td class="f">כ-24 שבועות</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<!-- ================================================================ -->
+<section id="order">
+  <h2>סדר ביצוע ותלויות</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>שלב</th><th>משימות</th><th>ימים</th><th>תנאי לסיום</th></tr></thead>
+    <tbody>
+      <tr><td>0 · תכנון והקמה</td><td class="f">T-00 … T-05</td><td class="d">12</td><td>שלד רץ, DB עם נתוני Seed, התחברות עובדת</td></tr>
+      <tr><td>1 · קטלוג, שרת</td><td class="f">T-10 … T-15</td><td class="d">12.5</td><td>כל ה-Endpoints הציבוריים של הקטלוג מחזירים DTOs מדופדפים</td></tr>
+      <tr><td>2 · קטלוג, Angular</td><td class="f">T-20 … T-26</td><td class="d">17.5</td><td>אפשר לגלוש, לסנן, לחפש ולשאול על מוצר</td></tr>
+      <tr><td>3 · סל ותשלום</td><td class="f">T-30 … T-37</td><td class="d">16.5</td><td>רכישה מלאה מול מסוף הבדיקות</td></tr>
+      <tr><td>4 · ממשק ניהול</td><td class="f">T-40 … T-49</td><td class="d">24</td><td>בעלת החנות יכולה לנהל מוצרים, הזמנות ותוכן לבד</td></tr>
+      <tr><td>5 · SEO, ביצועים ואבטחה</td><td class="f">T-50 … T-54</td><td class="d">8</td><td>מדידות מתועדות, Cache עם Invalidation</td></tr>
+      <tr><td>6 · בדיקות ונגישות</td><td class="f">T-60 … T-63</td><td class="d">9</td><td>כל הבדיקות ירוקות ב-CI</td></tr>
+      <tr><td>7 · תיעוד והשקה</td><td class="f">T-70 … T-73</td><td class="d">5.5</td><td>אתר באוויר, ותיעוד מלא</td></tr>
+    </tbody>
+  </table></div>
+  <div class="grid2">
+    <div class="panel"><h3>הנתיב הקריטי</h3><p class="mono" style="direction:ltr;text-align:left">T-00 → T-02 → T-03 → T-10 → T-11 → T-14 → T-30 → T-32 → T-34 → T-44 → T-61 → T-73</p><p>עיכוב באחת המשימות האלה דוחה את ההשקה. שאר המשימות יכולות לזוז בלי להשפיע על התאריך.</p></div>
+    <div class="panel"><h3>אפשר לעבוד במקביל</h3><ul>
+      <li>T-53 (תמונות) ו-T-71 (פריסה) כבר מסוף שלב 0</li>
+      <li>T-24 (פניות, צד שרת) לא תלוי בקטלוג</li>
+      <li>T-46 (תוכן) לפני T-26 (דף הבית)</li>
+      <li>T-60 (Unit Tests) נכתבים יחד עם הקוד, ולא רק בסוף</li>
+    </ul></div>
+  </div>
+  <div class="note"><b>תלויות חיצוניות שעלולות לעכב</b><p>מסוף בדיקות ותיעוד רשמי מנדרים פלוס (חוסם את T-33 ו-T-34). החלטה על חשבוניות (F38). מחירון, תמונות ותוכן מבעלת החנות (חוסמים את T-73). כדאי לפתוח מולם את הבירורים כבר בשלב 0.</p></div>
+</section>
+
+<!-- ================================================================ -->
+<section id="scope">
+  <h2>מחוץ לתכולה, ולבירור</h2>
+  <div class="grid2">
+    <div class="panel"><h3>הוצא מהתכולה <span class="tag t-out">לא בהערכה</span></h3><ul>
+      <li>"ההזמנות שלי" באזור האישי (F20)</li>
+      <li>קריאת שירות (F22)</li>
+      <li>דוחות (F33)</li>
+      <li>מיילים על שינוי סטטוס ועל תיאום הובלה. התיאום נעשה בטלפון</li>
+      <li>ווטסאפ ו-SMS</li>
+    </ul></div>
+    <div class="panel"><h3>לבירור <span class="tag t-q">יתווסף להערכה אחרי החלטה</span></h3><ul>
+      <li>F12 מוצרים משלימים: כ-2 ימים</li>
+      <li>F16 קנייה כאורח לעומת חשבון: כלול בבסיס, השינוי קטן</li>
+      <li>F30 אזורי הובלה מלאים: כ-2.5 ימים (במקום טבלת ערים פשוטה)</li>
+      <li>F31 מסך ניהול פניות: כ-1.5 ימים (הפניות כבר נשמרות)</li>
+      <li>F38 חשבוניות דרך מערכת חיצונית: כ-2 ימים</li>
+      <li>ספריית בדים לעומת עיגולי צבע: המודל תומך בשניהם, וההבדל הוא בממשק בלבד</li>
+      <li>ייבוא מוצרים מאקסל: כ-2 ימים</li>
+    </ul></div>
+  </div>
+</section>
+
+<!-- ================================================================ -->
+<section id="docs">
+  <h2>תיעוד ואיכות קוד</h2>
+  <div class="grid2">
+    <div class="panel"><h3>איכות קוד</h3><ul>
+      <li>הפרדת שכבות. Controllers דקים, והלוגיקה ב-Application</li>
+      <li>Naming עקבי, בלי שכפול. Mapping מפורש בין ישויות ל-DTOs</li>
+      <li>Lifetimes נכונים: DbContext ו-Services כ-Scoped, Cache ו-Options כ-Singleton</li>
+      <li>async מקצה לקצה, בלי <code>.Result</code> ובלי <code>.Wait()</code></li>
+      <li>ProblemDetails גלובלי ו-Validation עקבי</li>
+      <li>Logging בנקודות משמעותיות: תשלום, שינוי סטטוס, כשלים. בלי מידע אישי</li>
+      <li>בלי Over-Engineering. כל שכבה או ספרייה צריכה סיבה כתובה</li>
+    </ul></div>
+    <div class="panel"><h3>ניידות למסד נתונים אחר <span class="tag t-must">חובה</span></h3>
+      <p class="lead">ששה כללים שלא עולים כמעט כלום עכשיו, ושומרים מעבר עתידי מ-SQL Server ל-PostgreSQL ברמה של ימים ולא שבועות:</p>
+      <ol style="margin:0;padding-inline-start:20px;display:grid;gap:4px">
+        <li><b>תאריכים תמיד ב-UTC</b> (<code>DateTime.UtcNow</code>). המרה לשעון ישראל רק בתצוגה</li>
+        <li><b>SQL ידני רק בתוך Repositories ב-DAL</b>, אף פעם לא ב-BL או ב-Controllers</li>
+        <li><b>Concurrency מוגדר רק ב-<code>Configurations</code></b>, בלי <code>[Timestamp]</code> על ה-Entities. במעבר מחליפים קובץ אחד</li>
+        <li><b>חיפוש הטקסט ב-Repository אחד</b> (<code>ProductRepository.SearchAsync</code>), כי שם נמצא כל ההבדל בין המסדים</li>
+        <li><b>לא להסתמך על השוואה שאינה רגישה לאותיות גדולות וקטנות.</b> מיילים ומק"טים נשמרים מנורמלים (<code>NormalizedEmail</code>, <code>NormalizedSku</code>)</li>
+        <li><b>בלי תכונות שקיימות רק ב-SQL Server:</b> Stored Procedures, <code>MERGE</code>, <code>HierarchyId</code>, טריגרים</li>
+      </ol>
+      <div class="ok" style="margin-top:6px"><b>הערכת מעבר ל-PostgreSQL אחרי הכללים</b>
+        <p>לפני ההשקה: <b>כ-2.5–3.5 ימים</b>. אחרי ההשקה, כולל העברת נתונים אמיתיים: <b>כ-3.5–4.5 ימים</b>. בלי הכללים: 4–7 ימים.</p></div>
+    </div>
+    <div class="panel"><h3>מה ייכנס לתיעוד (T-70)</h3><ul>
+      <li>הוראות הרצה מקומית, כולל יצירת נתוני ה-Seed</li>
+      <li>טכנולוגיות וגרסאות, ומבנה הפתרון</li>
+      <li>בחירת בסיס הנתונים והאינדקסים, עם המדידות</li>
+      <li>Concurrency ו-Bulk: למה נבחר Partial Success</li>
+      <li>Cache ו-Invalidation, ומה משתנה עם כמה שרתים</li>
+      <li>שתי החלטות מרכזיות וחלופות: SQL Server מול PostgreSQL; Angular SSR מול Prerender בלבד</li>
+      <li>ההחלטה על SQL Server Express: הנימוק (היכרות עם SQL Server, אפס עלות רישיון, מספיק לגודל החנות), המגבלות (10GB, אין SQL Agent), ומתי לשקול Standard או PostgreSQL</li>
+      <li>מגבלה ידועה ושיפור אפשרי: ספירה מלאה בדפדוף ההזמנות, ו-Keyset Pagination כפתרון</li>
+      <li>שימוש בכלי AI: באילו חלקים, ומה נבדק או שונה ידנית</li>
+    </ul></div>
+  </div>
+</section>
+
+</div>
+</body>
+</html>
