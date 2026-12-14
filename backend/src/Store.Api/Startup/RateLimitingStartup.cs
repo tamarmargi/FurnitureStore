@@ -12,6 +12,11 @@ public static class RateLimitingStartup
     public const string SearchPolicy = "search";
 
     /// <summary>
+    /// Policy לפעולות כתיבה בסל: מגבילה ניחוש של כמות המלאי דרך ניסיונות חוזרים של שינוי כמות (409 מול 200).
+    /// </summary>
+    public const string CartPolicy = "cart";
+
+    /// <summary>
     /// מגביל כל כתובת IP למספר בקשות בדקה (ברירת מחדל 10, מתוך RateLimiting:AuthPermitPerMinute).
     /// חריגה מחזירה 429 עם ProblemDetails. מאחורי Proxy צריך ForwardedHeaders כדי שה-IP יהיה של הלקוח (T-71).
     /// </summary>
@@ -19,6 +24,7 @@ public static class RateLimitingStartup
     {
         var permitPerMinute = configuration.GetValue("RateLimiting:AuthPermitPerMinute", 10);
         var searchPermitPerMinute = configuration.GetValue("RateLimiting:SearchPermitPerMinute", 120);
+        var cartPermitPerMinute = configuration.GetValue("RateLimiting:CartPermitPerMinute", 60);
 
         services.AddRateLimiter(options =>
         {
@@ -51,6 +57,15 @@ public static class RateLimitingStartup
                 _ => new FixedWindowRateLimiterOptions
                 {
                     PermitLimit = searchPermitPerMinute,
+                    Window = TimeSpan.FromMinutes(1),
+                    QueueLimit = 0,
+                }));
+
+            options.AddPolicy(CartPolicy, context => RateLimitPartition.GetFixedWindowLimiter(
+                context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                _ => new FixedWindowRateLimiterOptions
+                {
+                    PermitLimit = cartPermitPerMinute,
                     Window = TimeSpan.FromMinutes(1),
                     QueueLimit = 0,
                 }));

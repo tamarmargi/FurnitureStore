@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 using Store.BL.Caching;
 using Store.BL.Services.Account;
+using Store.BL.Services.Cart;
 using Store.BL.Services.Catalog;
 using Store.BL.Services.Email;
 using Store.BL.Services.Maintenance;
@@ -59,6 +60,8 @@ public static class DependencyInjection
         services.AddOptions<CacheOptions>();
         services.AddSingleton<ICatalogCache, MemoryCatalogCache>();
         services.AddScoped<ICatalogQueryService, CatalogQueryService>();
+        services.AddScoped<ICartQueryService, CartQueryService>();
+        services.AddScoped<ICartCommandService, CartCommandService>();
 
         return services;
     }

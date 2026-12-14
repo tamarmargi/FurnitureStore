@@ -6,9 +6,14 @@ namespace Store.DAL.Configurations;
 
 internal sealed class CartConfiguration : IEntityTypeConfiguration<Cart>
 {
-    /// <summary>סל אחד לכל משתמש ולכל טוקן אורח. האינדקסים הייחודיים חלים רק על ערכים שאינם null.</summary>
+    /// <summary>
+    /// סל אחד לכל משתמש ולכל טוקן אורח. האינדקסים הייחודיים חלים רק על ערכים שאינם null. RowVersion: כל שינוי בסל
+    /// מעדכן את שורת הסל, כך שבקשה מקבילה שקראה גרסה ישנה נכשלת ומנסה שוב.
+    /// </summary>
     public void Configure(EntityTypeBuilder<Cart> builder)
     {
+        builder.Property(c => c.RowVersion).IsRowVersion();
+
         builder.HasOne(c => c.User)
             .WithMany()
             .HasForeignKey(c => c.UserId)

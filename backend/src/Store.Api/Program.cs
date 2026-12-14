@@ -50,6 +50,12 @@ if (builder.Configuration.GetValue("Email:OutboxJobEnabled", true))
     builder.Services.AddHostedService<EmailOutboxJob>();
 }
 
+// מחיקת סלי אורח שלא השתנו 30 יום.
+if (builder.Configuration.GetValue("Cart:CleanupJobEnabled", true))
+{
+    builder.Services.AddHostedService<CartCleanupJob>();
+}
+
 var app = builder.Build();
 
 // "dotnet Store.Api.dll --migrate" או "--seed": פעולה על המסד ויציאה, בלי להפעיל את השרת.

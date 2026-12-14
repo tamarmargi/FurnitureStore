@@ -14,6 +14,8 @@ public class Cart : ITimestamped
     public Coupon? Coupon { get; set; }
     public DateTime CreatedAt { get; set; }
     public DateTime UpdatedAt { get; set; }
+    /// <summary>מונע אובדן עדכון כששתי בקשות משנות את אותו סל במקביל (לחיצה כפולה, כמה לשוניות).</summary>
+    public byte[] RowVersion { get; set; } = [];
 
     public List<CartItem> Items { get; set; } = [];
 }

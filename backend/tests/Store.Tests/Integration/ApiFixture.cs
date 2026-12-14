@@ -77,8 +77,11 @@ public sealed class ApiFixture : IAsyncLifetime
             builder.UseSetting("Store:SeedIdentityOnStartup", "true");
             builder.UseSetting("RateLimiting:AuthPermitPerMinute", "1000");
             builder.UseSetting("RateLimiting:SearchPermitPerMinute", "10000");
+            builder.UseSetting("RateLimiting:CartPermitPerMinute", "10000");
             // הבדיקות קוראות את המיילים ישירות מהתור, ומשימת הרקע הייתה משנה אותם באמצע.
             builder.UseSetting("Email:OutboxJobEnabled", "false");
+            // ניקוי הסלים נבדק ישירות דרך השירות, בלי משימת רקע שרצה במקביל לבדיקות.
+            builder.UseSetting("Cart:CleanupJobEnabled", "false");
             builder.ConfigureTestServices(services =>
                 services.AddControllers().AddApplicationPart(typeof(AdminProbeController).Assembly));
         });

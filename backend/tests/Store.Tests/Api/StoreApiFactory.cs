@@ -19,6 +19,7 @@ public sealed class StoreApiFactory : WebApplicationFactory<Program>
         builder.UseSetting("Store:PublicBaseUrl", "http://localhost:4200");
         builder.UseSetting("Store:SeedIdentityOnStartup", "false");
         builder.UseSetting("Email:OutboxJobEnabled", "false");
+        builder.UseSetting("Cart:CleanupJobEnabled", "false");
 
         // בלי מסד, מפתחות ההצפנה נשמרים בתיקייה זמנית במקום בטבלה.
         builder.ConfigureTestServices(services => services.AddDataProtection()

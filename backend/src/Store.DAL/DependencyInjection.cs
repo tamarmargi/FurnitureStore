@@ -38,6 +38,7 @@ public static class DependencyInjection
         services.AddScoped<ICategoryRepository, CategoryRepository>();
         services.AddScoped<IProductRepository, ProductRepository>();
         services.AddScoped<ICatalogLookupRepository, CatalogLookupRepository>();
+        services.AddScoped<ICartRepository, CartRepository>();
         services.AddScoped<ITransactionRunner, TransactionRunner>();
         services.AddScoped<DatabaseMigrator>();
         services.AddScoped<DatabaseSeeder>();
