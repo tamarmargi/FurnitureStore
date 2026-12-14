@@ -307,6 +307,78 @@ public sealed class PaymentCallbackTests(ApiFixture fixture) : IAsyncLifetime
         }
     }
 
+    /// <summary>
+    /// עמוד ההזמנה (F18): לפני התשלום "בעיבוד" בלי מספר תשלומים, ואחרי ה-callback "שולם" עם מספר התשלומים. הסיכום
+    /// בלי כתובת ובלי טלפון, והמייל מוסתר חלקית.
+    /// </summary>
+    [Fact]
+    public async Task StatusPage_ShowsProcessingThenPaid()
+    {
+        var pending = await CreateOrderAsync();
+        var client = fixture.Factory.CreateClient();
+        var url = $"/api/orders/{pending.Checkout.PublicToken}/status";
+
+        var raw = await client.GetStringAsync(url);
+        var before = (await client.GetFromJsonAsync<OrderStatusDto>(url))!;
+        await CallbackAsync(AddTransaction(pending.Checkout), pending.Checkout);
+        var after = (await client.GetFromJsonAsync<OrderStatusDto>(url))!;
+
+        Assert.Equal((OrderPhases.Processing, (int?)null), (before.Phase, before.Installments));
+        Assert.Equal(pending.Checkout.OrderNumber, before.OrderNumber);
+        Assert.Equal("s***@example.com", before.MaskedEmail);
+        Assert.Equal(pending.Quantity, Assert.Single(before.Items).Quantity);
+        Assert.DoesNotContain("0501234567", raw);
+        Assert.DoesNotContain("רבי עקיבא", raw);
+        Assert.DoesNotContain("sara@", raw);
+        Assert.DoesNotContain("כהן", raw);
+
+        Assert.Equal((OrderPhases.Paid, (int?)3), (after.Phase, after.Installments));
+        Assert.Equal(pending.Checkout.Total, after.Total);
+    }
+
+    /// <summary>
+    /// הקישור עובד 30 יום: ביום ה-29 עוד 200 (בלי Cache), ביום ה-31 כבר 404, וטוקן שלא קיים 404.
+    /// </summary>
+    [Fact]
+    public async Task StatusPage_LinkLifetime()
+    {
+        var pending = await CreateOrderAsync();
+        await using var db = fixture.CreateDbContext();
+        var client = fixture.Factory.CreateClient();
+        var url = $"/api/orders/{pending.Checkout.PublicToken}/status";
+
+        await SetCreatedAtAsync(db, pending, DateTime.UtcNow.AddDays(-29));
+        var recent = await client.GetAsync(url);
+        await SetCreatedAtAsync(db, pending, DateTime.UtcNow.AddDays(-31));
+        var expired = await client.GetAsync(url);
+        var unknown = await client.GetAsync($"/api/orders/{Guid.NewGuid()}/status");
+
+        Assert.Equal(HttpStatusCode.OK, recent.StatusCode);
+        Assert.True(recent.Headers.CacheControl?.NoStore);
+        Assert.Equal(HttpStatusCode.NotFound, expired.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, unknown.StatusCode);
+    }
+
+    /// <summary>הזמנה שבוטלה (למשל אחרי 24 שעות בלי תשלום): Cancelled, כדי שהדפדפן יפסיק לשאול.</summary>
+    [Fact]
+    public async Task StatusPage_CancelledOrder()
+    {
+        var pending = await CreateOrderAsync();
+        await using var db = fixture.CreateDbContext();
+        await db.Orders.Where(o => o.PublicToken == pending.Checkout.PublicToken)
+            .ExecuteUpdateAsync(s => s.SetProperty(o => o.Status, OrderStatus.Cancelled));
+
+        var status = (await fixture.Factory.CreateClient()
+            .GetFromJsonAsync<OrderStatusDto>($"/api/orders/{pending.Checkout.PublicToken}/status"))!;
+
+        Assert.Equal(OrderPhases.Cancelled, status.Phase);
+    }
+
+    /// <summary>משנה את תאריך היצירה של ההזמנה.</summary>
+    private static Task SetCreatedAtAsync(Store.DAL.AppDbContext db, PendingOrder pending, DateTime createdAt) =>
+        db.Orders.Where(o => o.PublicToken == pending.Checkout.PublicToken)
+            .ExecuteUpdateAsync(s => s.SetProperty(o => o.CreatedAt, createdAt));
+
     /// <summary>תשלום על הזמנה שכבר בוטלה (אחרי 24 שעות): העסקה נשמרת לטיפול, וההזמנה נשארת מבוטלת (D14).</summary>
     [Fact]
     public async Task PaidAfterCancel_IsFlagged()

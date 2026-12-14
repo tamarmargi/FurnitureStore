@@ -81,6 +81,7 @@ public static class EmailTemplates
                     <li>כשההזמנה תהיה מוכנה, נציג שלנו יתקשר אליך לתאם יום ושעה להובלה.</li>
                     <li>ההובלה וההרכבה מתבצעות אצלך בבית.</li>
                     </ol>
+                    <p>חשבונית המס תישלח אלייך במייל נפרד מנדרים פלוס, מערכת התשלומים שלנו.</p>
                     """)),
             EmailTemplateNames.StoreNewOrder => (
                 $"הזמנה חדשה {data.GetValueOrDefault("orderNumber")} – {data.GetValueOrDefault("total")} ₪",

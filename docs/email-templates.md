@@ -10,7 +10,7 @@ Both emails are RTL, Hebrew, and start with בס"ד.
 
 **Subject:** הזמנה מספר {{OrderNumber}} התקבלה בהצלחה – {{StoreName}}
 
-**Attachment:** tax invoice / receipt (F38)
+**Attachment:** none. The tax invoice is sent separately by Nedarim Plus (store owner's decision, Dec 2026, F38).
 
 ```
 בס"ד
@@ -42,7 +42,7 @@ Both emails are RTL, Hebrew, and start with בס"ד.
 2. כשההזמנה תהיה מוכנה, נציג שלנו יתקשר אליך לתאם יום ושעה להובלה.
 3. ההובלה וההרכבה מתבצעות אצלך בבית.
 
-חשבונית המס מצורפת למייל הזה.
+חשבונית המס תישלח אלייך במייל נפרד מנדרים פלוס, מערכת התשלומים שלנו.
 
 יש שאלה? אפשר להתקשר אלינו ל-{{StorePhone}}, או לבוא לאולם התצוגה ב{{StoreAddress}}.
 אנחנו פתוחים כל יום {{OpeningHours}}, בלי צורך לתאם מראש.

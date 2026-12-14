@@ -85,6 +85,7 @@ public sealed class ApiFixture : IAsyncLifetime
             builder.UseSetting("RateLimiting:CartPermitPerMinute", "10000");
             builder.UseSetting("RateLimiting:CheckoutPermitPerMinute", "10000");
             builder.UseSetting("RateLimiting:PaymentCallbackPermitPerMinute", "10000");
+            builder.UseSetting("RateLimiting:OrderStatusPermitPerMinute", "10000");
             // הבדיקות קוראות את המיילים ישירות מהתור, ומשימת הרקע הייתה משנה אותם באמצע.
             builder.UseSetting("Email:OutboxJobEnabled", "false");
             // ניקוי הסלים נבדק ישירות דרך השירות, בלי משימת רקע שרצה במקביל לבדיקות.

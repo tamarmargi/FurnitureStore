@@ -65,6 +65,7 @@ public static class DependencyInjection
         services.AddScoped<ICartQueryService, CartQueryService>();
         services.AddScoped<ICartCommandService, CartCommandService>();
         services.AddScoped<IOrderCommandService, OrderCommandService>();
+        services.AddScoped<IOrderQueryService, OrderQueryService>();
         services.AddScoped<IPaymentCallbackService, PaymentCallbackService>();
 
         return services;

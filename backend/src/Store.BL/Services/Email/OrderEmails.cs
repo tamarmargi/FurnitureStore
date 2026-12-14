@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Text.Json;
 using Store.BL.Domain;
 using Store.DAL.Entities;
 
@@ -52,43 +51,10 @@ public static class OrderEmails
         .Select(i =>
         {
             var name = withSku ? $"{i.NameSnapshot} ({i.SkuSnapshot})" : i.NameSnapshot;
-            var options = Options(i.OptionsSnapshot);
+            var options = OrderSnapshot.Describe(i.OptionsSnapshot);
             var parts = new[] { name, options, $"כמות {i.Quantity}", $"{Money(i.LineTotal)} ₪" };
             return string.Join(" · ", parts.Where(p => p.Length > 0));
         }));
-
-    /// <summary>
-    /// "צבע: אפור, ידיות: זהב, פינוי רהיט ישן" מתוך ה-JSON שנשמר בשורת ההזמנה. Snapshot במבנה לא צפוי מחזיר טקסט
-    /// ריק, כי מייל לא מושלם עדיף על תשלום שנכשל.
-    /// </summary>
-    private static string Options(string snapshotJson)
-    {
-        try
-        {
-            using var json = JsonDocument.Parse(snapshotJson);
-            var root = json.RootElement;
-            if (root.ValueKind != JsonValueKind.Object)
-            {
-                return "";
-            }
-
-            var choices = Items(root, "choices").Select(x => $"{Text(x, "name")}: {Text(x, "value")}");
-            var addons = Items(root, "addons").Select(x => Text(x, "name"));
-            return string.Join(", ", choices.Concat(addons).Where(s => s.Trim(':', ' ').Length > 0));
-        }
-        catch (JsonException)
-        {
-            return "";
-        }
-
-        static IEnumerable<JsonElement> Items(JsonElement root, string name) =>
-            root.TryGetProperty(name, out var list) && list.ValueKind == JsonValueKind.Array
-                ? list.EnumerateArray().Where(x => x.ValueKind == JsonValueKind.Object).ToList()
-                : [];
-
-        static string Text(JsonElement item, string name) =>
-            item.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() ?? "" : "";
-    }
 
     /// <summary>הכתובת בשורה אחת: רחוב, עיר, קומה ומעלית.</summary>
     private static string Address(Order order)

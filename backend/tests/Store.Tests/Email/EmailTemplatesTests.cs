@@ -53,6 +53,7 @@ public sealed class EmailTemplatesTests
         Assert.Contains("<li>כיסא · כמות 4 · 1,600 ₪</li>", text);
         Assert.Contains("&lt;b&gt;", body);
         Assert.DoesNotContain("זמן אספקה משוער", body);
+        Assert.Contains("חשבונית המס תישלח אלייך במייל נפרד", body);
     }
 
     /// <summary>ההתראה לחנות: הסכום בנושא, וקישור להזמנה בממשק הניהול.</summary>

@@ -10,11 +10,30 @@ using Store.BL.Services.Orders;
 
 namespace Store.Api.Controllers;
 
-/// <summary>יצירת הזמנה מהקופה (F16, R5). התשלום עצמו עובר ב-iframe של נדרים פלוס (T-33).</summary>
+/// <summary>
+/// יצירת הזמנה מהקופה (F16, R5) ועמוד מצב ההזמנה (F18). התשלום עצמו עובר ב-iframe של נדרים פלוס (T-33).
+/// </summary>
 [ApiController]
 [Route("api/orders")]
-public sealed class OrdersController(IOrderCommandService orderCommands, ICartCommandService cartCommands) : ControllerBase
+public sealed class OrdersController(
+    IOrderCommandService orderCommands,
+    IOrderQueryService orderQuery,
+    ICartCommandService cartCommands) : ControllerBase
 {
+    /// <summary>
+    /// מצב ההזמנה לעמוד "ההזמנה בעיבוד" ואז "תודה" (F18), לפי הטוקן הסודי שבקישור (D15). הדפדפן שואל שוב כל עוד
+    /// phase = Processing, ומפסיק ב-Paid או ב-Cancelled. 200 עם סיכום בלי פרטים אישיים, 404 כשאין הזמנה כזו או
+    /// שהקישור ישן מ-30 יום. בלי Cache בשום שכבה (התשובה משתנה אחרי התשלום), ומוגבל במספר הבקשות לדקה.
+    /// </summary>
+    [HttpGet("{token:guid}/status")]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    [EnableRateLimiting(RateLimitingStartup.OrderStatusPolicy)]
+    public async Task<ActionResult<OrderStatusDto>> GetStatus(Guid token, CancellationToken ct)
+    {
+        var status = await orderQuery.GetStatusAsync(token, ct);
+        return status is null ? Problem(statusCode: StatusCodes.Status404NotFound, title: "ההזמנה לא נמצאה.") : Ok(status);
+    }
+
     /// <summary>
     /// יוצר הזמנה ממתינה לתשלום מהסל של הלקוח, עם סכום נעול. 201 עם נתוני התשלום ל-iframe, 400 לטופס לא תקין,
     /// 409 כשהסל ריק, כשיש בו שורה שאי אפשר לקנות, או כשהתאחד עכשיו עם פריטים מהחשבון (עם הסל ב-cart).
