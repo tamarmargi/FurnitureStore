@@ -1,17 +1,54 @@
 using System.Globalization;
 using FluentValidation;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
+using Store.BL.Services.Account;
+using Store.BL.Services.Email;
+using Store.DAL;
+using Store.DAL.Entities;
 
 namespace Store.BL;
 
 public static class DependencyInjection
 {
-    /// <summary>רושם את שכבת הלוגיקה: כל ה-Validators מהפרויקט, ובהמשך שירותים ו-Cache.</summary>
+    /// <summary>רושם את שכבת הלוגיקה: Identity עם כללי הסיסמה והנעילה, ה-Validators והשירותים.</summary>
     public static IServiceCollection AddBl(this IServiceCollection services)
     {
         // הודעות ברירת המחדל של FluentValidation בעברית, למקרה שלכלל אין הודעה משלו.
         ValidatorOptions.Global.LanguageManager.Culture = new CultureInfo("he");
         services.AddValidatorsFromAssembly(typeof(DependencyInjection).Assembly, includeInternalTypes: true);
+
+        services.AddIdentityCore<AppUser>(options =>
+            {
+                options.User.RequireUniqueEmail = true;
+
+                // שם המשתמש הוא המייל, ולכן כל תו שמייל תקין יכול להכיל מותר (למשל גרש: o'brien@...).
+                options.User.AllowedUserNameCharacters = null!;
+
+                // סיסמה של 8 תווים עם ספרה: מספיק חזקה, בלי דרישות שמרגיזות לקוחות.
+                options.Password.RequiredLength = 8;
+                options.Password.RequireDigit = true;
+                options.Password.RequireLowercase = false;
+                options.Password.RequireUppercase = false;
+                options.Password.RequireNonAlphanumeric = false;
+
+                // נעילה ל-15 דקות אחרי 5 ניסיונות כושלים (סיסמה או קוד אימות).
+                options.Lockout.MaxFailedAccessAttempts = 5;
+                options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
+                options.Lockout.AllowedForNewUsers = true;
+            })
+            .AddRoles<AppRole>()
+            .AddDalIdentityStores()
+            .AddSignInManager()
+            .AddDefaultTokenProviders();
+
+        // קישור איפוס סיסמה תקף לשעתיים (ברירת המחדל של Identity היא יום).
+        services.Configure<DataProtectionTokenProviderOptions>(o => o.TokenLifespan = TimeSpan.FromHours(2));
+
+        services.AddScoped<IAccountService, AccountService>();
+        services.AddScoped<IdentitySeeder>();
+        services.AddScoped<IEmailOutbox, EmailOutbox>();
+        services.AddScoped<IEmailOutboxProcessor, EmailOutboxProcessor>();
 
         return services;
     }

@@ -1,10 +1,9 @@
 using System.Net;
-using Microsoft.AspNetCore.Mvc.Testing;
 
 namespace Store.Tests.Api;
 
-public sealed class HealthControllerTests(WebApplicationFactory<Program> factory)
-    : IClassFixture<WebApplicationFactory<Program>>
+public sealed class HealthControllerTests(StoreApiFactory factory)
+    : IClassFixture<StoreApiFactory>
 {
     /// <summary>מוודא שה-API עולה ושנקודת הבדיקה מחזירה 200.</summary>
     [Fact]

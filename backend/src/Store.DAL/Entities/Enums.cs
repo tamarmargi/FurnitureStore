@@ -45,5 +45,5 @@ public enum LeadType { Question, Quote, Contact }
 /// <summary>מצב הטיפול בפנייה (F31).</summary>
 public enum LeadStatus { New, InProgress, Closed }
 
-/// <summary>מצב הודעה בתור המיילים (Outbox).</summary>
-public enum EmailStatus { Pending, Sent, Failed }
+/// <summary>מצב הודעה בתור המיילים (Outbox). Expired = לא נשלחה בזמן (קוד אימות או קישור שכבר לא תקפים).</summary>
+public enum EmailStatus { Pending, Sent, Failed, Expired }

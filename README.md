@@ -25,4 +25,15 @@ dotnet bin/Debug/net9.0/Store.Api.dll --environment Development --urls http://lo
 
 ההרצה היא דרך `dotnet Store.Api.dll` ולא `dotnet run`: במחשב עם Windows 11 21H2 קובץ ה-exe קורס בגלל CET (ראו D12 ב-decisions.md).
 
-בדיקת חיים: `GET http://localhost:5281/api/health`. מחרוזת החיבור המקומית נמצאת ב-`appsettings.Development.json`. בשרת היא מגיעה ממשתני סביבה (ראו `.env.example`).
+בדיקת חיים: `GET http://localhost:5281/api/health`.
+
+בעלייה הראשונה נוצרת המנהלת (המייל ב-`Store:InitialAdminEmail`) בלי סיסמה. כדי לקבוע סיסמה: `POST /api/account/forgot-password`, והמייל עם הקישור נכתב לתיקייה `src/Store.Api/App_Data/emails`. גם קוד הכניסה של המנהלת מגיע לשם.
+
+**בדיקות Integration** צריכות SQL Server: עם Docker פועל הן מקימות אותו לבד (Testcontainers), ובלי Docker אפשר להריץ מול השרת המקומי:
+
+```
+set STORE_TEST_SQL=Server=localhost;Trusted_Connection=True;TrustServerCertificate=True
+dotnet test
+```
+
+כל הרצה יוצרת מסד זמני ומוחקת אותו בסוף. מחרוזת החיבור המקומית נמצאת ב-`appsettings.Development.json`. בשרת היא מגיעה ממשתני סביבה (ראו `.env.example`).

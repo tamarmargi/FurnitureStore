@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
@@ -7,13 +8,17 @@ using Store.DAL.Entities;
 namespace Store.DAL;
 
 /// <summary>
-/// ה-DbContext של החנות, כולל טבלאות Identity. כל ישות מוגדרת בקובץ משלה בתיקייה Configurations ונטענת כאן אוטומטית.
+/// ה-DbContext של החנות, כולל טבלאות Identity ומפתחות ההצפנה של העוגיות (Data Protection).
+/// כל ישות מוגדרת בקובץ משלה בתיקייה Configurations ונטענת כאן אוטומטית.
 /// </summary>
 public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
-    : IdentityDbContext<AppUser, AppRole, int>(options)
+    : IdentityDbContext<AppUser, AppRole, int>(options), IDataProtectionKeyContext
 {
     public const string OrderNumberSequence = "OrderNumbers";
     public const int FirstOrderNumber = 10001;
+
+    /// <summary>מפתחות ההצפנה של עוגיות ההתחברות וטוקני האיפוס. נשמרים במסד כדי שלא יתחלפו בכל פריסה או הפעלה מחדש.</summary>
+    public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
 
     public DbSet<Category> Categories => Set<Category>();
     public DbSet<Brand> Brands => Set<Brand>();

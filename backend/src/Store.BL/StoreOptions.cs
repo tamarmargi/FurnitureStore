@@ -1,0 +1,22 @@
+namespace Store.BL;
+
+/// <summary>הגדרות החנות מהסעיף "Store" ב-appsettings.</summary>
+public sealed class StoreOptions
+{
+    public const string SectionName = "Store";
+
+    /// <summary>שם החנות לכותרות המיילים. ממלא מקום עד שבעלת החנות תחליט על השם.</summary>
+    public string Name { get; set; } = "החנות";
+
+    /// <summary>הכתובת שמקבלת התראות של החנות (הזמנה חדשה, פניות).</summary>
+    public string NotificationEmail { get; set; } = "";
+
+    /// <summary>כתובת האתר הציבורית, לבניית קישורים במיילים (למשל איפוס סיסמה).</summary>
+    public string PublicBaseUrl { get; set; } = "";
+
+    /// <summary>המייל של המנהלת הראשונה. נוצרת בעלייה בלי סיסמה, והסיסמה נקבעת דרך "שכחתי סיסמה".</summary>
+    public string InitialAdminEmail { get; set; } = "";
+
+    /// <summary>האם ליצור תפקידים ומנהלת ראשונה בעליית השרת. כבוי בבדיקות שלא משתמשות במסד.</summary>
+    public bool SeedIdentityOnStartup { get; set; } = true;
+}

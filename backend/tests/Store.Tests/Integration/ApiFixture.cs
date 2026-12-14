@@ -1,0 +1,100 @@
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Data.SqlClient;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Store.DAL;
+using Store.Tests.Api;
+using Testcontainers.MsSql;
+
+namespace Store.Tests.Integration;
+
+/// <summary>כל הבדיקות שמשתמשות במסד אמיתי רצות באוסף אחד, אחת אחרי השנייה, על מסד משותף.</summary>
+[CollectionDefinition(Name)]
+public sealed class SqlServerCollection : ICollectionFixture<ApiFixture>
+{
+    public const string Name = "SqlServer";
+}
+
+/// <summary>
+/// מסד SQL Server אמיתי ל-Integration Tests, עם כל המיגרציות, וה-API מחובר אליו.
+/// אם מוגדר משתנה הסביבה STORE_TEST_SQL (שרת מקומי, למשל "Server=localhost;Trusted_Connection=True;TrustServerCertificate=True"),
+/// נוצר מסד זמני על השרת ונמחק בסוף. אחרת עולה SQL Server ב-Docker דרך Testcontainers (כך ב-CI).
+/// </summary>
+public sealed class ApiFixture : IAsyncLifetime
+{
+    public const string AdminEmail = "admin@store.test";
+    public const string PublicBaseUrl = "http://localhost:4200";
+
+    private MsSqlContainer? _container;
+    private bool _isLocalDatabase;
+
+    public string ConnectionString { get; private set; } = "";
+    public WebApplicationFactory<Program> Factory { get; private set; } = null!;
+
+    /// <summary>מקים את המסד, מריץ מיגרציות ומפעיל את ה-API (כולל יצירת התפקידים והמנהלת).</summary>
+    public async Task InitializeAsync()
+    {
+        var localServer = Environment.GetEnvironmentVariable("STORE_TEST_SQL");
+        var databaseName = $"FurnitureStore_Test_{Guid.NewGuid():N}";
+
+        if (!string.IsNullOrWhiteSpace(localServer))
+        {
+            _isLocalDatabase = true;
+            ConnectionString = new SqlConnectionStringBuilder(localServer) { InitialCatalog = databaseName }.ConnectionString;
+        }
+        else
+        {
+            _container = new MsSqlBuilder("mcr.microsoft.com/mssql/server:2022-latest").Build();
+            await _container.StartAsync();
+            ConnectionString = new SqlConnectionStringBuilder(_container.GetConnectionString())
+            {
+                InitialCatalog = databaseName,
+            }.ConnectionString;
+        }
+
+        await using (var db = CreateDbContext())
+        {
+            await db.Database.MigrateAsync();
+        }
+
+        Factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
+        {
+            builder.UseEnvironment("Testing");
+            builder.UseSetting("ConnectionStrings:Default", ConnectionString);
+            builder.UseSetting("Store:PublicBaseUrl", PublicBaseUrl);
+            builder.UseSetting("Store:InitialAdminEmail", AdminEmail);
+            builder.UseSetting("Store:SeedIdentityOnStartup", "true");
+            builder.UseSetting("RateLimiting:AuthPermitPerMinute", "1000");
+            // הבדיקות קוראות את המיילים ישירות מהתור, ומשימת הרקע הייתה משנה אותם באמצע.
+            builder.UseSetting("Email:OutboxJobEnabled", "false");
+            builder.ConfigureTestServices(services =>
+                services.AddControllers().AddApplicationPart(typeof(AdminProbeController).Assembly));
+        });
+
+        // יצירת השרת מריצה את ה-Seed של התפקידים והמנהלת.
+        _ = Factory.Server;
+    }
+
+    /// <summary>DbContext חדש מול מסד הבדיקה, לבדיקת התוצאות ישירות בטבלאות.</summary>
+    public AppDbContext CreateDbContext() =>
+        new(new DbContextOptionsBuilder<AppDbContext>().UseSqlServer(ConnectionString).Options);
+
+    /// <summary>מכבה את ה-API ומוחק את המסד הזמני, או את הקונטיינר.</summary>
+    public async Task DisposeAsync()
+    {
+        await Factory.DisposeAsync();
+
+        if (_isLocalDatabase)
+        {
+            await using var db = CreateDbContext();
+            await db.Database.EnsureDeletedAsync();
+        }
+
+        if (_container is not null)
+        {
+            await _container.DisposeAsync();
+        }
+    }
+}

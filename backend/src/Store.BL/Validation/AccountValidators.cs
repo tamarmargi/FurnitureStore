@@ -1,0 +1,87 @@
+using FluentValidation;
+using Store.BL.Domain;
+using Store.BL.Dtos.Account;
+
+namespace Store.BL.Validation;
+
+/// <summary>כללים משותפים לשדות חשבון, כדי שאותו שדה ייבדק אותו דבר בכל הטפסים.</summary>
+internal static class AccountRules
+{
+    public const int MinPasswordLength = 8;
+
+    /// <summary>מייל חובה, בפורמט תקין ועד 256 תווים.</summary>
+    public static IRuleBuilderOptions<T, string> ValidEmail<T>(this IRuleBuilder<T, string> rule) => rule
+        .NotEmpty().WithMessage("יש להזין כתובת מייל.")
+        .MaximumLength(256).WithMessage("כתובת המייל ארוכה מדי.")
+        .EmailAddress().WithMessage("כתובת המייל אינה תקינה.");
+
+    /// <summary>סיסמה באורך 8 עד 100 תווים, עם ספרה אחת לפחות (בדיקה מלאה גם ב-Identity).</summary>
+    public static IRuleBuilderOptions<T, string> ValidNewPassword<T>(this IRuleBuilder<T, string> rule) => rule
+        .NotEmpty().WithMessage("יש להזין סיסמה.")
+        .MinimumLength(MinPasswordLength).WithMessage($"הסיסמה חייבת להכיל לפחות {MinPasswordLength} תווים.")
+        .MaximumLength(100).WithMessage("הסיסמה ארוכה מדי.")
+        .Matches(@"\d").WithMessage("הסיסמה חייבת להכיל לפחות ספרה אחת.");
+}
+
+/// <summary>בדיקת טופס ההרשמה.</summary>
+public sealed class RegisterRequestValidator : AbstractValidator<RegisterRequest>
+{
+    /// <summary>שם, מייל וסיסמה חובה. טלפון, אם הוזן, חייב להיות טלפון ישראלי.</summary>
+    public RegisterRequestValidator()
+    {
+        RuleFor(r => r.FullName)
+            .NotEmpty().WithMessage("יש להזין שם מלא.")
+            .MaximumLength(200).WithMessage("השם ארוך מדי.");
+        RuleFor(r => r.Email).ValidEmail();
+        RuleFor(r => r.Password).ValidNewPassword();
+        RuleFor(r => r.Phone)
+            .Must(p => PhoneNumbers.Normalize(p) is not null)
+            .When(r => !string.IsNullOrWhiteSpace(r.Phone))
+            .WithMessage("מספר הטלפון אינו תקין.");
+    }
+}
+
+/// <summary>בדיקת טופס ההתחברות.</summary>
+public sealed class LoginRequestValidator : AbstractValidator<LoginRequest>
+{
+    /// <summary>מייל וסיסמה חובה. לא בודקים כאן את כללי הסיסמה, כדי לא לחשוף אותם בהתחברות.</summary>
+    public LoginRequestValidator()
+    {
+        RuleFor(r => r.Email).ValidEmail();
+        RuleFor(r => r.Password).NotEmpty().WithMessage("יש להזין סיסמה.").MaximumLength(100);
+    }
+}
+
+/// <summary>בדיקת קוד האימות.</summary>
+public sealed class TwoFactorRequestValidator : AbstractValidator<TwoFactorRequest>
+{
+    /// <summary>הקוד הוא 6 ספרות בדיוק.</summary>
+    public TwoFactorRequestValidator()
+    {
+        RuleFor(r => r.Code)
+            .NotEmpty().WithMessage("יש להזין את הקוד שנשלח במייל.")
+            .Matches(@"^\d{6}$").WithMessage("הקוד הוא 6 ספרות.");
+    }
+}
+
+/// <summary>בדיקת טופס "שכחתי סיסמה".</summary>
+public sealed class ForgotPasswordRequestValidator : AbstractValidator<ForgotPasswordRequest>
+{
+    /// <summary>מייל תקין חובה.</summary>
+    public ForgotPasswordRequestValidator()
+    {
+        RuleFor(r => r.Email).ValidEmail();
+    }
+}
+
+/// <summary>בדיקת טופס הסיסמה החדשה.</summary>
+public sealed class ResetPasswordRequestValidator : AbstractValidator<ResetPasswordRequest>
+{
+    /// <summary>מזהה משתמש וטוקן מהקישור, וסיסמה חדשה לפי הכללים.</summary>
+    public ResetPasswordRequestValidator()
+    {
+        RuleFor(r => r.UserId).GreaterThan(0).WithMessage("הקישור אינו תקין.");
+        RuleFor(r => r.Token).NotEmpty().WithMessage("הקישור אינו תקין.").MaximumLength(2000);
+        RuleFor(r => r.NewPassword).ValidNewPassword();
+    }
+}
