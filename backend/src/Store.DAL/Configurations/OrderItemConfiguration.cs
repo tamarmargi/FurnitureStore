@@ -15,6 +15,7 @@ internal sealed class OrderItemConfiguration : IEntityTypeConfiguration<OrderIte
         builder.Property(i => i.NameSnapshot).HasMaxLength(FieldLengths.Name).IsRequired();
         builder.Property(i => i.SkuSnapshot).HasMaxLength(FieldLengths.Sku).IsRequired();
         builder.Property(i => i.OptionsSnapshot).IsRequired();
+        builder.ToTable(t => t.HasCheckConstraint("CK_OrderItems_Quantity", "Quantity > 0"));
 
         builder.HasOne(i => i.Order)
             .WithMany(o => o.Items)

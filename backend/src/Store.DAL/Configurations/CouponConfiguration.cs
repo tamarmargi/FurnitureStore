@@ -13,10 +13,11 @@ internal sealed class CouponConfiguration : IEntityTypeConfiguration<Coupon>
         builder.Property(c => c.NormalizedCode).HasMaxLength(50).IsRequired();
         builder.Property(c => c.RowVersion).IsRowVersion();
 
+        // Restrict ולא SetNull: מחיקת קטגוריה לא תהפוך בשקט קופון מוגבל לקופון על כל החנות.
         builder.HasOne(c => c.Category)
             .WithMany()
             .HasForeignKey(c => c.CategoryId)
-            .OnDelete(DeleteBehavior.SetNull);
+            .OnDelete(DeleteBehavior.Restrict);
 
         builder.HasIndex(c => c.NormalizedCode).IsUnique();
     }

@@ -9,6 +9,11 @@
 - `CreatedAt`/`UpdatedAt` מתמלאים אוטומטית ב-`AppDbContext` לכל ישות שמממשת `ITimestamped`.
 - `RowVersion` מוגדר רק ב-Configurations (כלל ניידות 3). קיים ב: Categories, Products, ProductVariants, Attributes, Coupons, Orders, PaymentTransactions, Leads, Banners, ContentPages.
 - מספר הזמנה: Sequence בשם `OrderNumbers` שמתחיל ב-10001.
+- ה-Collation נקבע גם במיגרציה הראשונה (`AlterDatabase`), כך שמסד שנוצר מראש עם Collation לטיני יקבל עברית לפני שנוצרת טבלה.
+- אילוצי CHECK: מלאי לא שלילי, מחיר וריאציה לא שלילי, 1–12 תשלומים, כמות חיובית בסל ובהזמנה.
+- ייחודיות עם NULL: ב-SQL Server ערכי NULL באינדקס ייחודי בלי Filter נחשבים שווים (`Categories(ParentId, Slug)`, `ProductAttributeValues(ProductId, AttributeId, OptionId)`). במעבר ל-PostgreSQL צריך `NULLS NOT DISTINCT`.
+- **Concurrency בישויות-בן של מוצר** (תמונות, תוספות, אפשרויות מחיר, ערכי מאפיינים): אין להן RowVersion משלהן. כל שמירה שמשנה אותן מעדכנת גם את המוצר (`UpdatedAt`, `UpdatedBy`), כך שה-RowVersion של המוצר משתנה ועריכה מתחרה מקבלת 409 (T-42).
+- קופון שמוגבל לקטגוריה חוסם את מחיקת הקטגוריה (Restrict). במחיקת קטגוריה (T-43) מטפלים בקופונים במפורש.
 
 ## ERD
 

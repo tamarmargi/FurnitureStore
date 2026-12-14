@@ -26,6 +26,9 @@ internal sealed class OrderConfiguration : IEntityTypeConfiguration<Order>
         builder.Property(o => o.InternalNotes).HasMaxLength(4000);
         builder.Property(o => o.RowVersion).IsRowVersion();
 
+        // עד 12 תשלומים בכל הזמנה (F17).
+        builder.ToTable(t => t.HasCheckConstraint("CK_Orders_Installments", "Installments BETWEEN 1 AND 12"));
+
         builder.HasOne(o => o.User)
             .WithMany()
             .HasForeignKey(o => o.UserId)

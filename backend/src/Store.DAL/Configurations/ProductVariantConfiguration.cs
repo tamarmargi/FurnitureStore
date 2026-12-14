@@ -13,6 +13,13 @@ internal sealed class ProductVariantConfiguration : IEntityTypeConfiguration<Pro
         builder.Property(v => v.NormalizedSku).HasMaxLength(FieldLengths.Sku).IsRequired();
         builder.Property(v => v.RowVersion).IsRowVersion();
 
+        // הגנה אחרונה במסד: מלאי לא יורד מתחת לאפס ומחיר לא שלילי, גם אם יש באג בקוד.
+        builder.ToTable(t =>
+        {
+            t.HasCheckConstraint("CK_ProductVariants_Stock", "Stock IS NULL OR Stock >= 0");
+            t.HasCheckConstraint("CK_ProductVariants_Price", "Price >= 0");
+        });
+
         builder.HasOne(v => v.Product)
             .WithMany(p => p.Variants)
             .HasForeignKey(v => v.ProductId)

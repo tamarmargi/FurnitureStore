@@ -479,7 +479,10 @@ namespace Store.DAL.Migrations
 
                     b.HasIndex("VariantId");
 
-                    b.ToTable("CartItems");
+                    b.ToTable("CartItems", t =>
+                        {
+                            t.HasCheckConstraint("CK_CartItems_Quantity", "Quantity > 0");
+                        });
                 });
 
             modelBuilder.Entity("Store.DAL.Entities.CatalogAttribute", b =>
@@ -1069,7 +1072,10 @@ namespace Store.DAL.Migrations
                     b.HasIndex("Status", "CreatedAt")
                         .IsDescending(false, true);
 
-                    b.ToTable("Orders");
+                    b.ToTable("Orders", t =>
+                        {
+                            t.HasCheckConstraint("CK_Orders_Installments", "Installments BETWEEN 1 AND 12");
+                        });
                 });
 
             modelBuilder.Entity("Store.DAL.Entities.OrderItem", b =>
@@ -1126,7 +1132,10 @@ namespace Store.DAL.Migrations
 
                     b.HasIndex("VariantId");
 
-                    b.ToTable("OrderItems");
+                    b.ToTable("OrderItems", t =>
+                        {
+                            t.HasCheckConstraint("CK_OrderItems_Quantity", "Quantity > 0");
+                        });
                 });
 
             modelBuilder.Entity("Store.DAL.Entities.OrderStatusHistory", b =>
@@ -1462,11 +1471,12 @@ namespace Store.DAL.Migrations
 
                     b.HasIndex("OptionId");
 
-                    b.HasIndex("ProductId");
-
                     b.HasIndex("AttributeId", "NumberValue", "ProductId");
 
                     b.HasIndex("AttributeId", "OptionId", "ProductId");
+
+                    b.HasIndex("ProductId", "AttributeId", "OptionId")
+                        .IsUnique();
 
                     b.ToTable("ProductAttributeValues");
                 });
@@ -1626,7 +1636,12 @@ namespace Store.DAL.Migrations
 
                     b.HasIndex("ProductId");
 
-                    b.ToTable("ProductVariants");
+                    b.ToTable("ProductVariants", t =>
+                        {
+                            t.HasCheckConstraint("CK_ProductVariants_Price", "Price >= 0");
+
+                            t.HasCheckConstraint("CK_ProductVariants_Stock", "Stock IS NULL OR Stock >= 0");
+                        });
                 });
 
             modelBuilder.Entity("Store.DAL.Entities.RelatedProduct", b =>
@@ -1885,7 +1900,7 @@ namespace Store.DAL.Migrations
                     b.HasOne("Store.DAL.Entities.Category", "Category")
                         .WithMany()
                         .HasForeignKey("CategoryId")
-                        .OnDelete(DeleteBehavior.SetNull);
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("Category");
                 });

@@ -9,6 +9,8 @@ internal sealed class CartItemConfiguration : IEntityTypeConfiguration<CartItem>
     /// <summary>שורות הסל. וריאציה שנמחקה יוצאת מהסלים אוטומטית (לפי האיפיון: מוצר שנמחק מוסר מהסלים).</summary>
     public void Configure(EntityTypeBuilder<CartItem> builder)
     {
+        builder.ToTable(t => t.HasCheckConstraint("CK_CartItems_Quantity", "Quantity > 0"));
+
         builder.HasOne(i => i.Cart)
             .WithMany(c => c.Items)
             .HasForeignKey(i => i.CartId)

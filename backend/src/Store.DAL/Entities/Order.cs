@@ -8,7 +8,7 @@ public class Order : ITimestamped
 {
     public int Id { get; set; }
     public int OrderNumber { get; set; }
-    public Guid PublicToken { get; set; }
+    public Guid PublicToken { get; set; } = Guid.NewGuid();
     public int? UserId { get; set; }
     public AppUser? User { get; set; }
 
@@ -38,7 +38,7 @@ public class Order : ITimestamped
 
     public OrderStatus Status { get; set; }
     /// <summary>טוקן חד-פעמי שנשלח לנדרים פלוס ב-Param2 ונבדק ב-callback.</summary>
-    public Guid PaymentNonce { get; set; }
+    public Guid PaymentNonce { get; set; } = Guid.NewGuid();
     public DateTime? PaidAt { get; set; }
     public DateTime? CancelledAt { get; set; }
 

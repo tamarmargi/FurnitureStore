@@ -32,6 +32,7 @@ internal sealed class ProductAttributeValueConfiguration : IEntityTypeConfigurat
 
         builder.HasIndex(v => new { v.AttributeId, v.OptionId, v.ProductId });
         builder.HasIndex(v => new { v.AttributeId, v.NumberValue, v.ProductId });
-        builder.HasIndex(v => v.ProductId);
+        // אותו ערך לא נשמר פעמיים במוצר. בלי Filter, NULL נחשב שווה: מאפיין שאינו מרשימה מקבל שורה אחת בלבד.
+        builder.HasIndex(v => new { v.ProductId, v.AttributeId, v.OptionId }).IsUnique().HasFilter(null);
     }
 }

@@ -11,6 +11,10 @@ namespace Store.DAL.Migrations
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
+            // Added by hand: if the database was created in advance (e.g. on AWS) with the default Latin collation,
+            // set Hebrew_CI_AS before any table exists, so every text column gets it.
+            migrationBuilder.AlterDatabase(collation: "Hebrew_CI_AS");
+
             migrationBuilder.CreateSequence<int>(
                 name: "OrderNumbers",
                 startValue: 10001L);
