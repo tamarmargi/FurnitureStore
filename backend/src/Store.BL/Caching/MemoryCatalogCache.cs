@@ -1,0 +1,32 @@
+using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.Options;
+using Store.BL.Dtos.Catalog;
+
+namespace Store.BL.Caching;
+
+/// <summary>
+/// מימוש מעל IMemoryCache, לשרת אחד. המפתח כולל מספר גרסה, ו-Invalidate מעלה את הגרסה:
+/// כך כל הערכים הישנים מפסיקים לשמש מיד, וזו אותה שיטה שתעבוד גם ב-Redis עם כמה שרתים.
+/// </summary>
+public sealed class MemoryCatalogCache(IMemoryCache cache, IOptions<CacheOptions> options) : ICatalogCache
+{
+    private long _version;
+
+    /// <summary>מחזיר את העץ מה-Cache לפי הגרסה הנוכחית, או טוען ושומר לזמן שהוגדר (ברירת מחדל: שעה).</summary>
+    public async Task<IReadOnlyList<CategoryTreeDto>> GetCategoryTreeAsync(
+        Func<CancellationToken, Task<IReadOnlyList<CategoryTreeDto>>> load, CancellationToken ct)
+    {
+        var key = $"catalog:v{Interlocked.Read(ref _version)}:category-tree";
+        if (cache.TryGetValue(key, out IReadOnlyList<CategoryTreeDto>? cached) && cached is not null)
+        {
+            return cached;
+        }
+
+        var tree = await load(ct);
+        cache.Set(key, tree, options.Value.Catalog);
+        return tree;
+    }
+
+    /// <summary>מעלה את הגרסה, כך שהקריאה הבאה טוענת מחדש מהמסד. הערכים הישנים פגים לבד.</summary>
+    public void Invalidate() => Interlocked.Increment(ref _version);
+}

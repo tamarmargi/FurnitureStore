@@ -2,7 +2,9 @@ using System.Globalization;
 using FluentValidation;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
+using Store.BL.Caching;
 using Store.BL.Services.Account;
+using Store.BL.Services.Catalog;
 using Store.BL.Services.Email;
 using Store.BL.Services.Maintenance;
 using Store.DAL;
@@ -51,6 +53,12 @@ public static class DependencyInjection
         services.AddScoped<IEmailOutbox, EmailOutbox>();
         services.AddScoped<IEmailOutboxProcessor, EmailOutboxProcessor>();
         services.AddScoped<IDatabaseMaintenance, DatabaseMaintenance>();
+
+        // Cache בזיכרון לשרת אחד (D8). ה-Singleton שומר את מספר הגרסה של ה-Cache לכל הבקשות.
+        services.AddMemoryCache();
+        services.AddOptions<CacheOptions>();
+        services.AddSingleton<ICatalogCache, MemoryCatalogCache>();
+        services.AddScoped<ICatalogQueryService, CatalogQueryService>();
 
         return services;
     }

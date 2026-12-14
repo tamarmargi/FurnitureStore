@@ -4,6 +4,7 @@ using Store.Api.BackgroundJobs;
 using Store.Api.ErrorHandling;
 using Store.Api.Startup;
 using Store.BL;
+using Store.BL.Caching;
 using Store.DAL;
 
 // נקודת הכניסה של ה-API: רישום השכבות (BL ו-DAL), ההתחברות, ובניית צינור הבקשות.
@@ -29,6 +30,7 @@ builder.Services.AddOptions<StoreOptions>()
 
 // שולח מיילים לקבצים רק בפיתוח. ב-Production אין עדיין ספק, והמיילים מחכים בתור עד שייבחר.
 var emailPickupFolder = builder.Environment.IsProduction() ? null : builder.Configuration["Email:PickupFolder"];
+builder.Services.Configure<CacheOptions>(builder.Configuration.GetSection(CacheOptions.SectionName));
 builder.Services
     .AddBl()
     .AddDal(new DalOptions
