@@ -53,4 +53,19 @@ public class Product : ITimestamped
     public List<ProductAddon> Addons { get; set; } = [];
     public List<ProductImage> Images { get; set; } = [];
     public List<RelatedProduct> RelatedProducts { get; set; } = [];
+
+    /// <summary>
+    /// מחשב מחדש את השדות שנגזרים מהווריאציות (טווח מחיר, מחיר אפקטיבי, זמינות). נקרא אחרי כל שינוי בווריאציות.
+    /// במוצר "מחיר לפי הצעה" אין מחירים באתר, ולכן כל שדות המחיר null.
+    /// </summary>
+    public void RecalculateFromVariants()
+    {
+        var priced = SaleType == SaleType.Purchase ? Variants : [];
+
+        MinPrice = priced.Count > 0 ? priced.Min(v => v.Price) : null;
+        MaxPrice = priced.Count > 0 ? priced.Max(v => v.Price) : null;
+        MinSalePrice = priced.Where(v => v.SalePrice is not null).Select(v => v.SalePrice).Min();
+        EffectiveMinPrice = priced.Count > 0 ? priced.Min(v => v.SalePrice ?? v.Price) : null;
+        IsInStock = Variants.Any(v => v.IsAvailable && v.Stock is null or > 0);
+    }
 }

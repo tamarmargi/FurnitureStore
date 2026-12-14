@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Store.DAL.Entities;
 using Store.DAL.External.Email;
 using Store.DAL.Repositories;
+using Store.DAL.Seeding;
 
 namespace Store.DAL;
 
@@ -35,6 +36,8 @@ public static class DependencyInjection
             sql => sql.EnableRetryOnFailure(maxRetryCount: 5, maxRetryDelay: TimeSpan.FromSeconds(10), errorNumbersToAdd: null)));
         services.AddScoped<IEmailOutboxRepository, EmailOutboxRepository>();
         services.AddScoped<ITransactionRunner, TransactionRunner>();
+        services.AddScoped<DatabaseMigrator>();
+        services.AddScoped<DatabaseSeeder>();
 
         // מפתחות ההצפנה של העוגיות במסד, משותפים לכל הפעלה ולכל שרת.
         services.AddDataProtection()

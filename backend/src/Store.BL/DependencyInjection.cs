@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 using Store.BL.Services.Account;
 using Store.BL.Services.Email;
+using Store.BL.Services.Maintenance;
 using Store.DAL;
 using Store.DAL.Entities;
 
@@ -49,6 +50,7 @@ public static class DependencyInjection
         services.AddScoped<IdentitySeeder>();
         services.AddScoped<IEmailOutbox, EmailOutbox>();
         services.AddScoped<IEmailOutboxProcessor, EmailOutboxProcessor>();
+        services.AddScoped<IDatabaseMaintenance, DatabaseMaintenance>();
 
         return services;
     }

@@ -111,11 +111,14 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
         return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
     }
 
-    /// <summary>לישות חדשה ממלא את שני התאריכים, ולישות שהשתנתה רק את UpdatedAt. למשתמש חדש ממלא CreatedAt.</summary>
+    /// <summary>
+    /// לישות חדשה ממלא CreatedAt ו-UpdatedAt אם לא נקבעו (נתוני בדיקה קובעים תאריכים היסטוריים בעצמם),
+    /// ולישות שהשתנתה מעדכן את UpdatedAt. למשתמש חדש ממלא CreatedAt.
+    /// </summary>
     private void ApplyTimestamps()
     {
         var now = DateTime.UtcNow;
-        foreach (var entry in ChangeTracker.Entries<AppUser>().Where(e => e.State == EntityState.Added))
+        foreach (var entry in ChangeTracker.Entries<AppUser>().Where(e => e.State == EntityState.Added && e.Entity.CreatedAt == default))
         {
             entry.Entity.CreatedAt = now;
         }
@@ -124,8 +127,15 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
         {
             if (entry.State == EntityState.Added)
             {
-                entry.Entity.CreatedAt = now;
-                entry.Entity.UpdatedAt = now;
+                if (entry.Entity.CreatedAt == default)
+                {
+                    entry.Entity.CreatedAt = now;
+                }
+
+                if (entry.Entity.UpdatedAt == default)
+                {
+                    entry.Entity.UpdatedAt = entry.Entity.CreatedAt;
+                }
             }
             else if (entry.State == EntityState.Modified)
             {

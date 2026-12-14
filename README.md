@@ -29,6 +29,14 @@ dotnet bin/Debug/net9.0/Store.Api.dll --environment Development --urls http://lo
 
 בעלייה הראשונה נוצרת המנהלת (המייל ב-`Store:InitialAdminEmail`) בלי סיסמה. כדי לקבוע סיסמה: `POST /api/account/forgot-password`, והמייל עם הקישור נכתב לתיקייה `src/Store.Api/App_Data/emails`. גם קוד הכניסה של המנהלת מגיע לשם.
 
+**נתוני בדיקה (T-03):** מתוך `src/Store.Api`:
+
+```
+dotnet bin/Debug/net9.0/Store.Api.dll --environment Development --seed
+```
+
+`--seed` יוצר כמות קטנה לפיתוח יומיומי (300 מוצרים, 2,000 הזמנות, 500 פניות) תוך שניות. `--seed-full` יוצר את הכמות המלאה של התוכנית (2,000 מוצרים, 100,000 הזמנות, 20,000 פניות) למדידת ביצועים, וזה לוקח כמה דקות. שתי הפקודות מוחקות את הקטלוג, ההזמנות והפניות ויוצרות אותם מחדש (משתמשים לא נמחקים), וחסומות ב-Production. `--migrate` רק מעדכן את מבנה המסד.
+
 **בדיקות Integration** צריכות SQL Server: עם Docker פועל הן מקימות אותו לבד (Testcontainers), ובלי Docker אפשר להריץ מול השרת המקומי:
 
 ```

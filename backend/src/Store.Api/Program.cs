@@ -4,11 +4,10 @@ using Store.Api.BackgroundJobs;
 using Store.Api.ErrorHandling;
 using Store.Api.Startup;
 using Store.BL;
-using Store.BL.Services.Account;
 using Store.DAL;
 
 // נקודת הכניסה של ה-API: רישום השכבות (BL ו-DAL), ההתחברות, ובניית צינור הבקשות.
-var builder = WebApplication.CreateBuilder(args);
+var builder = WebApplication.CreateBuilder(DatabaseStartup.WithoutDatabaseCommands(args));
 
 builder.AddStoreLogging();
 
@@ -51,9 +50,16 @@ if (builder.Configuration.GetValue("Email:OutboxJobEnabled", true))
 
 var app = builder.Build();
 
+// "dotnet Store.Api.dll --migrate" או "--seed": פעולה על המסד ויציאה, בלי להפעיל את השרת.
+if (DatabaseStartup.IsDatabaseCommand(args))
+{
+    await app.RunDatabaseCommandAsync(args);
+    return;
+}
+
 if (app.Services.GetRequiredService<IOptions<StoreOptions>>().Value.SeedIdentityOnStartup)
 {
-    await SeedIdentityAsync(app);
+    await app.SeedIdentityAsync();
 }
 
 // הלוג של הבקשה עוטף את טיפול השגיאות, כך שהוא רושם את קוד התשובה הסופי ולא את החריגה עצמה.
@@ -73,22 +79,6 @@ app.UseRateLimiter();
 app.MapControllers();
 
 app.Run();
-
-// יוצר את התפקידים ואת המנהלת הראשונה. אם המסד לא זמין או שלא הורצו מיגרציות, כותב הודעה ברורה ועוצר את העלייה.
-static async Task SeedIdentityAsync(WebApplication app)
-{
-    try
-    {
-        await using var scope = app.Services.CreateAsyncScope();
-        await scope.ServiceProvider.GetRequiredService<IdentitySeeder>().SeedAsync();
-    }
-    catch (Exception ex)
-    {
-        app.Logger.LogCritical(ex,
-            "Startup stopped: could not create roles and the initial admin. Check the database connection and that migrations ran");
-        throw;
-    }
-}
 
 // Makes Program visible to WebApplicationFactory<Program> in the integration tests.
 public partial class Program;
