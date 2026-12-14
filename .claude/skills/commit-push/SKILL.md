@@ -16,7 +16,7 @@ Commit everything this turn changed in the repository, with a message that descr
    - First line in English, Conventional Commits style, at most 72 characters: `feat(catalog): add product filters endpoint`, `fix(orders): return 409 on stale rowVersion`, `docs: update work plan`, `test(orders): add bulk update tests`, `chore: ...`, `refactor: ...`.
    - The scope is the area that changed: `catalog`, `cart`, `orders`, `payments`, `admin`, `db`, `web`, `docs`.
    - If the change is not trivial, add a blank line and 1–4 short bullet lines saying what changed and why.
-   - If the turn worked on a task from `docs/work-plan.md`, mention its id (for example `T-11`).
+   - If the turn worked on a task from `docs/work-plan.html`, mention its id (for example `T-11`).
    - End the message with:
      `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`
 5. `git commit`. If a pre-commit hook fails, fix the problem and commit again (a new commit, never `--amend` of a pushed commit). Never use `--no-verify`.

@@ -14,7 +14,8 @@ process.stdin.on("end", () => {
   let status;
   try {
     execSync("git rev-parse --is-inside-work-tree", { cwd, stdio: "ignore" });
-    status = execSync("git status --porcelain", { cwd, encoding: "utf8" }).trim();
+    // -uall lists every untracked file, so a new folder full of code is not reported as one "?? dir/" line.
+    status = execSync("git status --porcelain -uall", { cwd, encoding: "utf8" }).trim();
   } catch {
     return; // not a git repo yet
   }

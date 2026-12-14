@@ -9,7 +9,7 @@ Every function and method that was **added or changed** in the current uncommitt
 
 ## Steps
 
-1. Find the changed code: `git diff --name-only` and `git diff --name-only --staged`, plus untracked files from `git status --porcelain`. Keep only `.cs` and `.ts` files. Skip `Migrations/`, `*.Designer.cs`, `*.spec.ts` test bodies are fine to comment, generated files are not.
+1. Find the changed code: `git diff --name-only` and `git diff --name-only --staged`, plus untracked files from `git status --porcelain -uall`. Keep only `.cs` and `.ts` files. Skip generated files: `Migrations/`, `*.Designer.cs`, `obj/`. Test files (`*Tests.cs`, `*.spec.ts`) are included.
 2. In each file, find the functions and methods inside the changed lines: C# methods, constructors with logic, and local functions; TypeScript functions, class methods, and exported arrow functions.
 3. Add or update the comment directly above each one:
    - **C#:** an XML doc summary, so it also shows in IntelliSense:
