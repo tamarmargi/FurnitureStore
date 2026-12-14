@@ -37,7 +37,31 @@ public sealed class DatabaseSeederTests(ApiFixture fixture)
     }
 
     /// <summary>
-    /// "הכי נמכרים" תואם את ההזמנות: SalesCount של כל מוצר הוא סכום היחידות בהזמנות ששולמו ולא בוטלו,
+    /// מחוץ ל-Seeder, תאריך יצירה שהגיע מבחוץ לא נשמר: המסד מקבל "עכשיו". כך שכפול מוצר או DTO מהלקוח לא יזייפו תאריך.
+    /// </summary>
+    [Fact]
+    public async Task NormalSave_IgnoresExplicitTimestamps()
+    {
+        await using var db = fixture.CreateDbContext();
+        var category = new Category
+        {
+            Name = "בדיקת תאריכים",
+            Slug = $"timestamps-{Guid.NewGuid():N}",
+            CreatedAt = new DateTime(2000, 1, 1, 0, 0, 0, DateTimeKind.Utc),
+            UpdatedAt = new DateTime(2000, 1, 1, 0, 0, 0, DateTimeKind.Utc),
+        };
+
+        db.Categories.Add(category);
+        await db.SaveChangesAsync();
+
+        Assert.True(category.CreatedAt > DateTime.UtcNow.AddMinutes(-5));
+        Assert.Equal(category.CreatedAt, category.UpdatedAt);
+        db.Categories.Remove(category);
+        await db.SaveChangesAsync();
+    }
+
+    /// <summary>
+    /// "הכי נמכרים" תואם את ההזמנות: SalesCount של כל מוצר הוא סכום היחידות בהזמנות שהגיעו ל"שולמה" (D22),
     /// ומספרי ההזמנה עולים יחד עם התאריך.
     /// </summary>
     [Fact]
@@ -47,7 +71,7 @@ public sealed class DatabaseSeederTests(ApiFixture fixture)
 
         await using var db = fixture.CreateDbContext();
         var expected = await db.OrderItems
-            .Where(i => i.Order.Status != OrderStatus.PendingPayment && i.Order.Status != OrderStatus.Cancelled)
+            .Where(i => i.Order.PaidAt != null)
             .GroupBy(i => i.ProductId)
             .Select(g => new { ProductId = g.Key, Units = g.Sum(i => i.Quantity) })
             .ToDictionaryAsync(x => x.ProductId!.Value, x => x.Units);

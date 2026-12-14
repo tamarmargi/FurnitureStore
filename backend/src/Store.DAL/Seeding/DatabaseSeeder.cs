@@ -22,6 +22,8 @@ public sealed class DatabaseSeeder(AppDbContext db, ILogger<DatabaseSeeder> logg
     {
         var random = new Random(options.RandomSeed);
         db.ChangeTracker.AutoDetectChangesEnabled = false;
+        // רק כאן: התאריכים ההיסטוריים שהמחוללים קבעו נשמרים כמו שהם, ולא מוחלפים ב"עכשיו".
+        db.PreserveExplicitTimestamps = true;
 
         await ClearAsync(ct);
 
@@ -42,8 +44,10 @@ public sealed class DatabaseSeeder(AppDbContext db, ILogger<DatabaseSeeder> logg
 
         await UpdateSalesCountsAsync(ct);
 
-        var productIds = variants.Select(v => v.ProductId).Distinct().Order().ToList();
-        var leads = await InsertInBatchesAsync(LeadGenerator.Generate(random, productIds, options), LeadBatchSize, ct);
+        var purchaseProductIds = await PublishedProductIdsAsync(SaleType.Purchase, ct);
+        var quoteProductIds = await PublishedProductIdsAsync(SaleType.Quote, ct);
+        var leads = await InsertInBatchesAsync(
+            LeadGenerator.Generate(random, purchaseProductIds, quoteProductIds, options), LeadBatchSize, ct);
         logger.LogInformation("Seeded {Count} leads", leads);
     }
 
@@ -92,7 +96,10 @@ public sealed class DatabaseSeeder(AppDbContext db, ILogger<DatabaseSeeder> logg
         return count;
     }
 
-    /// <summary>הווריאציות שלקוח יכול להזמין (מוצר מוצג, לרכישה, וריאציה זמינה), עם המחיר בפועל ושמות האפשרויות.</summary>
+    /// <summary>
+    /// הווריאציות שלקוח יכול להזמין (מוצר מוצג, לרכישה, וריאציה זמינה), עם המחיר בפועל ושמות האפשרויות.
+    /// ממוינות לפי מק"ט ולא לפי מזהה, כי סדר המזהים במסד לא מובטח, ואז אותו Seed היה בוחר וריאציות אחרות.
+    /// </summary>
     private async Task<List<SeedVariant>> LoadOrderableVariantsAsync(CancellationToken ct)
     {
         var rows = await db.ProductVariants
@@ -100,9 +107,10 @@ public sealed class DatabaseSeeder(AppDbContext db, ILogger<DatabaseSeeder> logg
             .Where(v => v.IsAvailable
                         && v.Product.Status == ProductStatus.Published
                         && v.Product.SaleType == SaleType.Purchase)
-            .OrderBy(v => v.Id)
+            .OrderBy(v => v.Sku)
             .Select(v => new
             {
+                TracksStock = v.Stock != null,
                 v.ProductId,
                 v.Id,
                 v.Product.Name,
@@ -115,12 +123,21 @@ public sealed class DatabaseSeeder(AppDbContext db, ILogger<DatabaseSeeder> logg
 
         return rows
             .Select(r => new SeedVariant(r.ProductId, r.Id, r.Name, r.Sku, r.Price, r.DeliveryFee,
-                OrderGenerator.OptionsJson(r.Options.Select(o => (o.Name, o.Label)))))
+                OrderGenerator.OptionsJson(r.Options.Select(o => (o.Name, o.Label))), r.TracksStock))
             .ToList();
     }
 
+    /// <summary>מזהי המוצרים המוצגים מסוג מכירה אחד, ממוינים לפי מק"ט (סדר קבוע בין הרצות).</summary>
+    private Task<List<int>> PublishedProductIdsAsync(SaleType saleType, CancellationToken ct) =>
+        db.Products
+            .Where(p => p.Status == ProductStatus.Published && p.SaleType == saleType)
+            .OrderBy(p => p.Sku)
+            .Select(p => p.Id)
+            .ToListAsync(ct);
+
     /// <summary>
-    /// SalesCount של כל מוצר = כמות היחידות בהזמנות ששולמו ולא בוטלו, כדי שמיון "הכי נמכרים" יתאים להזמנות.
+    /// SalesCount של כל מוצר = כמות היחידות בהזמנות שהגיעו ל"שולמה", כמו שה-callback יעדכן אותו (R5, D22):
+    /// עולה בתשלום ולא יורד בביטול או בהחזרה.
     /// 5% מהמוצרים המוצגים עם הכי הרבה מכירות מקבלים את התווית "הכי נמכר".
     /// </summary>
     private async Task UpdateSalesCountsAsync(CancellationToken ct)
@@ -128,9 +145,7 @@ public sealed class DatabaseSeeder(AppDbContext db, ILogger<DatabaseSeeder> logg
         await db.Products.ExecuteUpdateAsync(s => s.SetProperty(
             p => p.SalesCount,
             p => db.OrderItems
-                .Where(i => i.ProductId == p.Id
-                            && i.Order.Status != OrderStatus.PendingPayment
-                            && i.Order.Status != OrderStatus.Cancelled)
+                .Where(i => i.ProductId == p.Id && i.Order.PaidAt != null)
                 .Sum(i => (int?)i.Quantity) ?? 0), ct);
 
         var published = await db.Products.CountAsync(p => p.Status == ProductStatus.Published, ct);

@@ -1,7 +1,6 @@
 using System.Diagnostics;
 using Store.BL.Services.Account;
 using Store.BL.Services.Maintenance;
-using Store.DAL.Seeding;
 
 namespace Store.Api.Startup;
 
@@ -24,15 +23,19 @@ public static class DatabaseStartup
         args.Where(a => a is not MigrateCommand and not SeedCommand and not SeedFullCommand).ToArray();
 
     /// <summary>
-    /// מריץ מיגרציות, ובפקודות --seed / --seed-full גם יוצר את התפקידים, המנהלת ונתוני הבדיקה. שתיהן מוחקות נתונים, ולכן חסומות ב-Production.
+    /// מריץ מיגרציות, ובפקודות --seed / --seed-full גם יוצר את התפקידים, המנהלת ונתוני הבדיקה.
+    /// שתיהן מוחקות נתונים, ולכן מותרות רק בסביבת Development וכשמוגדר במפורש Store:AllowDemoSeed=true
+    /// (קיים רק ב-appsettings.Development.json). כך הרצה בטעות מול מסד של שרת אמיתי נחסמת.
     /// </summary>
     public static async Task RunDatabaseCommandAsync(this WebApplication app, string[] args)
     {
         var full = args.Contains(SeedFullCommand);
         var seed = full || args.Contains(SeedCommand);
-        if (seed && app.Environment.IsProduction())
+        if (seed && (!app.Environment.IsDevelopment() || !app.Configuration.GetValue("Store:AllowDemoSeed", false)))
         {
-            throw new InvalidOperationException("--seed deletes catalog, orders and leads, and is not allowed in Production.");
+            throw new InvalidOperationException(
+                "--seed deletes the catalog, orders, payments, leads, carts and coupons. " +
+                "It runs only in the Development environment with Store:AllowDemoSeed=true.");
         }
 
         var stopwatch = Stopwatch.StartNew();
@@ -48,7 +51,7 @@ public static class DatabaseStartup
             await app.SeedIdentityAsync();
             await using var scope = app.Services.CreateAsyncScope();
             await scope.ServiceProvider.GetRequiredService<IDatabaseMaintenance>()
-                .SeedDemoDataAsync(full ? SeedOptions.Full : SeedOptions.Development, CancellationToken.None);
+                .SeedDemoDataAsync(full ? DemoDataSize.Full : DemoDataSize.Development, CancellationToken.None);
             app.Logger.LogInformation("Test data created in {Seconds:0} seconds", stopwatch.Elapsed.TotalSeconds);
         }
     }

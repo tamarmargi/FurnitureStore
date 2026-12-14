@@ -96,7 +96,8 @@ public static class CatalogGenerator
         var spec = leaf.Spec;
         var sku = $"{spec.SkuPrefix}-{number:D4}";
         var isQuote = random.Chance(0.03);
-        var tracksStock = random.Chance(0.65);
+        // מוצר בייצור אישי נבנה לפי הזמנה, ולכן אין לו מלאי במחסן.
+        var tracksStock = !isQuote && random.Chance(0.65);
         var createdAt = random.NextDate(anchorUtc.AddYears(-3), anchorUtc.AddDays(-1));
         var basePrice = random.NextPrice(spec.MinPrice, spec.MaxPrice);
         var onSale = !isQuote && random.Chance(0.2);

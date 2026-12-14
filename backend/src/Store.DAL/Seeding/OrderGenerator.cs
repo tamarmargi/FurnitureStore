@@ -3,9 +3,12 @@ using Store.DAL.Entities;
 
 namespace Store.DAL.Seeding;
 
-/// <summary>וריאציה שאפשר להזמין, עם המחיר בפועל והאפשרויות שלה, כבסיס לשורות הזמנה.</summary>
+/// <summary>
+/// וריאציה שאפשר להזמין, עם המחיר בפועל והאפשרויות שלה, כבסיס לשורות הזמנה.
+/// TracksStock = יש לה מלאי במחסן (לא ייצור לפי הזמנה), ולכן הזמנה שלה יכולה לעבור ישר ל"מוכנה להובלה".
+/// </summary>
 public sealed record SeedVariant(int ProductId, int VariantId, string ProductName, string Sku,
-    decimal UnitPrice, decimal DeliveryFee, string OptionsJson);
+    decimal UnitPrice, decimal DeliveryFee, string OptionsJson, bool TracksStock);
 
 /// <summary>
 /// מחולל הזמנות היסטוריות. כל הזמנה עוברת את מסלול הסטטוסים האמיתי (ממתין לתשלום → שולמה → ... → נמסרה),
@@ -54,8 +57,8 @@ public static class OrderGenerator
             CreatedAt = createdAt,
         };
 
-        AddItems(random, variants, order);
-        var plannedDelivery = AddStatusPath(random, order, createdAt, anchorUtc);
+        var allFromStock = AddItems(random, variants, order);
+        var plannedDelivery = AddStatusPath(random, order, createdAt, anchorUtc, allFromStock);
 
         if (order.Status is OrderStatus.DeliveryScheduled or OrderStatus.Delivered or OrderStatus.Returned)
         {
@@ -81,8 +84,11 @@ public static class OrderGenerator
         return order;
     }
 
-    /// <summary>1–3 שורות שונות, כמות 1 או 2. הסכומים מחושבים מהשורות: מוצרים, והובלה לפי מחיר ההובלה של כל יחידה.</summary>
-    private static void AddItems(Random random, IReadOnlyList<SeedVariant> variants, Order order)
+    /// <summary>
+    /// 1–3 שורות שונות, כמות 1 או 2. הסכומים מחושבים מהשורות: מוצרים, והובלה לפי מחיר ההובלה של כל יחידה.
+    /// מחזיר true אם כל השורות מהמלאי במחסן.
+    /// </summary>
+    private static bool AddItems(Random random, IReadOnlyList<SeedVariant> variants, Order order)
     {
         var lineCount = Math.Min(variants.Count, random.NextDouble() switch { < 0.6 => 1, < 0.9 => 2, _ => 3 });
         var picked = new HashSet<int>();
@@ -111,13 +117,15 @@ public static class OrderGenerator
         order.Subtotal = order.Items.Sum(i => i.LineTotal);
         order.DeliveryFee = order.Items.Sum(i => i.UnitDeliveryFee * i.Quantity);
         order.Total = order.Subtotal + order.DeliveryFee;
+        return picked.All(i => variants[i].TracksStock);
     }
 
     /// <summary>
     /// בונה את המסלול המתוכנן של ההזמנה עם זמנים, חותך אותו ב"היום", וכותב סטטוס והיסטוריה.
     /// 3% לא שולמו ובוטלו אחרי 24 שעות, 4% בוטלו אחרי תשלום, 2% הוחזרו אחרי מסירה. מחזיר את מועד המסירה המתוכנן.
+    /// כל מעבר מותר לפי טבלת הסטטוסים בתוכנית: "שולמה" ישר ל"מוכנה" רק כשהכול מהמלאי, וביטול רק לפני תיאום הובלה.
     /// </summary>
-    private static DateTime AddStatusPath(Random random, Order order, DateTime createdAt, DateTime anchorUtc)
+    private static DateTime AddStatusPath(Random random, Order order, DateTime createdAt, DateTime anchorUtc, bool allFromStock)
     {
         var path = new List<(OrderStatus Status, DateTime At, string By, string? Note)>
         {
@@ -134,7 +142,7 @@ public static class OrderGenerator
             var at = createdAt.AddMinutes(random.Next(1, 10));
             path.Add((OrderStatus.Paid, at, Callback, null));
 
-            if (random.Chance(0.35))
+            if (allFromStock && random.Chance(0.8))
             {
                 at = at.AddDays(random.Next(1, 5));
             }
@@ -158,8 +166,9 @@ public static class OrderGenerator
             }
             else if (random.Chance(0.04))
             {
-                // ביטול אחרי התשלום, לפני המסירה.
-                var cancelAfter = random.Next(1, path.Count - 1);
+                // ביטול אחרי התשלום ולפני תיאום ההובלה: מ"שולמה", "בייצור" או "מוכנה להובלה".
+                var scheduledIndex = path.FindIndex(p => p.Status == OrderStatus.DeliveryScheduled);
+                var cancelAfter = random.Next(1, scheduledIndex);
                 var cancelAt = path[cancelAfter].At.AddDays(random.Next(1, 5));
                 path.RemoveRange(cancelAfter + 1, path.Count - cancelAfter - 1);
                 path.Add((OrderStatus.Cancelled, cancelAt, Admin, "בוטל לבקשת הלקוח, החזר כספי בנדרים פלוס"));

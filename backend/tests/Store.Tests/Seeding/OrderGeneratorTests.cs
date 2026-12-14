@@ -10,9 +10,9 @@ public sealed class OrderGeneratorTests
 
     private static readonly SeedVariant[] Variants =
     [
-        new(1, 11, "ספה דגם ונציה", "LS-0001-01", 3990, 250, """{"צבע":"אפור"}"""),
-        new(2, 21, "מזרן דגם אוסלו", "MT-0002-01", 1490, 100, """{"מידת מזרן":"90/190"}"""),
-        new(3, 31, "ארון דגם פריז", "CL-0003-01", 6290, 350, """{"צבע":"לבן"}"""),
+        new(1, 11, "ספה דגם ונציה", "LS-0001-01", 3990, 250, """{"צבע":"אפור"}""", TracksStock: true),
+        new(2, 21, "מזרן דגם אוסלו", "MT-0002-01", 1490, 100, """{"מידת מזרן":"90/190"}""", TracksStock: true),
+        new(3, 31, "ארון דגם פריז", "CL-0003-01", 6290, 350, """{"צבע":"לבן"}""", TracksStock: false),
     ];
 
     /// <summary>ההזמנות שנוצרות עם Seed קבוע.</summary>
@@ -54,6 +54,38 @@ public sealed class OrderGeneratorTests
             else
             {
                 Assert.Equal(o.Total, Assert.Single(o.Payments).Amount);
+            }
+        });
+    }
+
+    /// <summary>המעברים המותרים לפי טבלת הסטטוסים בתוכנית העבודה. יוחלף בטבלה מה-Domain כשתיבנה (T-44).</summary>
+    private static readonly Dictionary<OrderStatus, OrderStatus[]> AllowedTransitions = new()
+    {
+        [OrderStatus.PendingPayment] = [OrderStatus.Paid, OrderStatus.Cancelled],
+        [OrderStatus.Paid] = [OrderStatus.InProduction, OrderStatus.ReadyForDelivery, OrderStatus.Cancelled],
+        [OrderStatus.InProduction] = [OrderStatus.ReadyForDelivery, OrderStatus.Cancelled],
+        [OrderStatus.ReadyForDelivery] = [OrderStatus.DeliveryScheduled, OrderStatus.Cancelled],
+        [OrderStatus.DeliveryScheduled] = [OrderStatus.Delivered, OrderStatus.ReadyForDelivery],
+        [OrderStatus.Delivered] = [OrderStatus.Returned],
+    };
+
+    /// <summary>
+    /// כל מעבר בהיסטוריה מותר לפי הטבלה, ו"שולמה" ישר ל"מוכנה להובלה" רק כשכל השורות מוריאציות עם מלאי במחסן.
+    /// </summary>
+    [Fact]
+    public void StatusHistory_UsesOnlyAllowedTransitions()
+    {
+        var fromStock = Variants.Where(v => v.TracksStock).Select(v => (int?)v.VariantId).ToHashSet();
+
+        Assert.All(Orders(), o =>
+        {
+            foreach (var change in o.StatusHistory.Skip(1))
+            {
+                Assert.Contains(change.NewStatus, AllowedTransitions[change.PreviousStatus!.Value]);
+                if (change is { PreviousStatus: OrderStatus.Paid, NewStatus: OrderStatus.ReadyForDelivery })
+                {
+                    Assert.All(o.Items, i => Assert.Contains(i.VariantId, fromStock));
+                }
             }
         });
     }

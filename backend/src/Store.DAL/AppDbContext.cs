@@ -15,6 +15,12 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     : IdentityDbContext<AppUser, AppRole, int>(options), IDataProtectionKeyContext
 {
     public const string OrderNumberSequence = "OrderNumbers";
+
+    /// <summary>
+    /// מצב נתוני בדיקה בלבד: שומר CreatedAt/UpdatedAt שנקבעו מראש, במקום "עכשיו". רק DatabaseSeeder מדליק אותו,
+    /// כדי שקוד רגיל (למשל שכפול מוצר) לא יוכל להכניס תאריך מבחוץ.
+    /// </summary>
+    internal bool PreserveExplicitTimestamps { get; set; }
     public const int FirstOrderNumber = 10001;
 
     /// <summary>מפתחות ההצפנה של עוגיות ההתחברות וטוקני האיפוס. נשמרים במסד כדי שלא יתחלפו בכל פריסה או הפעלה מחדש.</summary>
@@ -112,30 +118,23 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     }
 
     /// <summary>
-    /// לישות חדשה ממלא CreatedAt ו-UpdatedAt אם לא נקבעו (נתוני בדיקה קובעים תאריכים היסטוריים בעצמם),
-    /// ולישות שהשתנתה מעדכן את UpdatedAt. למשתמש חדש ממלא CreatedAt.
+    /// ממלא CreatedAt ו-UpdatedAt ב-UTC: לישות חדשה את שניהם, ולישות שהשתנתה את UpdatedAt.
+    /// רק כש-PreserveExplicitTimestamps פעיל (נתוני בדיקה) נשמרים תאריכים שכבר נקבעו, כדי ליצור היסטוריה.
     /// </summary>
     private void ApplyTimestamps()
     {
         var now = DateTime.UtcNow;
-        foreach (var entry in ChangeTracker.Entries<AppUser>().Where(e => e.State == EntityState.Added && e.Entity.CreatedAt == default))
+        foreach (var entry in ChangeTracker.Entries<AppUser>().Where(e => e.State == EntityState.Added))
         {
-            entry.Entity.CreatedAt = now;
+            entry.Entity.CreatedAt = Keep(entry.Entity.CreatedAt) ? entry.Entity.CreatedAt : now;
         }
 
         foreach (var entry in ChangeTracker.Entries<ITimestamped>())
         {
             if (entry.State == EntityState.Added)
             {
-                if (entry.Entity.CreatedAt == default)
-                {
-                    entry.Entity.CreatedAt = now;
-                }
-
-                if (entry.Entity.UpdatedAt == default)
-                {
-                    entry.Entity.UpdatedAt = entry.Entity.CreatedAt;
-                }
+                entry.Entity.CreatedAt = Keep(entry.Entity.CreatedAt) ? entry.Entity.CreatedAt : now;
+                entry.Entity.UpdatedAt = Keep(entry.Entity.UpdatedAt) ? entry.Entity.UpdatedAt : entry.Entity.CreatedAt;
             }
             else if (entry.State == EntityState.Modified)
             {
@@ -143,6 +142,9 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
             }
         }
     }
+
+    /// <summary>תאריך שנקבע מראש נשמר רק במצב נתוני בדיקה. בכל מצב אחר תאריך מבחוץ לא נכנס למסד.</summary>
+    private bool Keep(DateTime value) => PreserveExplicitTimestamps && value != default;
 
     /// <summary>שומר Enum כטקסט באורך עד 30 תווים, גם בשדות שמאפשרים null.</summary>
     private static void StoreAsString<TEnum>(ModelConfigurationBuilder builder) where TEnum : struct, Enum

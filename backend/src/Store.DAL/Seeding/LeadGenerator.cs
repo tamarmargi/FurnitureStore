@@ -8,8 +8,11 @@ namespace Store.DAL.Seeding;
 /// </summary>
 public static class LeadGenerator
 {
-    /// <summary>יוצר את הפניות לפי סדר התאריכים, מקושרות למוצרים שמוצגים באתר.</summary>
-    public static IEnumerable<Lead> Generate(Random random, IReadOnlyList<int> productIds, SeedOptions options)
+    /// <summary>
+    /// יוצר את הפניות לפי סדר התאריכים. שאלות מקושרות למוצרים לרכישה, ובקשות הצעת מחיר למוצרים בייצור אישי (כשיש כאלה).
+    /// </summary>
+    public static IEnumerable<Lead> Generate(Random random, IReadOnlyList<int> purchaseProductIds,
+        IReadOnlyList<int> quoteProductIds, SeedOptions options)
     {
         var from = options.AnchorUtc.AddYears(-options.HistoryYears);
         var dates = Enumerable.Range(0, options.LeadCount)
@@ -19,19 +22,25 @@ public static class LeadGenerator
 
         foreach (var createdAt in dates)
         {
-            yield return GenerateLead(random, productIds, createdAt, options.AnchorUtc);
+            yield return GenerateLead(random, purchaseProductIds, quoteProductIds, createdAt, options.AnchorUtc);
         }
     }
 
     /// <summary>פנייה אחת, עם סטטוס לפי הגיל שלה והיסטוריית הטיפול.</summary>
-    private static Lead GenerateLead(Random random, IReadOnlyList<int> productIds, DateTime createdAt, DateTime anchorUtc)
+    private static Lead GenerateLead(Random random, IReadOnlyList<int> purchaseProductIds, IReadOnlyList<int> quoteProductIds,
+        DateTime createdAt, DateTime anchorUtc)
     {
         var type = random.NextDouble() switch { < 0.5 => LeadType.Question, < 0.8 => LeadType.Quote, _ => LeadType.Contact };
         var isSpam = random.Chance(0.03);
         var lead = new Lead
         {
             Type = type,
-            ProductId = type == LeadType.Contact ? null : random.Pick(productIds),
+            ProductId = type switch
+            {
+                LeadType.Quote when quoteProductIds.Count > 0 => random.Pick(quoteProductIds),
+                LeadType.Contact => null,
+                _ => random.Pick(purchaseProductIds),
+            },
             Name = $"{random.Pick(SeedData.FirstNames)} {random.Pick(SeedData.LastNames)}",
             Phone = random.NextMobile(),
             Email = type == LeadType.Quote && random.Chance(0.5) ? null : $"lead{random.Next(1, 20_001)}@example.com",
