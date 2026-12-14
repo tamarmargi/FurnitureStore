@@ -31,8 +31,9 @@ public interface ICartCommandService
 
     /// <summary>
     /// מעביר את סל האורח למשתמש שהתחבר. אותו מוצר עם אותן בחירות בשני הסלים: נשארת הכמות הגדולה. סל האורח נמחק.
+    /// true כשהסל של המשתמש כבר הכיל פריטים לפני האיחוד, כלומר הסל השתנה ממה שהלקוח ראה כאורח.
     /// </summary>
-    Task MergeGuestCartAsync(int userId, Guid guestToken, CancellationToken ct);
+    Task<bool> MergeGuestCartAsync(int userId, Guid guestToken, CancellationToken ct);
 
     /// <summary>מוחק סלי אורח שלא השתנו 30 יום. מחזיר כמה נמחקו.</summary>
     Task<int> DeleteExpiredGuestCartsAsync(CancellationToken ct);
@@ -206,29 +207,34 @@ public sealed class CartCommandService(
     /// כמה בקשות במקביל אחרי ההתחברות: הראשונה מאחדת, והשאר נכשלות בהתנגשות, טוענות מחדש, ומוצאות שסל האורח כבר
     /// לא קיים. כך אין שורות כפולות.
     /// </summary>
-    public async Task MergeGuestCartAsync(int userId, Guid guestToken, CancellationToken ct)
+    public async Task<bool> MergeGuestCartAsync(int userId, Guid guestToken, CancellationToken ct)
     {
         for (var attempt = 1; attempt <= MaxAttempts; attempt++)
         {
-            if (await TryMergeGuestCartAsync(userId, guestToken, ct))
+            if (await TryMergeGuestCartAsync(userId, guestToken, ct) is { } mergedIntoExisting)
             {
-                return;
+                return mergedIntoExisting;
             }
         }
 
         logger.LogWarning("Guest cart merge for user {UserId} kept conflicting; the guest cart was left as is", userId);
+        return false;
     }
 
-    /// <summary>ניסיון אחד של איחוד. true = אוחד, או שאין מה לאחד.</summary>
-    private async Task<bool> TryMergeGuestCartAsync(int userId, Guid guestToken, CancellationToken ct)
+    /// <summary>
+    /// ניסיון אחד של איחוד. null = התנגשות; true = שורות האורח אוחדו לסל של המשתמש שכבר היו בו פריטים;
+    /// false = אין מה לאחד, או שסל האורח פשוט עבר למשתמש.
+    /// </summary>
+    private async Task<bool?> TryMergeGuestCartAsync(int userId, Guid guestToken, CancellationToken ct)
     {
         var guest = await carts.FindByGuestTokenAsync(guestToken, ct);
         if (guest is null)
         {
-            return true;
+            return false;
         }
 
         var userCart = await carts.FindByUserAsync(userId, ct);
+        var mergedIntoExisting = userCart is { Items.Count: > 0 } && guest.Items.Count > 0;
         if (userCart is null)
         {
             guest.UserId = userId;
@@ -275,11 +281,11 @@ public sealed class CartCommandService(
 
         if (!await carts.TrySaveChangesAsync(ct))
         {
-            return false;
+            return null;
         }
 
         logger.LogInformation("Merged guest cart into the cart of user {UserId}", userId);
-        return true;
+        return mergedIntoExisting;
     }
 
     /// <summary>מחיקה אחת במסד של כל סלי האורח שלא השתנו 30 יום.</summary>

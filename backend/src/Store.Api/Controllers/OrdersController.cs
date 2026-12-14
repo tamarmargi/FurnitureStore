@@ -1,0 +1,57 @@
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
+using Store.Api.Http;
+using Store.Api.Startup;
+using Store.BL.Dtos.Cart;
+using Store.BL.Dtos.Orders;
+using Store.BL.Results;
+using Store.BL.Services.Cart;
+using Store.BL.Services.Orders;
+
+namespace Store.Api.Controllers;
+
+/// <summary>יצירת הזמנה מהקופה (F16, R5). התשלום עצמו עובר ב-iframe של נדרים פלוס (T-33).</summary>
+[ApiController]
+[Route("api/orders")]
+public sealed class OrdersController(IOrderCommandService orderCommands, ICartCommandService cartCommands) : ControllerBase
+{
+    /// <summary>
+    /// יוצר הזמנה ממתינה לתשלום מהסל של הלקוח, עם סכום נעול. 201 עם נתוני התשלום ל-iframe, 400 לטופס לא תקין,
+    /// 409 כשהסל ריק, כשיש בו שורה שאי אפשר לקנות, או כשהתאחד עכשיו עם פריטים מהחשבון (עם הסל ב-cart).
+    /// הזמנה קודמת שממתינה לתשלום מאותו סל מתבטלת. מוגבל במספר הבקשות לדקה.
+    /// </summary>
+    [HttpPost]
+    [EnableRateLimiting(RateLimitingStartup.CheckoutPolicy)]
+    [ProducesResponseType(typeof(CheckoutDto), StatusCodes.Status201Created)]
+    public async Task<IActionResult> Create(CreateOrderRequest request, CancellationToken ct)
+    {
+        var owner = await this.ResolveCartOwnerAsync(cartCommands, ct);
+        switch (await orderCommands.CreateAsync(owner, request, ct))
+        {
+            case CreateOrderResult.Created c:
+                return StatusCode(StatusCodes.Status201Created, c.Checkout);
+            case CreateOrderResult.EmptyCart:
+                return Problem(statusCode: StatusCodes.Status409Conflict, title: "הסל ריק.");
+            case CreateOrderResult.CartNotReady n:
+                return CartConflict("יש בסל פריט שאינו זמין. יש לעדכן את הסל לפני התשלום.", n.Cart);
+            case CreateOrderResult.CartChanged c:
+                return CartConflict("הסל עודכן עם פריטים שהיו שמורים בחשבון שלך. יש לבדוק את הסל ולשלוח שוב.", c.Cart);
+            case CreateOrderResult.Conflict:
+                return Problem(statusCode: StatusCodes.Status409Conflict, title: "הסל עודכן בבקשה אחרת. נסו שוב.");
+            default:
+                throw new InvalidOperationException("Unhandled create order result.");
+        }
+    }
+
+    /// <summary>409 בפורמט ProblemDetails, עם הסל המעודכן כשדה נוסף, כדי שהלקוח יראה מה השתנה.</summary>
+    private ObjectResult CartConflict(string title, CartDto cart)
+    {
+        var problem = ProblemDetailsFactory.CreateProblemDetails(HttpContext, StatusCodes.Status409Conflict, title);
+        problem.Extensions["cart"] = cart;
+        return new ObjectResult(problem)
+        {
+            StatusCode = StatusCodes.Status409Conflict,
+            ContentTypes = { "application/problem+json" },
+        };
+    }
+}

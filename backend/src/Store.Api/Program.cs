@@ -50,10 +50,15 @@ if (builder.Configuration.GetValue("Email:OutboxJobEnabled", true))
     builder.Services.AddHostedService<EmailOutboxJob>();
 }
 
-// מחיקת סלי אורח שלא השתנו 30 יום.
+// מחיקת סלי אורח שלא השתנו 30 יום, וביטול הזמנות שלא שולמו 24 שעות.
 if (builder.Configuration.GetValue("Cart:CleanupJobEnabled", true))
 {
     builder.Services.AddHostedService<CartCleanupJob>();
+}
+
+if (builder.Configuration.GetValue("Orders:ExpiryJobEnabled", true))
+{
+    builder.Services.AddHostedService<OrderExpiryJob>();
 }
 
 var app = builder.Build();

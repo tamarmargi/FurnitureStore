@@ -47,6 +47,7 @@ internal sealed class OrderConfiguration : IEntityTypeConfiguration<Order>
         builder.HasIndex(o => o.LastName);
         builder.HasIndex(o => o.FirstName);
         builder.HasIndex(o => o.UserId);
+        builder.HasIndex(o => o.CartId);
         builder.HasIndex(o => o.CouponId);
     }
 }

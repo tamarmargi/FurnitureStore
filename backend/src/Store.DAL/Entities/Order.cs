@@ -11,6 +11,11 @@ public class Order : ITimestamped
     public Guid PublicToken { get; set; } = Guid.NewGuid();
     public int? UserId { get; set; }
     public AppUser? User { get; set; }
+    /// <summary>
+    /// הסל שממנו נוצרה ההזמנה. הסל מתרוקן רק אחרי שהתשלום אושר (ב-callback, T-34). בלי מפתח זר: הסל יכול להימחק
+    /// לפני כן (ניקוי סלי אורח), וההזמנה לא תלויה בו.
+    /// </summary>
+    public int? CartId { get; set; }
 
     // פרטי המזמין והכתובת להובלה (F16).
     public string FirstName { get; set; } = "";

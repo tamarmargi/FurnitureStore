@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using Store.Api.Http;
@@ -50,27 +49,8 @@ public sealed class CartController(
     public async Task<ActionResult<CartDto>> RemoveItem(int id, CancellationToken ct) =>
         ToActionResult(await cartCommands.RemoveItemAsync(await ResolveOwnerAsync(ct), id, ct));
 
-    /// <summary>
-    /// מי הבעלים של הסל: משתמש מחובר, או אורח לפי העוגייה. משתמש מחובר עם עוגיית אורח: איחוד הסלים ומחיקת העוגייה
-    /// (כך האיחוד קורה בקריאה הראשונה לסל אחרי ההתחברות, מכל דרך התחברות).
-    /// </summary>
-    private async Task<CartOwner> ResolveOwnerAsync(CancellationToken ct)
-    {
-        var guestToken = CartCookie.Read(Request);
-        if (User.Identity?.IsAuthenticated != true
-            || !int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
-        {
-            return new CartOwner(null, guestToken);
-        }
-
-        if (guestToken is { } token)
-        {
-            await cartCommands.MergeGuestCartAsync(userId, token, ct);
-            CartCookie.Delete(HttpContext);
-        }
-
-        return new CartOwner(userId, null);
-    }
+    /// <summary>הבעלים של הסל, כולל איחוד סל האורח אחרי התחברות.</summary>
+    private Task<CartOwner> ResolveOwnerAsync(CancellationToken ct) => this.ResolveCartOwnerAsync(cartCommands, ct);
 
     /// <summary>ממפה את תוצאת הפעולה לקוד HTTP, ומחדש את עוגיית האורח אחרי שינוי.</summary>
     private ActionResult<CartDto> ToActionResult(CartCommandResult result)

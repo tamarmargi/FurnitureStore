@@ -6,8 +6,11 @@ using Store.DAL.Repositories;
 
 namespace Store.BL.Services.Cart;
 
-/// <summary>הבעלים של הסל: משתמש מחובר (UserId), או אורח לפי הטוקן מהעוגייה. שניהם null = אין סל עדיין.</summary>
-public sealed record CartOwner(int? UserId, Guid? GuestToken);
+/// <summary>
+/// הבעלים של הסל: משתמש מחובר (UserId), או אורח לפי הטוקן מהעוגייה. שניהם null = אין סל עדיין.
+/// MergedJustNow = בבקשה הזו סל האורח אוחד לסל של החשבון שכבר היו בו פריטים, ולכן הסל שונה ממה שהלקוח ראה.
+/// </summary>
+public sealed record CartOwner(int? UserId, Guid? GuestToken, bool MergedJustNow = false);
 
 /// <summary>קריאת הסל עם מחירים שמחושבים בשרת בכל קריאה (R4).</summary>
 public interface ICartQueryService
