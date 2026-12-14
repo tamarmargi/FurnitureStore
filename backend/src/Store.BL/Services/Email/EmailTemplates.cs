@@ -8,6 +8,8 @@ public static class EmailTemplateNames
 {
     public const string PasswordReset = "PasswordReset";
     public const string TwoFactorCode = "TwoFactorCode";
+    public const string OrderConfirmation = "OrderConfirmation";
+    public const string StoreNewOrder = "StoreNewOrder";
 }
 
 /// <summary>
@@ -21,6 +23,24 @@ public static class EmailTemplates
     {
         var data = JsonSerializer.Deserialize<Dictionary<string, string>>(payloadJson) ?? [];
         string Value(string key) => WebUtility.HtmlEncode(data.GetValueOrDefault(key, ""));
+
+        // רשימה משורות שמופרדות בירידת שורה, כל שורה מקודדת בנפרד.
+        string Lines(string key) => "<ul>" + string.Concat(data.GetValueOrDefault(key, "")
+            .Split('\n', StringSplitOptions.RemoveEmptyEntries)
+            .Select(line => $"<li>{WebUtility.HtmlEncode(line)}</li>")) + "</ul>";
+
+        // שורה שמופיעה רק כשיש ערך.
+        string Optional(string key, string prefix, string suffix = "", bool inline = false)
+        {
+            var value = data.GetValueOrDefault(key);
+            if (string.IsNullOrWhiteSpace(value))
+            {
+                return "";
+            }
+
+            var text = $"{WebUtility.HtmlEncode(prefix)}{WebUtility.HtmlEncode(value)}{WebUtility.HtmlEncode(suffix)}";
+            return inline ? text : $"<p>{text}</p>";
+        }
         var store = WebUtility.HtmlEncode(storeName);
 
         return template switch
@@ -40,6 +60,42 @@ public static class EmailTemplates
                     <p>קוד הכניסה שלך לממשק הניהול:</p>
                     <p style="font-size:28px;font-weight:bold;letter-spacing:6px">{Value("code")}</p>
                     <p>הקוד תקף לכמה דקות. אם לא ניסית להתחבר, מומלץ להחליף סיסמה.</p>
+                    """)),
+            EmailTemplateNames.OrderConfirmation => (
+                $"הזמנה מספר {data.GetValueOrDefault("orderNumber")} התקבלה בהצלחה – {storeName}",
+                Layout(store, $"""
+                    <p>שלום {Value("firstName")},</p>
+                    <p>תודה שבחרת ב{store}! ההזמנה שלך התקבלה והתשלום אושר.</p>
+                    <p>מספר הזמנה: {Value("orderNumber")}<br>תאריך: {Value("orderDate")}</p>
+                    <h3>מה הזמנת</h3>
+                    {Lines("items")}
+                    <h3>סיכום תשלום</h3>
+                    <p>סכום המוצרים: {Value("subtotal")} ₪<br>הובלה: {Value("deliveryFee")} ₪<br>
+                    סה"כ שולם: {Value("total")} ₪ ({Value("installments")} תשלומים)</p>
+                    <h3>כתובת להובלה</h3>
+                    <p>{Value("address")}</p>
+                    {Optional("notes", "הערות למוביל: ")}
+                    <h3>מה קורה עכשיו?</h3>
+                    <ol>
+                    <li>אנחנו מכינים את ההזמנה.{Optional("leadTime", " זמן אספקה משוער: ", " ימי עבודה.", inline: true)}</li>
+                    <li>כשההזמנה תהיה מוכנה, נציג שלנו יתקשר אליך לתאם יום ושעה להובלה.</li>
+                    <li>ההובלה וההרכבה מתבצעות אצלך בבית.</li>
+                    </ol>
+                    """)),
+            EmailTemplateNames.StoreNewOrder => (
+                $"הזמנה חדשה {data.GetValueOrDefault("orderNumber")} – {data.GetValueOrDefault("total")} ₪",
+                Layout(store, $"""
+                    <p>הזמנה חדשה התקבלה ושולמה.</p>
+                    <p>מספר הזמנה: {Value("orderNumber")} · {Value("orderDateTime")}</p>
+                    <h3>לקוח</h3>
+                    <p>{Value("fullName")} · {Value("phone")} · {Value("email")}<br>{Value("address")}<br>
+                    הערות למוביל: {Value("notes")}</p>
+                    <h3>מוצרים</h3>
+                    {Lines("items")}
+                    <h3>תשלום</h3>
+                    <p>סה"כ {Value("total")} ₪ · {Value("installments")} תשלומים · אישור נדרים פלוס {Value("approvalNumber")}</p>
+                    <p>צעד הבא: להעביר לייצור או לליקוט, ולתאם הובלה עם הלקוח בטלפון.</p>
+                    <p><a href="{Value("adminUrl")}">לפתיחת ההזמנה בממשק הניהול</a></p>
                     """)),
             _ => throw new InvalidOperationException($"Unknown email template '{template}'."),
         };

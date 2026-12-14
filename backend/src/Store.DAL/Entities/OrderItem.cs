@@ -20,5 +20,10 @@ public class OrderItem
     public decimal UnitPrice { get; set; }
     public decimal UnitDeliveryFee { get; set; }
     public int Quantity { get; set; }
+    /// <summary>
+    /// השורה בסל שממנה נוצרה השורה בהזמנה. אחרי התשלום יורדת מהסל בדיוק השורה הזו (עם אותן בחירות), ולא שורה אחרת של
+    /// אותה וריאציה. בלי מפתח זר: שורת הסל יכולה להימחק לפני כן.
+    /// </summary>
+    public int? CartItemId { get; set; }
     public decimal LineTotal { get; set; }
 }

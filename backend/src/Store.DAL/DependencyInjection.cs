@@ -1,3 +1,4 @@
+using Store.DAL.External.Nedarim;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -40,6 +41,10 @@ public static class DependencyInjection
         services.AddScoped<ICatalogLookupRepository, CatalogLookupRepository>();
         services.AddScoped<ICartRepository, CartRepository>();
         services.AddScoped<IOrderRepository, OrderRepository>();
+        services.AddScoped<IPaymentRepository, PaymentRepository>();
+
+        // עד שיתקבלו פרטי החיבור והתיעוד מנדרים פלוס, אף עסקה לא מאומתת (D14), ולכן אף הזמנה לא מסומנת כשולמה.
+        services.AddSingleton<INedarimClient, UnconfiguredNedarimClient>();
         services.AddScoped<ITransactionRunner, TransactionRunner>();
         services.AddScoped<DatabaseMigrator>();
         services.AddScoped<DatabaseSeeder>();

@@ -244,6 +244,7 @@ public sealed class OrderCommandService(
         UnitDeliveryFee = line.DeliveryFee / line.Quantity,
         Quantity = line.Quantity,
         LineTotal = line.LineTotal,
+        CartItemId = line.Id,
     };
 
     /// <summary>טקסט רשות: null כשהוא ריק, אחרת בלי רווחים בקצוות.</summary>

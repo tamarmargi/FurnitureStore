@@ -9,6 +9,7 @@ using Store.BL.Services.Catalog;
 using Store.BL.Services.Email;
 using Store.BL.Services.Maintenance;
 using Store.BL.Services.Orders;
+using Store.BL.Services.Payments;
 using Store.DAL;
 using Store.DAL.Entities;
 
@@ -64,6 +65,7 @@ public static class DependencyInjection
         services.AddScoped<ICartQueryService, CartQueryService>();
         services.AddScoped<ICartCommandService, CartCommandService>();
         services.AddScoped<IOrderCommandService, OrderCommandService>();
+        services.AddScoped<IPaymentCallbackService, PaymentCallbackService>();
 
         return services;
     }

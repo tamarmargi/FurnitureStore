@@ -19,6 +19,9 @@ public static class RateLimitingStartup
     /// <summary>Policy ליצירת הזמנה: מונעת יצירה המונית של הזמנות ממתינות (ברירת מחדל 10 בדקה).</summary>
     public const string CheckoutPolicy = "checkout";
 
+    /// <summary>Policy ל-callback של התשלום: פתוח לכולם, ולכן מוגבל כדי שלא יציף את נדרים פלוס ואת המסד.</summary>
+    public const string PaymentCallbackPolicy = "payment-callback";
+
     /// <summary>
     /// מגביל כל כתובת IP למספר בקשות בדקה (ברירת מחדל 10, מתוך RateLimiting:AuthPermitPerMinute).
     /// חריגה מחזירה 429 עם ProblemDetails. מאחורי Proxy צריך ForwardedHeaders כדי שה-IP יהיה של הלקוח (T-71).
@@ -29,6 +32,7 @@ public static class RateLimitingStartup
         var searchPermitPerMinute = configuration.GetValue("RateLimiting:SearchPermitPerMinute", 120);
         var cartPermitPerMinute = configuration.GetValue("RateLimiting:CartPermitPerMinute", 60);
         var checkoutPermitPerMinute = configuration.GetValue("RateLimiting:CheckoutPermitPerMinute", 10);
+        var paymentCallbackPermitPerMinute = configuration.GetValue("RateLimiting:PaymentCallbackPermitPerMinute", 120);
 
         services.AddRateLimiter(options =>
         {
@@ -79,6 +83,15 @@ public static class RateLimitingStartup
                 _ => new FixedWindowRateLimiterOptions
                 {
                     PermitLimit = checkoutPermitPerMinute,
+                    Window = TimeSpan.FromMinutes(1),
+                    QueueLimit = 0,
+                }));
+
+            options.AddPolicy(PaymentCallbackPolicy, context => RateLimitPartition.GetFixedWindowLimiter(
+                context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                _ => new FixedWindowRateLimiterOptions
+                {
+                    PermitLimit = paymentCallbackPermitPerMinute,
                     Window = TimeSpan.FromMinutes(1),
                     QueueLimit = 0,
                 }));

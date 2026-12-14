@@ -6,6 +6,7 @@ using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Store.DAL;
+using Store.DAL.External.Nedarim;
 using Store.Tests.Api;
 using Testcontainers.MsSql;
 
@@ -27,6 +28,10 @@ public sealed class ApiFixture : IAsyncLifetime
 {
     public const string AdminEmail = "admin@store.test";
     public const string PublicBaseUrl = "http://localhost:4200";
+    public const string StoreNotificationEmail = "store@store.test";
+
+    /// <summary>נדרים פלוס מדומה, משותף לכל הבדיקות: כל בדיקה מוסיפה עסקאות עם מזהה ייחודי משלה.</summary>
+    public FakeNedarimClient Nedarim { get; } = new();
 
     private MsSqlContainer? _container;
     private bool _isLocalDatabase;
@@ -79,13 +84,18 @@ public sealed class ApiFixture : IAsyncLifetime
             builder.UseSetting("RateLimiting:SearchPermitPerMinute", "10000");
             builder.UseSetting("RateLimiting:CartPermitPerMinute", "10000");
             builder.UseSetting("RateLimiting:CheckoutPermitPerMinute", "10000");
+            builder.UseSetting("RateLimiting:PaymentCallbackPermitPerMinute", "10000");
             // הבדיקות קוראות את המיילים ישירות מהתור, ומשימת הרקע הייתה משנה אותם באמצע.
             builder.UseSetting("Email:OutboxJobEnabled", "false");
             // ניקוי הסלים נבדק ישירות דרך השירות, בלי משימת רקע שרצה במקביל לבדיקות.
             builder.UseSetting("Cart:CleanupJobEnabled", "false");
             builder.UseSetting("Orders:ExpiryJobEnabled", "false");
+            builder.UseSetting("Store:NotificationEmail", StoreNotificationEmail);
             builder.ConfigureTestServices(services =>
-                services.AddControllers().AddApplicationPart(typeof(AdminProbeController).Assembly));
+            {
+                services.AddControllers().AddApplicationPart(typeof(AdminProbeController).Assembly);
+                services.AddSingleton<INedarimClient>(Nedarim);
+            });
         });
 
         // יצירת השרת מריצה את ה-Seed של התפקידים והמנהלת.

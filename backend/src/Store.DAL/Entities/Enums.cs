@@ -34,7 +34,7 @@ public enum PaymentTransactionStatus { Approved, Rejected, AmountMismatch, Unver
 public enum PaymentSource { Callback, Reconciliation }
 
 /// <summary>למה עסקה דורשת טיפול של המנהלת (D14). None = תקינה.</summary>
-public enum PaymentAttentionReason { None, PaidAfterCancel, DuplicatePayment, OutOfStock, NoMatchingOrder, MissingCallback }
+public enum PaymentAttentionReason { None, PaidAfterCancel, DuplicatePayment, OutOfStock, NoMatchingOrder, MissingCallback, NonceMismatch, AmountMismatch }
 
 /// <summary>הנחה באחוזים או בסכום קבוע (F32).</summary>
 public enum CouponType { Percent, FixedAmount }
