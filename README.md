@@ -11,5 +11,15 @@
 ## טכנולוגיות
 ASP.NET Core · EF Core · SQL Server Express · Angular (SSR) · xUnit + Testcontainers
 
-## הרצה מקומית
-יתווסף במשימה T-01.
+## הרצה מקומית (צד שרת)
+דרישות: .NET 9 SDK, ו-SQL Server מקומי (`localhost`, אימות Windows) עם Full-Text.
+
+```
+cd backend
+dotnet tool restore
+dotnet build
+dotnet test
+dotnet run --project src/Store.Api
+```
+
+בדיקת חיים: `GET http://localhost:5281/api/health`. מחרוזת החיבור המקומית נמצאת ב-`appsettings.Development.json`. בשרת היא מגיעה ממשתני סביבה (ראו `.env.example`).

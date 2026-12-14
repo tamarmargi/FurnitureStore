@@ -18,8 +18,8 @@ E-commerce site for a single-branch furniture store (Hebrew, RTL), with a self-s
 ## Project structure
 Same structure as the owner's earlier project `tamarmargi/RequestsSystem` (see work-plan, section "מבנה הפרויקט"):
 - `backend/src/Store.Api` — Controllers (public + `Admin/`), ErrorHandling, Http, Startup, BackgroundJobs.
-- `backend/src/Store.BL` — Caching, Domain, Dtos/<area>, Exceptions, Integrations (interfaces), Mapping, Results, Services/<area>, Validation, DependencyInjection.cs (`AddBl()`).
-- `backend/src/Store.DAL` — AppDbContext, Configurations, Entities, Migrations, Repositories (+ Filter classes), External (implementations), Seeding, DependencyInjection.cs (`AddDal()`).
+- `backend/src/Store.BL` — Caching, Domain, Dtos/<area>, Exceptions, Mapping, Results, Services/<area>, Validation, DependencyInjection.cs (`AddBl()`).
+- `backend/src/Store.DAL` — AppDbContext, Configurations, Entities, Migrations, Repositories (+ Filter classes), External (interfaces + implementations of external services, D19), Seeding, DependencyInjection.cs (`AddDal()`).
 - `backend/tests/Store.Tests` — Api, Caching, Domain, Integration, Seeding, Validation.
 - `frontend/src/app` — core, shared, models, services, features/<area> (each component in its own folder, one `*-list.state.ts` per list).
 
