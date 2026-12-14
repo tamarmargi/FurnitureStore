@@ -7,6 +7,10 @@ namespace Store.BL.Mapping;
 /// <summary>המרה מפורשת משורות המסד של מוצרים ל-DTOs שחוזרים ללקוח.</summary>
 public static class ProductMapping
 {
+    /// <summary>שורת הצעה מהמסד ל-DTO של ההשלמה האוטומטית.</summary>
+    public static ProductSuggestionDto ToSuggestionDto(this SuggestionRow row) =>
+        new(row.Id, row.Name, row.Slug, row.ImageUrl, row.Price, IsPriceOnRequest: row.SaleType == SaleType.Quote);
+
     /// <summary>שורת כרטיס מהמסד ל-DTO, כולל רשימת התוויות שהכרטיס מציג.</summary>
     public static ProductCardDto ToCardDto(this ProductCardRow row)
     {

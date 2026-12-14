@@ -1,3 +1,4 @@
+using DotNet.Testcontainers.Builders;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
@@ -46,7 +47,15 @@ public sealed class ApiFixture : IAsyncLifetime
         }
         else
         {
-            _container = new MsSqlBuilder("mcr.microsoft.com/mssql/server:2022-latest").Build();
+            // תמונה עם Full-Text (החיפוש, T-13), נבנית מ-Docker/mssql-fts/Dockerfile. התמונה הרשמית לא כוללת אותו.
+            var image = new ImageFromDockerfileBuilder()
+                .WithDockerfileDirectory(CommonDirectoryPath.GetProjectDirectory(), "Docker/mssql-fts")
+                .WithName("furniturestore-mssql-fts:2022")
+                .WithCleanUp(false)
+                .Build();
+            await image.CreateAsync();
+
+            _container = new MsSqlBuilder(image.FullName).Build();
             await _container.StartAsync();
             ConnectionString = new SqlConnectionStringBuilder(_container.GetConnectionString())
             {
@@ -67,6 +76,7 @@ public sealed class ApiFixture : IAsyncLifetime
             builder.UseSetting("Store:InitialAdminEmail", AdminEmail);
             builder.UseSetting("Store:SeedIdentityOnStartup", "true");
             builder.UseSetting("RateLimiting:AuthPermitPerMinute", "1000");
+            builder.UseSetting("RateLimiting:SearchPermitPerMinute", "10000");
             // הבדיקות קוראות את המיילים ישירות מהתור, ומשימת הרקע הייתה משנה אותם באמצע.
             builder.UseSetting("Email:OutboxJobEnabled", "false");
             builder.ConfigureTestServices(services =>
@@ -80,6 +90,32 @@ public sealed class ApiFixture : IAsyncLifetime
     /// <summary>DbContext חדש מול מסד הבדיקה, לבדיקת התוצאות ישירות בטבלאות.</summary>
     public AppDbContext CreateDbContext() =>
         new(new DbContextOptionsBuilder<AppDbContext>().UseSqlServer(ConnectionString).Options);
+
+    /// <summary>
+    /// מחכה שאינדקס ה-Full-Text יסיים לעדכן את השינויים האחרונים במוצרים. האינדקס מתעדכן ברקע כמה שניות אחרי השמירה,
+    /// ובדיקת חיפוש מיד אחרי יצירת נתונים הייתה מקבלת תוצאות חלקיות.
+    /// </summary>
+    public async Task WaitForFullTextAsync()
+    {
+        const string sql = """
+            SELECT CAST(CASE WHEN FULLTEXTCATALOGPROPERTY('ProductSearchCatalog', 'PopulateStatus') = 0
+                              AND OBJECTPROPERTYEX(OBJECT_ID('dbo.Products'), 'TableFulltextPendingChanges') = 0
+                         THEN 1 ELSE 0 END AS bit) AS Value
+            """;
+        await using var db = CreateDbContext();
+        var deadline = DateTime.UtcNow.AddSeconds(60);
+        while (DateTime.UtcNow < deadline)
+        {
+            if (await db.Database.SqlQueryRaw<bool>(sql).SingleAsync())
+            {
+                return;
+            }
+
+            await Task.Delay(250);
+        }
+
+        throw new TimeoutException("The full-text index did not catch up within 60 seconds.");
+    }
 
     /// <summary>מכבה את ה-API ומוחק את המסד הזמני, או את הקונטיינר.</summary>
     public async Task DisposeAsync()

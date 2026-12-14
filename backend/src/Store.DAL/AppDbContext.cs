@@ -103,17 +103,19 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
         StoreAsString<EmailStatus>(configurationBuilder);
     }
 
-    /// <summary>ממלא CreatedAt ו-UpdatedAt ב-UTC לפני השמירה.</summary>
+    /// <summary>ממלא CreatedAt ו-UpdatedAt ב-UTC ומעדכן את טקסט החיפוש של מוצרים, לפני השמירה.</summary>
     public override int SaveChanges(bool acceptAllChangesOnSuccess)
     {
         ApplyTimestamps();
+        UpdateProductSearchText();
         return base.SaveChanges(acceptAllChangesOnSuccess);
     }
 
-    /// <summary>ממלא CreatedAt ו-UpdatedAt ב-UTC לפני השמירה.</summary>
+    /// <summary>ממלא CreatedAt ו-UpdatedAt ב-UTC ומעדכן את טקסט החיפוש של מוצרים, לפני השמירה.</summary>
     public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
     {
         ApplyTimestamps();
+        UpdateProductSearchText();
         return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
     }
 
@@ -140,6 +142,18 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
             {
                 entry.Entity.UpdatedAt = now;
             }
+        }
+    }
+
+    /// <summary>
+    /// מחשב את SearchText של כל מוצר חדש או שהשתנה, כך שהחיפוש תמיד מעודכן ואי אפשר לשכוח לקרוא לזה (T-13).
+    /// ExecuteUpdate עוקף את המנגנון הזה: שינוי של שם, מק"ט או שורת תיאור דרכו חייב לעדכן גם את SearchText.
+    /// </summary>
+    private void UpdateProductSearchText()
+    {
+        foreach (var entry in ChangeTracker.Entries<Product>().Where(e => e.State is EntityState.Added or EntityState.Modified))
+        {
+            entry.Entity.UpdateSearchText();
         }
     }
 

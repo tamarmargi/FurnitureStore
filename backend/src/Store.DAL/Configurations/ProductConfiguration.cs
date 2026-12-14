@@ -8,7 +8,7 @@ internal sealed class ProductConfiguration : IEntityTypeConfiguration<Product>
 {
     /// <summary>
     /// מוצר: מק"ט ו-Slug ייחודיים, ואינדקסים לסינון ולמיון בקטלוג (מחיר אפקטיבי, הכי נמכרים, חדש).
-    /// אינדקס ה-Full-Text לחיפוש יתווסף במשימה T-13.
+    /// אינדקס ה-Full-Text על SearchText נוצר במיגרציה AddProductSearch (T-13), כי EF Core לא מגדיר אינדקסים כאלה.
     /// </summary>
     public void Configure(EntityTypeBuilder<Product> builder)
     {
@@ -21,6 +21,7 @@ internal sealed class ProductConfiguration : IEntityTypeConfiguration<Product>
         builder.Property(p => p.SeoTitle).HasMaxLength(FieldLengths.SeoTitle);
         builder.Property(p => p.SeoDescription).HasMaxLength(FieldLengths.SeoDescription);
         builder.Property(p => p.UpdatedBy).HasMaxLength(FieldLengths.UserName);
+        builder.Property(p => p.SearchText).HasMaxLength(1000).IsRequired();
         builder.Property(p => p.RowVersion).IsRowVersion();
 
         builder.HasOne(p => p.Brand)

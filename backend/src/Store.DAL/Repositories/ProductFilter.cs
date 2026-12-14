@@ -24,6 +24,9 @@ public sealed record ProductFilter
     /// <summary>הקטגוריה שנבחרה וכל תתי-הקטגוריות שלה. null = כל הקטגוריות.</summary>
     public IReadOnlyCollection<int>? CategoryIds { get; init; }
 
+    /// <summary>טקסט חיפוש כפי שהלקוח הקליד (R2): שם דגם, מק"ט או שורת תיאור. null או ריק = בלי חיפוש.</summary>
+    public string? Search { get; init; }
+
     public decimal? PriceMin { get; init; }
     public decimal? PriceMax { get; init; }
     public IReadOnlyCollection<int> BrandIds { get; init; } = [];
@@ -44,6 +47,9 @@ public sealed record ProductFilter
 
 /// <summary>דוגמת צבע או בד בכרטיס המוצר.</summary>
 public sealed record SwatchRow(int OptionId, string Label, string? HexColor, string? SwatchUrl);
+
+/// <summary>הצעה בהשלמה האוטומטית של החיפוש (F02): מוצר עם תמונה ומחיר.</summary>
+public sealed record SuggestionRow(int Id, string Name, string Slug, string? ImageUrl, Entities.SaleType SaleType, decimal? Price);
 
 /// <summary>שורה לכרטיס מוצר ברשימה: רק השדות שהכרטיס מציג, ישירות מהמסד (Projection).</summary>
 public sealed record ProductCardRow(

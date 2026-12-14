@@ -7,6 +7,7 @@ using Store.BL.Mapping;
 using Store.BL.Validation;
 using Store.DAL.Entities;
 using Store.DAL.Repositories;
+using Store.DAL.Search;
 using ValidationException = Store.BL.Exceptions.ValidationException;
 
 namespace Store.BL.Services.Catalog;
@@ -22,6 +23,9 @@ public interface ICatalogQueryService
     /// קלט לא תקין זורק ValidationException.
     /// </summary>
     Task<ProductListDto> GetProductsAsync(ProductQueryParameters parameters, CancellationToken ct);
+
+    /// <summary>השלמה אוטומטית לשורת החיפוש (F02, R2): עד 6 מוצרים עם תמונה ומחיר, וקטגוריות מתאימות.</summary>
+    Task<SuggestionsDto> SuggestAsync(SuggestQuery query, CancellationToken ct);
 }
 
 /// <summary>מימוש השליפות מעל ה-Repositories, עם Cache לנתונים שנקראים בכל עמוד.</summary>
@@ -30,8 +34,11 @@ public sealed class CatalogQueryService(
     IProductRepository products,
     ICatalogLookupRepository lookups,
     ICatalogCache cache,
-    IValidator<ProductQueryParameters> productQueryValidator) : ICatalogQueryService
+    IValidator<ProductQueryParameters> productQueryValidator,
+    IValidator<SuggestQuery> suggestValidator) : ICatalogQueryService
 {
+    private const int MaxCategorySuggestions = 3;
+
     /// <summary>מחזיר את העץ מה-Cache, וטוען אותו מהמסד רק כשאין בו.</summary>
     public Task<IReadOnlyList<CategoryTreeDto>> GetCategoryTreeAsync(CancellationToken ct) =>
         cache.GetCategoryTreeAsync(LoadCategoryTreeAsync, ct);
@@ -52,6 +59,7 @@ public sealed class CatalogQueryService(
         {
             VisibleCategoryIds = allNodes.Select(n => n.Id).ToList(),
             CategoryIds = ResolveCategory(parameters.Category, allNodes),
+            Search = string.IsNullOrWhiteSpace(parameters.Q) ? null : parameters.Q.Trim(),
             PriceMin = parameters.PriceMin,
             PriceMax = parameters.PriceMax,
             BrandIds = selectedBrands.Select(b => b.Id).ToList(),
@@ -107,6 +115,32 @@ public sealed class CatalogQueryService(
             .Select(n => n.Id)
             .ToList();
         return await lookups.GetFilterAttributesAsync(selfAndAncestors, ct);
+    }
+
+    /// <summary>
+    /// מוצרים מהמסד (אותו חיפוש כמו ברשימה, כך שהלחיצה על "לכל התוצאות" תראה את אותם מוצרים),
+    /// וקטגוריות מהעץ שב-Cache, ששמן מכיל את כל המילים שהוקלדו בתחילת מילה, אחרי אותו נרמול.
+    /// </summary>
+    public async Task<SuggestionsDto> SuggestAsync(SuggestQuery query, CancellationToken ct)
+    {
+        await suggestValidator.EnsureValidAsync(query, ct);
+        var search = query.Q!.Trim();
+
+        var nodes = Flatten(await GetCategoryTreeAsync(ct)).ToList();
+        var rows = await products.SuggestAsync(search, nodes.Select(n => n.Id).ToList(), SuggestQuery.MaxResults, ct);
+
+        var words = SearchTextNormalizer.Words(search);
+        var categories = nodes
+            .Where(n =>
+            {
+                var nameWords = SearchTextNormalizer.Words(n.Name);
+                return words.All(w => nameWords.Any(nw => nw.StartsWith(w, StringComparison.Ordinal)));
+            })
+            .Take(MaxCategorySuggestions)
+            .Select(n => new CategorySuggestionDto(n.Id, n.Name, n.Path))
+            .ToList();
+
+        return new SuggestionsDto(rows.Select(r => r.ToSuggestionDto()).ToList(), categories);
     }
 
     /// <summary>הקטגוריה לפי הנתיב שלה, עם כל תתי-הקטגוריות. null = בלי סינון. נתיב לא קיים או מוסתר = שגיאת קלט.</summary>

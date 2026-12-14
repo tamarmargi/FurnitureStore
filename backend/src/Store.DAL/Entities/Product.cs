@@ -1,3 +1,5 @@
+using Store.DAL.Search;
+
 namespace Store.DAL.Entities;
 
 /// <summary>
@@ -41,6 +43,12 @@ public class Product : ITimestamped
     public string? SeoTitle { get; set; }
     public string? SeoDescription { get; set; }
 
+    /// <summary>
+    /// השם, המק"ט ושורת התיאור אחרי נרמול (SearchTextNormalizer). עליו בנוי אינדקס ה-Full-Text של החיפוש (R2).
+    /// מתעדכן ב-UpdateSearchText בכל שמירה של אחד השדות האלה.
+    /// </summary>
+    public string SearchText { get; set; } = "";
+
     public DateTime CreatedAt { get; set; }
     public DateTime UpdatedAt { get; set; }
     public string? UpdatedBy { get; set; }
@@ -53,6 +61,10 @@ public class Product : ITimestamped
     public List<ProductAddon> Addons { get; set; } = [];
     public List<ProductImage> Images { get; set; } = [];
     public List<RelatedProduct> RelatedProducts { get; set; } = [];
+
+    /// <summary>מעדכן את טקסט החיפוש מהשם, המק"ט ושורת התיאור. נקרא בכל שמירה שמשנה אחד מהם (T-42).</summary>
+    public void UpdateSearchText() =>
+        SearchText = SearchTextNormalizer.Normalize($"{Name} {Sku} {ShortLine}");
 
     /// <summary>
     /// מחשב מחדש את השדות שנגזרים מהווריאציות (טווח מחיר, מחיר אפקטיבי, זמינות). נקרא אחרי כל שינוי בווריאציות,

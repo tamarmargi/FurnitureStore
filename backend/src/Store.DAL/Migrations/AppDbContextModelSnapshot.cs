@@ -1358,6 +1358,11 @@ namespace Store.DAL.Migrations
                     b.Property<int>("SalesCount")
                         .HasColumnType("int");
 
+                    b.Property<string>("SearchText")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
                     b.Property<string>("SeoDescription")
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");

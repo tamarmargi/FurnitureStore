@@ -27,6 +27,8 @@ public sealed partial class ProductQueryParametersValidator : PagedQueryValidato
             .Must(d => d is null || Directions.Contains(d))
             .WithMessage("כיוון המיון הוא asc או desc.");
 
+        RuleFor(q => q.Q).ValidSearchText().When(q => !string.IsNullOrWhiteSpace(q.Q));
+
         RuleFor(q => q.Category)
             .MaximumLength(600)
             .Matches("^[a-z0-9-]+(/[a-z0-9-]+)*$").When(q => q.Category is not null)

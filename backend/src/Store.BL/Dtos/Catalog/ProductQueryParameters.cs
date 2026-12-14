@@ -13,6 +13,9 @@ public sealed class ProductQueryParameters : PagedQuery
     /// <summary>נתיב הקטגוריה מעץ הקטגוריות (Path), למשל "bedroom" או "bedroom/separate-beds". כולל תתי-קטגוריות.</summary>
     public string? Category { get; set; }
 
+    /// <summary>טקסט חיפוש (R2): שם דגם, מק"ט או שורת תיאור. משתלב עם כל שאר הסינונים והמיון.</summary>
+    public string? Q { get; set; }
+
     public decimal? PriceMin { get; set; }
     public decimal? PriceMax { get; set; }
 

@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Store.DAL.Entities;
+using Store.DAL.Search;
 
 namespace Store.DAL.Repositories;
 
@@ -42,6 +43,23 @@ public sealed class ProductRepository(AppDbContext db) : IProductRepository
                     .ToList()));
 
         return query.ToPageAsync(filter.Skip, filter.Take, ct);
+    }
+
+    /// <summary>הצעות לחיפוש: אותו סינון בדיוק כמו ברשימה (מוצג, בקטגוריה מוצגת, מתאים לטקסט), רק עם מעט שדות.</summary>
+    public async Task<IReadOnlyList<SuggestionRow>> SuggestAsync(string search, IReadOnlyCollection<int> visibleCategoryIds,
+        int take, CancellationToken ct)
+    {
+        var filter = new ProductFilter { VisibleCategoryIds = visibleCategoryIds, Search = search };
+        return await Sort(Filter(filter), filter)
+            .Take(take)
+            .Select(p => new SuggestionRow(
+                p.Id,
+                p.Name,
+                p.Slug,
+                p.Images.OrderByDescending(i => i.IsMain).ThenBy(i => i.SortOrder).Select(i => i.Url).FirstOrDefault(),
+                p.SaleType,
+                p.EffectiveMinPrice))
+            .ToListAsync(ct);
     }
 
     /// <summary>
@@ -163,6 +181,11 @@ public sealed class ProductRepository(AppDbContext db) : IProductRepository
             .AsNoTracking()
             .Where(p => p.Status == ProductStatus.Published && p.Categories.Any(pc => categoryScope.Contains(pc.CategoryId)));
 
+        if (!string.IsNullOrWhiteSpace(filter.Search))
+        {
+            query = SearchText(query, filter.Search);
+        }
+
         if (!exceptPrice && filter.PriceMin is { } min)
         {
             query = query.Where(p => p.EffectiveMinPrice >= min);
@@ -218,6 +241,25 @@ public sealed class ProductRepository(AppDbContext db) : IProductRepository
         }
 
         return query;
+    }
+
+    /// <summary>
+    /// כל קוד החיפוש הטקסטואלי נמצא כאן בלבד (כלל ניידות 4): במעבר ל-PostgreSQL מחליפים רק את הפונקציה הזו.
+    /// Full-Text על SearchText, לפי תחילת כל מילה ("מיט" מוצא "מיטה"), וכל המילים חייבות להופיע.
+    /// בנוסף, מק"ט שמתחיל במה שהוקלד (BR-10 מוצא BR-1042), דרך האינדקס הייחודי של NormalizedSku.
+    /// המילים מכילות רק אותיות וספרות אחרי הנרמול, ולכן אי אפשר להזריק תחביר של Full-Text.
+    /// </summary>
+    private static IQueryable<Product> SearchText(IQueryable<Product> query, string search)
+    {
+        var words = SearchTextNormalizer.Words(search);
+        if (words.Count == 0)
+        {
+            return query.Where(_ => false);
+        }
+
+        var fullTextQuery = string.Join(" AND ", words.Select(w => $"\"{w}*\""));
+        var skuPrefix = search.Trim().ToUpperInvariant();
+        return query.Where(p => EF.Functions.Contains(p.SearchText, fullTextQuery) || p.NormalizedSku.StartsWith(skuPrefix));
     }
 
     /// <summary>
