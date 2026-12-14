@@ -17,8 +17,11 @@ public interface ICatalogQueryService
     /// <summary>עץ הקטגוריות המוצגות, עם "החל מ" לכל קטגוריה. מגיע מה-Cache.</summary>
     Task<IReadOnlyList<CategoryTreeDto>> GetCategoryTreeAsync(CancellationToken ct);
 
-    /// <summary>עמוד אחד של מוצרים לפי הסינון והמיון (R1). קלט לא תקין זורק ValidationException.</summary>
-    Task<PagedResult<ProductCardDto>> GetProductsAsync(ProductQueryParameters parameters, CancellationToken ct);
+    /// <summary>
+    /// עמוד אחד של מוצרים לפי הסינון והמיון (R1), ובעמוד הראשון גם המסננים עם הספירות וטווח המחיר (T-12).
+    /// קלט לא תקין זורק ValidationException.
+    /// </summary>
+    Task<ProductListDto> GetProductsAsync(ProductQueryParameters parameters, CancellationToken ct);
 }
 
 /// <summary>מימוש השליפות מעל ה-Repositories, עם Cache לנתונים שנקראים בכל עמוד.</summary>
@@ -37,20 +40,21 @@ public sealed class CatalogQueryService(
     /// בודק את הפרמטרים, מתרגם קטגוריה ומאפיינים למזהים, ומריץ שאילתה אחת במסד.
     /// הקטגוריות המוצגות לקוחות מהעץ שב-Cache, כך שהכלל "קטגוריה מוצגת רק אם כל האבות שלה מוצגים" נמצא במקום אחד.
     /// </summary>
-    public async Task<PagedResult<ProductCardDto>> GetProductsAsync(ProductQueryParameters parameters, CancellationToken ct)
+    public async Task<ProductListDto> GetProductsAsync(ProductQueryParameters parameters, CancellationToken ct)
     {
         await productQueryValidator.EnsureValidAsync(parameters, ct);
 
         var tree = await GetCategoryTreeAsync(ct);
         var allNodes = Flatten(tree).ToList();
 
+        var selectedBrands = await ResolveBrandsAsync(parameters.Brand, ct);
         var filter = new ProductFilter
         {
             VisibleCategoryIds = allNodes.Select(n => n.Id).ToList(),
             CategoryIds = ResolveCategory(parameters.Category, allNodes),
             PriceMin = parameters.PriceMin,
             PriceMax = parameters.PriceMax,
-            BrandIds = await ResolveBrandsAsync(parameters.Brand, ct),
+            BrandIds = selectedBrands.Select(b => b.Id).ToList(),
             InStockOnly = parameters.InStock,
             OnSaleOnly = parameters.OnSale,
             Sort = parameters.Sort switch
@@ -67,8 +71,42 @@ public sealed class CatalogQueryService(
         filter = await ResolveAttributesAsync(parameters.AttrTokens.ToList(), filter, ct);
 
         var page = await products.QueryCardsAsync(filter, ct);
-        return new PagedResult<ProductCardDto>(
-            page.Items.Select(r => r.ToCardDto()).ToList(), parameters.Page, parameters.PageSize, page.Total);
+        var items = page.Items.Select(r => r.ToCardDto()).ToList();
+        var paged = new PagedResult<ProductCardDto>(items, parameters.Page, parameters.PageSize, page.Total);
+
+        // המסננים לא משתנים בין עמודים, ולכן מחושבים רק בעמוד הראשון ("טען עוד" לא צריך אותם).
+        if (parameters.Page != 1)
+        {
+            return new ProductListDto(items, paged.Page, paged.PageSize, paged.Total, paged.HasMore, null, null);
+        }
+
+        var filterAttributes = await GetFilterAttributesAsync(parameters.Category, allNodes, ct);
+        var facets = await products.GetFacetsAsync(
+            filter, filterAttributes.Select(a => new FacetAttribute(a.Id, a.DataType)).ToList(), ct);
+
+        return new ProductListDto(items, paged.Page, paged.PageSize, paged.Total, paged.HasMore,
+            FacetMapping.ToFacetDtos(filterAttributes, facets, filter, selectedBrands), FacetMapping.ToPriceRangeDto(facets.Price));
+    }
+
+    /// <summary>
+    /// המאפיינים שמוצגים כמסננים: אלה שמסומנים "מסנן באתר" בקטגוריה שנבחרה או באחת מקטגוריות האב שלה (ירושה, F27).
+    /// בלי קטגוריה (למשל עמוד המבצעים) אין מסנני מאפיינים, כי לכל קטגוריה יש מאפיינים אחרים; נשארים מחיר ומותג.
+    /// </summary>
+    private async Task<IReadOnlyList<FilterAttributeRow>> GetFilterAttributesAsync(string? categoryPath,
+        IReadOnlyList<CategoryTreeDto> nodes, CancellationToken ct)
+    {
+        if (categoryPath is null)
+        {
+            return [];
+        }
+
+        // מהשורש אל הקטגוריה: נתיב קצר יותר = קטגוריה גבוהה יותר בעץ.
+        var selfAndAncestors = nodes
+            .Where(n => n.Path == categoryPath || categoryPath.StartsWith(n.Path + "/", StringComparison.Ordinal))
+            .OrderBy(n => n.Path.Length)
+            .Select(n => n.Id)
+            .ToList();
+        return await lookups.GetFilterAttributesAsync(selfAndAncestors, ct);
     }
 
     /// <summary>הקטגוריה לפי הנתיב שלה, עם כל תתי-הקטגוריות. null = בלי סינון. נתיב לא קיים או מוסתר = שגיאת קלט.</summary>
@@ -84,8 +122,8 @@ public sealed class CatalogQueryService(
         return Flatten([node]).Select(n => n.Id).ToList();
     }
 
-    /// <summary>מוודא שכל המותגים שהתבקשו קיימים (R1: מזהים קיימים בלבד).</summary>
-    private async Task<IReadOnlyCollection<int>> ResolveBrandsAsync(IReadOnlyCollection<int> brandIds, CancellationToken ct)
+    /// <summary>מוודא שכל המותגים שהתבקשו קיימים (R1: מזהים קיימים בלבד), ומחזיר אותם עם השם, למסנן המותג.</summary>
+    private async Task<IReadOnlyList<BrandRow>> ResolveBrandsAsync(IReadOnlyCollection<int> brandIds, CancellationToken ct)
     {
         if (brandIds.Count == 0)
         {
@@ -93,7 +131,7 @@ public sealed class CatalogQueryService(
         }
 
         var distinct = brandIds.Distinct().ToList();
-        var existing = await lookups.GetExistingBrandIdsAsync(distinct, ct);
+        var existing = await lookups.GetBrandsAsync(distinct, ct);
         if (existing.Count != distinct.Count)
         {
             throw new ValidationException(nameof(ProductQueryParameters.Brand), "אחד המותגים לא נמצא.");
@@ -141,8 +179,9 @@ public sealed class CatalogQueryService(
                     options.Add(new OptionFilter(attribute.Id, optionIds.Distinct().ToList()));
                     break;
 
-                case AttributeDataType.Boolean when values is [var flag] && bool.TryParse(flag, out var value):
-                    flags.Add(new BoolFilter(attribute.Id, value));
+                // מסנן כן/לא הוא תיבת סימון אחת באתר: רק "true". "false" היה מסנן בלי שהלקוח יוכל לראות או לבטל אותו.
+                case AttributeDataType.Boolean when values is ["true"]:
+                    flags.Add(new BoolFilter(attribute.Id, true));
                     break;
 
                 case AttributeDataType.Number when values is [var range] && TryParseRange(range, out var min, out var max):

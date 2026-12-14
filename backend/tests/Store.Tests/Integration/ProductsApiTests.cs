@@ -218,6 +218,7 @@ public sealed class ProductsApiTests(ApiFixture fixture) : IAsyncLifetime
     [InlineData("attr=no_such_attr:1", "Attr")]
     [InlineData("attr=color:999999", "Attr")]
     [InlineData("attr=sofa_bed:3-6", "Attr")]
+    [InlineData("attr=sofa_bed:false", "Attr")]
     [InlineData("brand=999999", "Brand")]
     [InlineData("priceMax=100000000000", "PriceMax")]
     [InlineData("priceMin=10.555", "PriceMin")]
