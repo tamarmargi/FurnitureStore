@@ -40,6 +40,16 @@ public class ProductVariant : ITimestamped
     /// <summary>האם אפשר להוסיף את הווריאציה לסל עכשיו, לפי Purchasable. לא נשמר במסד.</summary>
     public bool IsPurchasable => PurchasableCheck(this);
 
+    /// <summary>במבצע רק כשמחיר המבצע נמוך מהמחיר הרגיל. מחיר מבצע שווה או גבוה יותר לא נחשב מבצע (F05).</summary>
+    public static bool IsOnSaleAt(decimal price, decimal? salePrice) => salePrice < price;
+
+    /// <summary>המחיר שהלקוח משלם: מחיר המבצע כשיש מבצע תקף, אחרת המחיר הרגיל (D16).</summary>
+    public static decimal EffectivePriceOf(decimal price, decimal? salePrice) =>
+        IsOnSaleAt(price, salePrice) ? salePrice!.Value : price;
+
+    /// <summary>המחיר שהלקוח משלם על הווריאציה. לא נשמר במסד.</summary>
+    public decimal EffectivePrice => EffectivePriceOf(Price, SalePrice);
+
     /// <summary>אותו כלל Purchasable, לנתונים שנקראו מהמסד בלי הישות עצמה (למשל שורת עמוד המוצר).</summary>
     public static bool CanPurchase(bool isAvailable, int? stock) =>
         PurchasableCheck(new ProductVariant { IsAvailable = isAvailable, Stock = stock });

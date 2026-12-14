@@ -61,6 +61,7 @@ public sealed record ProductCardRow(
     decimal? MinPrice,
     decimal? MaxPrice,
     decimal? EffectiveMinPrice,
+    decimal? CompareAtPrice,
     decimal? MinSalePrice,
     bool IsInStock,
     string? ImageUrl,

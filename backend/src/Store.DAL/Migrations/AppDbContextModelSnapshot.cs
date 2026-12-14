@@ -1290,6 +1290,10 @@ namespace Store.DAL.Migrations
                     b.Property<string>("CareInstructions")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<decimal?>("CompareAtPrice")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("decimal(10,2)");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 

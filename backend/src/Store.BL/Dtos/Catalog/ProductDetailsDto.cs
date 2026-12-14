@@ -1,7 +1,8 @@
 namespace Store.BL.Dtos.Catalog;
 
 /// <summary>
-/// עמוד מוצר (R3, F06–F09). המחירים ברמת המוצר הם כמו בכרטיס: MinPrice–MaxPrice טווח רגיל, Price המחיר הנמוך בפועל.
+/// עמוד מוצר (R3, F06–F09). המחירים ברמת המוצר הם כמו בכרטיס: MinPrice–MaxPrice טווח רגיל, Price המחיר הנמוך בפועל,
+/// ו-CompareAtPrice/Savings המחיר המקורי והחיסכון שלו, עד שהלקוח בוחר וריאציה.
 /// מטריצת הווריאציות המלאה בתשובה, כדי שבחירת צבע או מידה בדפדפן לא תצטרך קריאה נוספת לשרת.
 /// במוצר "מחיר לפי הצעה" כל המחירים, כולל של אפשרויות ותוספות, null.
 /// </summary>
@@ -19,6 +20,8 @@ public sealed record ProductDetailsDto(
     decimal? MinPrice,
     decimal? MaxPrice,
     decimal? Price,
+    decimal? CompareAtPrice,
+    decimal? Savings,
     bool IsOnSale,
     bool IsInStock,
     IReadOnlyList<string> Labels,

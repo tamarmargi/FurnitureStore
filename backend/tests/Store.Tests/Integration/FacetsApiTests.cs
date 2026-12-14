@@ -193,14 +193,16 @@ public sealed class FacetsApiTests(ApiFixture fixture) : IAsyncLifetime
         Assert.Equal(0, result.Total);
     }
 
-    /// <summary>בלי קטגוריה (למשל עמוד המבצעים) יש רק מותג וטווח מחיר; בעמוד 2 אין מסננים בכלל.</summary>
+    /// <summary>
+    /// בלי קטגוריה (עמוד המבצעים) אין מסנני מאפיינים: רק קטגוריה ראשית (T-15), מותג וטווח מחיר; בעמוד 2 אין מסננים.
+    /// </summary>
     [Fact]
-    public async Task WithoutCategory_OnlyBrandAndPrice_AndNoFacetsAfterFirstPage()
+    public async Task WithoutCategory_OnlyCategoryBrandAndPrice_AndNoFacetsAfterFirstPage()
     {
         var sale = await GetAsync("onSale=true");
         var secondPage = await GetAsync("onSale=true&page=2");
 
-        Assert.All(sale.Facets!, f => Assert.Equal("brand", f.Type));
+        Assert.Equal(["category", "brand"], sale.Facets!.Select(f => f.Type));
         Assert.NotNull(sale.PriceRange);
         Assert.Null(secondPage.Facets);
         Assert.Null(secondPage.PriceRange);

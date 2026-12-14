@@ -10,8 +10,12 @@ public interface IProductRepository
     Task<IReadOnlyList<SuggestionRow>> SuggestAsync(string search, IReadOnlyCollection<int> visibleCategoryIds, int take,
         CancellationToken ct);
 
-    /// <summary>ספירות הסינון (Facets) וטווח המחיר עבור אותו סינון, למאפיינים שהתבקשו.</summary>
-    Task<ProductFacets> GetFacetsAsync(ProductFilter filter, IReadOnlyCollection<FacetAttribute> attributes, CancellationToken ct);
+    /// <summary>
+    /// ספירות הסינון (Facets) וטווח המחיר עבור אותו סינון, למאפיינים שהתבקשו. countRootCategories = גם ספירה לכל
+    /// קטגוריה ראשית (עמוד המבצעים, T-15).
+    /// </summary>
+    Task<ProductFacets> GetFacetsAsync(ProductFilter filter, IReadOnlyCollection<FacetAttribute> attributes,
+        bool countRootCategories, CancellationToken ct);
 
     /// <summary>עד take כרטיסי מוצר לפי הסינון והמיון, בלי ספירה כוללת (למוצרים דומים).</summary>
     Task<IReadOnlyList<ProductCardRow>> QueryTopCardsAsync(ProductFilter filter, CancellationToken ct);

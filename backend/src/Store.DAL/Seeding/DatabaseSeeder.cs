@@ -115,7 +115,8 @@ public sealed class DatabaseSeeder(AppDbContext db, ILogger<DatabaseSeeder> logg
                 v.Id,
                 v.Product.Name,
                 v.Sku,
-                Price = v.SalePrice ?? v.Price,
+                // אותו כלל כמו ProductVariant.EffectivePriceOf, כתוב כאן כדי שירוץ במסד.
+                Price = v.SalePrice != null && v.SalePrice < v.Price ? v.SalePrice.Value : v.Price,
                 v.Product.DeliveryFee,
                 Options = v.AttributeValues.Select(a => new { a.Attribute.Name, a.Option.Label }).ToList(),
             })

@@ -28,6 +28,7 @@ public sealed record ProductDetailsRow
     public decimal? MaxPrice { get; init; }
     public decimal? MinSalePrice { get; init; }
     public decimal? EffectiveMinPrice { get; init; }
+    public decimal? CompareAtPrice { get; init; }
     public required bool IsInStock { get; init; }
 
     public int? WarrantyYears { get; init; }

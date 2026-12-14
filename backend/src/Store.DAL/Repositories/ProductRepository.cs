@@ -32,6 +32,7 @@ public sealed class ProductRepository(AppDbContext db) : IProductRepository
             p.MinPrice,
             p.MaxPrice,
             p.EffectiveMinPrice,
+            p.CompareAtPrice,
             p.MinSalePrice,
             p.IsInStock,
             p.Images.OrderByDescending(i => i.IsMain).ThenBy(i => i.SortOrder).Select(i => i.Url).FirstOrDefault(),
@@ -68,10 +69,10 @@ public sealed class ProductRepository(AppDbContext db) : IProductRepository
     /// <summary>
     /// ספירות ה-Facets וטווח המחיר לפי הסינון הנוכחי. מאפיין שהלקוח כבר בחר בו נספר בלי הבחירה שלו עצמו,
     /// כך שאפשר להוסיף ערך נוסף ("או"). שאר המאפיינים נספרים יחד בשאילתה אחת לכל סוג. טווח המחיר בלי מסנן המחיר,
-    /// ומותגים בלי מסנן המותג.
+    /// ומותגים בלי מסנן המותג. הקטגוריות הראשיות נספרות בלי מסנן הקטגוריה, כדי שאפשר לעבור בין חדרים.
     /// </summary>
     public async Task<ProductFacets> GetFacetsAsync(ProductFilter filter, IReadOnlyCollection<FacetAttribute> attributes,
-        CancellationToken ct)
+        bool countRootCategories, CancellationToken ct)
     {
         var selected = filter.Options.Select(o => o.AttributeId)
             .Concat(filter.Flags.Select(f => f.AttributeId))
@@ -104,7 +105,32 @@ public sealed class ProductRepository(AppDbContext db) : IProductRepository
             .Select(g => new PriceSpan(g.Min(p => p.EffectiveMinPrice!.Value), g.Max(p => p.EffectiveMinPrice!.Value)))
             .FirstOrDefaultAsync(ct);
 
-        return new ProductFacets(options, flags, numbers, brands, price);
+        var rootCategories = countRootCategories ? await CountRootCategoriesAsync(filter, ct) : [];
+
+        return new ProductFacets(options, flags, numbers, brands, price, rootCategories);
+    }
+
+    /// <summary>
+    /// GROUP BY אחד לפי הקטגוריה הראשית של כל שיוך מוצג (העץ עמוק עד 3 רמות, ולכן השורש הוא הקטגוריה, האב או
+    /// הסב), ומספר המוצרים השונים בכל אחת. מוצר בשתי תתי-קטגוריות של אותו חדר נספר פעם אחת.
+    /// </summary>
+    private async Task<List<CategoryCount>> CountRootCategoriesAsync(ProductFilter filter, CancellationToken ct)
+    {
+        var productIds = Filter(filter, exceptCategory: true).Select(p => p.Id);
+        var visible = filter.VisibleCategoryIds;
+
+        return await db.ProductCategories
+            .Where(pc => visible.Contains(pc.CategoryId) && productIds.Contains(pc.ProductId))
+            .Select(pc => new
+            {
+                RootId = pc.Category.ParentId == null ? pc.CategoryId
+                    : pc.Category.Parent!.ParentId == null ? pc.Category.ParentId.Value
+                    : pc.Category.Parent.ParentId.Value,
+                pc.ProductId,
+            })
+            .GroupBy(x => x.RootId)
+            .Select(g => new CategoryCount(g.Key, g.Select(x => x.ProductId).Distinct().Count()))
+            .ToListAsync(ct);
     }
 
     /// <summary>
@@ -149,6 +175,7 @@ public sealed class ProductRepository(AppDbContext db) : IProductRepository
                 MaxPrice = p.MaxPrice,
                 MinSalePrice = p.MinSalePrice,
                 EffectiveMinPrice = p.EffectiveMinPrice,
+                CompareAtPrice = p.CompareAtPrice,
                 IsInStock = p.IsInStock,
                 WarrantyYears = p.WarrantyYears,
                 LeadTimeMinDays = p.LeadTimeMinDays,
@@ -296,10 +323,10 @@ public sealed class ProductRepository(AppDbContext db) : IProductRepository
     /// הפרמטרים except* משמשים את ה-Facets: אותו סינון בדיוק, בלי התנאי של מה שסופרים כרגע (T-12).
     /// </summary>
     private IQueryable<Product> Filter(ProductFilter filter, int? exceptAttributeId = null, bool exceptPrice = false,
-        bool exceptBrand = false)
+        bool exceptBrand = false, bool exceptCategory = false)
     {
         // הקטגוריה שנבחרה כבר מכילה רק קטגוריות מוצגות, ולכן תנאי EXISTS אחד מספיק.
-        var categoryScope = filter.CategoryIds ?? filter.VisibleCategoryIds;
+        var categoryScope = exceptCategory ? filter.VisibleCategoryIds : filter.CategoryIds ?? filter.VisibleCategoryIds;
         var query = db.Products
             .AsNoTracking()
             .Where(p => p.Status == ProductStatus.Published && p.Categories.Any(pc => categoryScope.Contains(pc.CategoryId)));

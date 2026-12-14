@@ -9,6 +9,26 @@ namespace Store.BL.Mapping;
 public static class FacetMapping
 {
     public const string BrandCode = "brand";
+    public const string CategoryCode = "category";
+
+    /// <summary>
+    /// מסנן החדרים בעמוד המבצעים: כל קטגוריה ראשית שיש בה מוצרים, בסדר התפריט. Value הוא הנתיב שנשלח בפרמטר
+    /// category. קטגוריה מסומנת אם היא נבחרה או שנבחרה תת-קטגוריה שלה. null כשאין קטגוריה להציג.
+    /// </summary>
+    public static FacetDto? ToCategoryFacet(IReadOnlyList<CategoryTreeDto> roots, IReadOnlyList<CategoryCount> counts,
+        string? selectedPath)
+    {
+        var byId = counts.ToDictionary(c => c.CategoryId, c => c.Count);
+        var values = roots
+            .Select(r => (Root: r, Count: byId.GetValueOrDefault(r.Id),
+                Selected: selectedPath is not null
+                          && (selectedPath == r.Path || selectedPath.StartsWith(r.Path + "/", StringComparison.Ordinal))))
+            .Where(v => v.Count > 0 || v.Selected)
+            .Select(v => new FacetValueDto(v.Root.Path, v.Root.Name, null, null, v.Count, v.Selected))
+            .ToList();
+
+        return values.Count == 0 ? null : new FacetDto(CategoryCode, "קטגוריה", "category", null, values, null, null);
+    }
 
     /// <summary>
     /// מסנן לכל מאפיין שיש לו ערכים להציג, ובסוף מסנן מותג. ערך מוצג אם יש לו מוצרים, או אם הלקוח כבר בחר בו

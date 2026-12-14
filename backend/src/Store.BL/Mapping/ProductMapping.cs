@@ -26,6 +26,8 @@ public static class ProductMapping
             row.MinPrice,
             row.MaxPrice,
             Price: row.EffectiveMinPrice,
+            row.CompareAtPrice,
+            Savings: row.CompareAtPrice - row.EffectiveMinPrice,
             isOnSale,
             row.IsInStock,
             labels,

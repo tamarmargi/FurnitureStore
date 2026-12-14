@@ -17,6 +17,9 @@ public sealed record NumberSpan(int AttributeId, decimal Min, decimal Max);
 /// <summary>כמה מוצרים יש לכל מותג.</summary>
 public sealed record BrandCount(int BrandId, string Name, int Count);
 
+/// <summary>כמה מוצרים שונים יש בקטגוריה ראשית אחת, כולל כל תתי-הקטגוריות שלה (מסנן החדרים בעמוד המבצעים).</summary>
+public sealed record CategoryCount(int CategoryId, int Count);
+
 /// <summary>המחיר הנמוך והגבוה בין המוצרים, לסליידר המחיר.</summary>
 public sealed record PriceSpan(decimal Min, decimal Max);
 
@@ -26,7 +29,8 @@ public sealed record ProductFacets(
     IReadOnlyList<FlagCount> Flags,
     IReadOnlyList<NumberSpan> Numbers,
     IReadOnlyList<BrandCount> Brands,
-    PriceSpan? Price);
+    PriceSpan? Price,
+    IReadOnlyList<CategoryCount> RootCategories);
 
 /// <summary>מאפיין שמוצג כמסנן בקטגוריה, עם הערכים שלו בסדר התצוגה.</summary>
 public sealed record FilterAttributeRow(

@@ -31,6 +31,11 @@ public class Product : ITimestamped
     public decimal? MinSalePrice { get; set; }
     /// <summary>המחיר הנמוך שהלקוח משלם בפועל, מבצע אם יש. משמש לסינון ולמיון לפי מחיר (D16).</summary>
     public decimal? EffectiveMinPrice { get; set; }
+    /// <summary>
+    /// המחיר הרגיל של הווריאציה שקובעת את EffectiveMinPrice, כשהיא במבצע: המחיר המקורי שמוצג מחוק בכרטיס (F04, F08).
+    /// null כשהווריאציה הזולה לא במבצע.
+    /// </summary>
+    public decimal? CompareAtPrice { get; set; }
     public bool IsInStock { get; set; }
     public int SalesCount { get; set; }
 
@@ -74,6 +79,8 @@ public class Product : ITimestamped
     /// המחירים מחושבים רק מווריאציות שאפשר לקנות (D23), כדי ש"החל מ" יציג מחיר שהלקוח באמת ימצא.
     /// אם אף וריאציה לא זמינה, מחושבים מכל הווריאציות, כדי שהמוצר עדיין יציג מחיר.
     /// במוצר "מחיר לפי הצעה" אין מחירים באתר, ולכן כל שדות המחיר null.
+    /// מבצע נחשב רק כשמחיר המבצע נמוך מהמחיר הרגיל. המחיר המקורי בכרטיס הוא של הווריאציה הזולה בפועל, ואם יש כמה
+    /// כאלה, של זו עם המחיר הרגיל הגבוה (החיסכון הגדול).
     /// </summary>
     public void RecalculateFromVariants()
     {
@@ -86,7 +93,12 @@ public class Product : ITimestamped
 
         MinPrice = priced.Count > 0 ? priced.Min(v => v.Price) : null;
         MaxPrice = priced.Count > 0 ? priced.Max(v => v.Price) : null;
-        MinSalePrice = priced.Where(v => v.SalePrice is not null).Select(v => v.SalePrice).Min();
-        EffectiveMinPrice = priced.Count > 0 ? priced.Min(v => v.SalePrice ?? v.Price) : null;
+        MinSalePrice = priced.Where(v => ProductVariant.IsOnSaleAt(v.Price, v.SalePrice)).Select(v => v.SalePrice).Min();
+        EffectiveMinPrice = priced.Count > 0 ? priced.Min(v => v.EffectivePrice) : null;
+
+        var cheapest = priced.Where(v => v.EffectivePrice == EffectiveMinPrice).MaxBy(v => v.Price);
+        CompareAtPrice = cheapest is not null && ProductVariant.IsOnSaleAt(cheapest.Price, cheapest.SalePrice)
+            ? cheapest.Price
+            : null;
     }
 }

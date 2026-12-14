@@ -7,7 +7,8 @@ namespace Store.BL.Dtos.Catalog;
 public sealed record FacetValueDto(string Value, string Label, string? HexColor, string? SwatchUrl, int Count, bool Selected);
 
 /// <summary>
-/// מסנן אחד בצד עמוד הקטגוריה. Type: option (בחירה מרשימה), boolean (כן/לא), range (טווח מספרי, Min/Max), brand.
+/// מסנן אחד בצד עמוד הקטגוריה. Type: option (בחירה מרשימה), boolean (כן/לא), range (טווח מספרי, Min/Max), brand,
+/// category (קטגוריות ראשיות בעמוד המבצעים; Value הוא הנתיב לפרמטר category).
 /// Code הוא מה שנכתב לפני הנקודתיים בפרמטר attr.
 /// </summary>
 public sealed record FacetDto(

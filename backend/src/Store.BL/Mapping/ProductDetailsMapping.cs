@@ -39,6 +39,8 @@ public static class ProductDetailsMapping
             MinPrice: isQuote ? null : row.MinPrice,
             MaxPrice: isQuote ? null : row.MaxPrice,
             Price: isQuote ? null : row.EffectiveMinPrice,
+            CompareAtPrice: isQuote ? null : row.CompareAtPrice,
+            Savings: isQuote ? null : row.CompareAtPrice - row.EffectiveMinPrice,
             isOnSale && !isQuote,
             row.IsInStock,
             ProductMapping.LabelsOf(row.Labels, row.SaleType, isOnSale, row.IsInStock),
@@ -96,8 +98,8 @@ public static class ProductDetailsMapping
     private static ProductVariantDto ToVariantDto(ProductVariantRow v, ProductDetailsRow product, bool isQuote,
         Func<int, int> orderOf)
     {
-        var price = v.SalePrice ?? v.Price;
-        var savings = v.SalePrice < v.Price ? v.Price - v.SalePrice : null;
+        var price = ProductVariant.EffectivePriceOf(v.Price, v.SalePrice);
+        var savings = ProductVariant.IsOnSaleAt(v.Price, v.SalePrice) ? v.Price - price : (decimal?)null;
         var hasOwnLeadTime = v.LeadTimeMinDays is not null || v.LeadTimeMaxDays is not null;
 
         return new ProductVariantDto(

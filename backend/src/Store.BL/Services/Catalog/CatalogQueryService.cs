@@ -97,12 +97,19 @@ public sealed class CatalogQueryService(
             return new ProductListDto(items, paged.Page, paged.PageSize, paged.Total, paged.HasMore, null, null);
         }
 
+        // עמוד המבצעים (F05) מרכז מוצרים מכל החדרים, ולכן מציג גם מסנן לפי קטגוריה ראשית, עם ספירה.
         var filterAttributes = await GetFilterAttributesAsync(parameters.Category, allNodes, ct);
         var facets = await products.GetFacetsAsync(
-            filter, filterAttributes.Select(a => new FacetAttribute(a.Id, a.DataType)).ToList(), ct);
+            filter, filterAttributes.Select(a => new FacetAttribute(a.Id, a.DataType)).ToList(), parameters.OnSale, ct);
+
+        var facetDtos = FacetMapping.ToFacetDtos(filterAttributes, facets, filter, selectedBrands);
+        if (parameters.OnSale && FacetMapping.ToCategoryFacet(tree, facets.RootCategories, parameters.Category) is { } categoryFacet)
+        {
+            facetDtos = facetDtos.Prepend(categoryFacet).ToList();
+        }
 
         return new ProductListDto(items, paged.Page, paged.PageSize, paged.Total, paged.HasMore,
-            FacetMapping.ToFacetDtos(filterAttributes, facets, filter, selectedBrands), FacetMapping.ToPriceRangeDto(facets.Price));
+            facetDtos, FacetMapping.ToPriceRangeDto(facets.Price));
     }
 
     /// <summary>
