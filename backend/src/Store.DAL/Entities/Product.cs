@@ -55,17 +55,27 @@ public class Product : ITimestamped
     public List<RelatedProduct> RelatedProducts { get; set; } = [];
 
     /// <summary>
-    /// מחשב מחדש את השדות שנגזרים מהווריאציות (טווח מחיר, מחיר אפקטיבי, זמינות). נקרא אחרי כל שינוי בווריאציות.
+    /// מחשב מחדש את השדות שנגזרים מהווריאציות (טווח מחיר, מחיר אפקטיבי, זמינות). נקרא אחרי כל שינוי בווריאציות,
+    /// כולל ירידת מלאי לאפס.
+    /// המחירים מחושבים רק מווריאציות שאפשר לקנות (D23), כדי ש"החל מ" יציג מחיר שהלקוח באמת ימצא.
+    /// אם אף וריאציה לא זמינה, מחושבים מכל הווריאציות, כדי שהמוצר עדיין יציג מחיר.
     /// במוצר "מחיר לפי הצעה" אין מחירים באתר, ולכן כל שדות המחיר null.
     /// </summary>
     public void RecalculateFromVariants()
     {
-        var priced = SaleType == SaleType.Purchase ? Variants : [];
+        var purchasable = Variants.Where(IsPurchasable).ToList();
+        IsInStock = purchasable.Count > 0;
+
+        var priced = SaleType != SaleType.Purchase ? []
+            : purchasable.Count > 0 ? purchasable
+            : Variants;
 
         MinPrice = priced.Count > 0 ? priced.Min(v => v.Price) : null;
         MaxPrice = priced.Count > 0 ? priced.Max(v => v.Price) : null;
         MinSalePrice = priced.Where(v => v.SalePrice is not null).Select(v => v.SalePrice).Min();
         EffectiveMinPrice = priced.Count > 0 ? priced.Min(v => v.SalePrice ?? v.Price) : null;
-        IsInStock = Variants.Any(v => v.IsAvailable && v.Stock is null or > 0);
     }
+
+    /// <summary>וריאציה שאפשר להוסיף לסל: מסומנת זמינה, ויש לה מלאי או שהיא בייצור לפי הזמנה (Stock = null).</summary>
+    private static bool IsPurchasable(ProductVariant variant) => variant.IsAvailable && variant.Stock is null or > 0;
 }

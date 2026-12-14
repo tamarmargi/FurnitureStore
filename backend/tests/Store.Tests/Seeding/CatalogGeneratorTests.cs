@@ -74,7 +74,10 @@ public sealed class CatalogGeneratorTests
             }
             else
             {
-                Assert.Equal(p.Variants.Min(v => v.SalePrice ?? v.Price), p.EffectiveMinPrice);
+                // D23: המחיר מחושב מהווריאציות שאפשר לקנות, ורק אם אין כאלה, מכולן.
+                var purchasable = p.Variants.Where(v => v.IsAvailable && v.Stock is null or > 0).ToList();
+                var priced = purchasable.Count > 0 ? purchasable : p.Variants;
+                Assert.Equal(priced.Min(v => v.SalePrice ?? v.Price), p.EffectiveMinPrice);
                 Assert.True(p.EffectiveMinPrice <= p.MinPrice);
                 Assert.All(p.Variants, v => Assert.True(v.SalePrice is null || v.SalePrice < v.Price));
             }
