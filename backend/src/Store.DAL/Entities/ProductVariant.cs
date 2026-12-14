@@ -1,3 +1,5 @@
+using System.Linq.Expressions;
+
 namespace Store.DAL.Entities;
 
 /// <summary>
@@ -25,4 +27,16 @@ public class ProductVariant : ITimestamped
     public byte[] RowVersion { get; set; } = [];
 
     public List<VariantAttributeValue> AttributeValues { get; set; } = [];
+
+    /// <summary>
+    /// הכלל היחיד ל"וריאציה שאפשר לקנות" (D23): מסומנת זמינה, ויש לה מלאי או שהיא בייצור לפי הזמנה (Stock = null).
+    /// כ-Expression, כדי שהשאילתות במסד (סינון, דוגמאות צבע) והחישוב בזיכרון (מחיר) ישתמשו באותו תנאי בדיוק.
+    /// </summary>
+    public static readonly Expression<Func<ProductVariant, bool>> Purchasable =
+        v => v.IsAvailable && (v.Stock == null || v.Stock > 0);
+
+    private static readonly Func<ProductVariant, bool> PurchasableCheck = Purchasable.Compile();
+
+    /// <summary>האם אפשר להוסיף את הווריאציה לסל עכשיו, לפי Purchasable. לא נשמר במסד.</summary>
+    public bool IsPurchasable => PurchasableCheck(this);
 }

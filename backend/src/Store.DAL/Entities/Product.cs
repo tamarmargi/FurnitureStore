@@ -63,7 +63,7 @@ public class Product : ITimestamped
     /// </summary>
     public void RecalculateFromVariants()
     {
-        var purchasable = Variants.Where(IsPurchasable).ToList();
+        var purchasable = Variants.Where(v => v.IsPurchasable).ToList();
         IsInStock = purchasable.Count > 0;
 
         var priced = SaleType != SaleType.Purchase ? []
@@ -75,7 +75,4 @@ public class Product : ITimestamped
         MinSalePrice = priced.Where(v => v.SalePrice is not null).Select(v => v.SalePrice).Min();
         EffectiveMinPrice = priced.Count > 0 ? priced.Min(v => v.SalePrice ?? v.Price) : null;
     }
-
-    /// <summary>וריאציה שאפשר להוסיף לסל: מסומנת זמינה, ויש לה מלאי או שהיא בייצור לפי הזמנה (Stock = null).</summary>
-    private static bool IsPurchasable(ProductVariant variant) => variant.IsAvailable && variant.Stock is null or > 0;
 }

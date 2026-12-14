@@ -1,0 +1,40 @@
+using Store.BL.Dtos.Catalog;
+using Store.DAL.Entities;
+using Store.DAL.Repositories;
+
+namespace Store.BL.Mapping;
+
+/// <summary>המרה מפורשת משורות המסד של מוצרים ל-DTOs שחוזרים ללקוח.</summary>
+public static class ProductMapping
+{
+    /// <summary>שורת כרטיס מהמסד ל-DTO, כולל רשימת התוויות שהכרטיס מציג.</summary>
+    public static ProductCardDto ToCardDto(this ProductCardRow row)
+    {
+        var isOnSale = row.MinSalePrice is not null;
+        var labels = new (bool Show, string Name)[]
+            {
+                (isOnSale, "Sale"),
+                (row.Labels.HasFlag(ProductLabels.New), "New"),
+                (row.Labels.HasFlag(ProductLabels.BestSeller), "BestSeller"),
+                (row.Labels.HasFlag(ProductLabels.CustomMade), "CustomMade"),
+                (!row.IsInStock && row.SaleType == SaleType.Purchase, "OutOfStock"),
+            }
+            .Where(l => l.Show)
+            .Select(l => l.Name)
+            .ToList();
+
+        return new ProductCardDto(
+            row.Id,
+            row.Name,
+            row.Slug,
+            row.ImageUrl,
+            IsPriceOnRequest: row.SaleType == SaleType.Quote,
+            row.MinPrice,
+            row.MaxPrice,
+            Price: row.EffectiveMinPrice,
+            isOnSale,
+            row.IsInStock,
+            labels,
+            row.Swatches.Select(s => new SwatchDto(s.OptionId, s.Label, s.HexColor, s.SwatchUrl)).ToList());
+    }
+}

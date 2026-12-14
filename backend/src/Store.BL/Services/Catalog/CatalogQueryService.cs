@@ -1,6 +1,13 @@
+using System.Globalization;
+using FluentValidation;
 using Store.BL.Caching;
 using Store.BL.Dtos.Catalog;
+using Store.BL.Dtos.Common;
+using Store.BL.Mapping;
+using Store.BL.Validation;
+using Store.DAL.Entities;
 using Store.DAL.Repositories;
+using ValidationException = Store.BL.Exceptions.ValidationException;
 
 namespace Store.BL.Services.Catalog;
 
@@ -9,14 +16,165 @@ public interface ICatalogQueryService
 {
     /// <summary>עץ הקטגוריות המוצגות, עם "החל מ" לכל קטגוריה. מגיע מה-Cache.</summary>
     Task<IReadOnlyList<CategoryTreeDto>> GetCategoryTreeAsync(CancellationToken ct);
+
+    /// <summary>עמוד אחד של מוצרים לפי הסינון והמיון (R1). קלט לא תקין זורק ValidationException.</summary>
+    Task<PagedResult<ProductCardDto>> GetProductsAsync(ProductQueryParameters parameters, CancellationToken ct);
 }
 
 /// <summary>מימוש השליפות מעל ה-Repositories, עם Cache לנתונים שנקראים בכל עמוד.</summary>
-public sealed class CatalogQueryService(ICategoryRepository categories, ICatalogCache cache) : ICatalogQueryService
+public sealed class CatalogQueryService(
+    ICategoryRepository categories,
+    IProductRepository products,
+    ICatalogLookupRepository lookups,
+    ICatalogCache cache,
+    IValidator<ProductQueryParameters> productQueryValidator) : ICatalogQueryService
 {
     /// <summary>מחזיר את העץ מה-Cache, וטוען אותו מהמסד רק כשאין בו.</summary>
     public Task<IReadOnlyList<CategoryTreeDto>> GetCategoryTreeAsync(CancellationToken ct) =>
         cache.GetCategoryTreeAsync(LoadCategoryTreeAsync, ct);
+
+    /// <summary>
+    /// בודק את הפרמטרים, מתרגם קטגוריה ומאפיינים למזהים, ומריץ שאילתה אחת במסד.
+    /// הקטגוריות המוצגות לקוחות מהעץ שב-Cache, כך שהכלל "קטגוריה מוצגת רק אם כל האבות שלה מוצגים" נמצא במקום אחד.
+    /// </summary>
+    public async Task<PagedResult<ProductCardDto>> GetProductsAsync(ProductQueryParameters parameters, CancellationToken ct)
+    {
+        await productQueryValidator.EnsureValidAsync(parameters, ct);
+
+        var tree = await GetCategoryTreeAsync(ct);
+        var allNodes = Flatten(tree).ToList();
+
+        var filter = new ProductFilter
+        {
+            VisibleCategoryIds = allNodes.Select(n => n.Id).ToList(),
+            CategoryIds = ResolveCategory(parameters.Category, allNodes),
+            PriceMin = parameters.PriceMin,
+            PriceMax = parameters.PriceMax,
+            BrandIds = await ResolveBrandsAsync(parameters.Brand, ct),
+            InStockOnly = parameters.InStock,
+            OnSaleOnly = parameters.OnSale,
+            Sort = parameters.Sort switch
+            {
+                "bestSelling" => ProductSort.BestSelling,
+                "price" => ProductSort.Price,
+                "newest" => ProductSort.Newest,
+                _ => ProductSort.Recommended,
+            },
+            Descending = parameters.Dir switch { "asc" => false, "desc" => true, _ => null },
+            Skip = parameters.Skip,
+            Take = parameters.PageSize,
+        };
+        filter = await ResolveAttributesAsync(parameters.AttrTokens.ToList(), filter, ct);
+
+        var page = await products.QueryCardsAsync(filter, ct);
+        return new PagedResult<ProductCardDto>(
+            page.Items.Select(r => r.ToCardDto()).ToList(), parameters.Page, parameters.PageSize, page.Total);
+    }
+
+    /// <summary>הקטגוריה לפי הנתיב שלה, עם כל תתי-הקטגוריות. null = בלי סינון. נתיב לא קיים או מוסתר = שגיאת קלט.</summary>
+    private static IReadOnlyCollection<int>? ResolveCategory(string? path, IReadOnlyList<CategoryTreeDto> nodes)
+    {
+        if (path is null)
+        {
+            return null;
+        }
+
+        var node = nodes.FirstOrDefault(n => n.Path == path)
+                   ?? throw new ValidationException(nameof(ProductQueryParameters.Category), "הקטגוריה לא נמצאה.");
+        return Flatten([node]).Select(n => n.Id).ToList();
+    }
+
+    /// <summary>מוודא שכל המותגים שהתבקשו קיימים (R1: מזהים קיימים בלבד).</summary>
+    private async Task<IReadOnlyCollection<int>> ResolveBrandsAsync(IReadOnlyCollection<int> brandIds, CancellationToken ct)
+    {
+        if (brandIds.Count == 0)
+        {
+            return [];
+        }
+
+        var distinct = brandIds.Distinct().ToList();
+        var existing = await lookups.GetExistingBrandIdsAsync(distinct, ct);
+        if (existing.Count != distinct.Count)
+        {
+            throw new ValidationException(nameof(ProductQueryParameters.Brand), "אחד המותגים לא נמצא.");
+        }
+
+        return existing;
+    }
+
+    /// <summary>
+    /// מתרגם "קוד:ערך" למסננים לפי סוג המאפיין: ערכים מרשימה (או ביניהם), כן/לא, או טווח מספרי.
+    /// קוד לא מוכר, ערך שלא שייך למאפיין, או מאפיין טקסט (שלא מסננים לפיו) = שגיאת קלט.
+    /// </summary>
+    private async Task<ProductFilter> ResolveAttributesAsync(IReadOnlyList<string> tokens, ProductFilter filter, CancellationToken ct)
+    {
+        if (tokens.Count == 0)
+        {
+            return filter;
+        }
+
+        var parsed = tokens.Select(t => t.Split(':', 2)).Select(p => (Code: p[0], Value: p[1])).ToList();
+        var attributes = (await lookups.GetAttributesByCodesAsync(parsed.Select(p => p.Code).Distinct().ToList(), ct))
+            .ToDictionary(a => a.Code);
+
+        var options = new List<OptionFilter>();
+        var flags = new List<BoolFilter>();
+        var ranges = new List<RangeFilter>();
+
+        foreach (var group in parsed.GroupBy(p => p.Code))
+        {
+            if (!attributes.TryGetValue(group.Key, out var attribute))
+            {
+                throw AttrError($"המאפיין '{group.Key}' לא קיים.");
+            }
+
+            var values = group.Select(p => p.Value).ToList();
+            switch (attribute.DataType)
+            {
+                case AttributeDataType.Option or AttributeDataType.MultiOption:
+                    var optionIds = values.Select(v => int.TryParse(v, out var id) ? id : 0).ToList();
+                    if (optionIds.Any(id => !attribute.OptionIds.Contains(id)))
+                    {
+                        throw AttrError($"ערך לא קיים במאפיין '{attribute.Code}'.");
+                    }
+
+                    options.Add(new OptionFilter(attribute.Id, optionIds.Distinct().ToList()));
+                    break;
+
+                case AttributeDataType.Boolean when values is [var flag] && bool.TryParse(flag, out var value):
+                    flags.Add(new BoolFilter(attribute.Id, value));
+                    break;
+
+                case AttributeDataType.Number when values is [var range] && TryParseRange(range, out var min, out var max):
+                    ranges.Add(new RangeFilter(attribute.Id, min, max));
+                    break;
+
+                default:
+                    throw AttrError($"אי אפשר לסנן כך לפי המאפיין '{attribute.Code}'.");
+            }
+        }
+
+        return filter with { Options = options, Flags = flags, Ranges = ranges };
+    }
+
+    /// <summary>"3-6", "3-", "-6" או מספר בודד "4" (בדיוק). מחזיר false למינימום גדול מהמקסימום.</summary>
+    private static bool TryParseRange(string text, out decimal? min, out decimal? max)
+    {
+        var parts = text.Split('-');
+        min = Parse(parts[0]);
+        max = parts.Length == 1 ? min : Parse(parts[1]);
+        return parts.Length <= 2 && (min is not null || max is not null) && !(min > max);
+
+        static decimal? Parse(string s) =>
+            decimal.TryParse(s, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var d) ? d : null;
+    }
+
+    /// <summary>שגיאת קלט בשדה attr.</summary>
+    private static ValidationException AttrError(string message) => new(nameof(ProductQueryParameters.Attr), message);
+
+    /// <summary>כל הצמתים בעץ, כולל הצאצאים, ברשימה שטוחה.</summary>
+    private static IEnumerable<CategoryTreeDto> Flatten(IEnumerable<CategoryTreeDto> nodes) =>
+        nodes.SelectMany(n => Flatten(n.Children).Prepend(n));
 
     /// <summary>
     /// שתי שאילתות: הקטגוריות המוצגות, והמחיר הנמוך הישיר לכל קטגוריה. העץ נבנה מהשורשים, כך שקטגוריה
@@ -40,6 +198,7 @@ public sealed class CatalogQueryService(ICategoryRepository categories, ICatalog
         IReadOnlyDictionary<int, decimal> directPrices)
     {
         var path = parentPath is null ? row.Slug : $"{parentPath}/{row.Slug}";
+
         // לקריאה בלבד: אותו עץ משותף לכל הבקשות מה-Cache, ואסור שמישהו ישנה אותו.
         var children = childrenOf[row.Id]
             .Select(child => BuildNode(child, path, childrenOf, directPrices))
