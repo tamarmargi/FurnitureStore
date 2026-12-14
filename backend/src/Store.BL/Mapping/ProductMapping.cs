@@ -15,17 +15,7 @@ public static class ProductMapping
     public static ProductCardDto ToCardDto(this ProductCardRow row)
     {
         var isOnSale = row.MinSalePrice is not null;
-        var labels = new (bool Show, string Name)[]
-            {
-                (isOnSale, "Sale"),
-                (row.Labels.HasFlag(ProductLabels.New), "New"),
-                (row.Labels.HasFlag(ProductLabels.BestSeller), "BestSeller"),
-                (row.Labels.HasFlag(ProductLabels.CustomMade), "CustomMade"),
-                (!row.IsInStock && row.SaleType == SaleType.Purchase, "OutOfStock"),
-            }
-            .Where(l => l.Show)
-            .Select(l => l.Name)
-            .ToList();
+        var labels = LabelsOf(row.Labels, row.SaleType, isOnSale, row.IsInStock);
 
         return new ProductCardDto(
             row.Id,
@@ -41,4 +31,18 @@ public static class ProductMapping
             labels,
             row.Swatches.Select(s => new SwatchDto(s.OptionId, s.Label, s.HexColor, s.SwatchUrl)).ToList());
     }
+
+    /// <summary>התוויות שמוצגות על המוצר, באותו סדר בכרטיס ובעמוד המוצר: Sale, New, BestSeller, CustomMade, OutOfStock.</summary>
+    internal static List<string> LabelsOf(ProductLabels labels, SaleType saleType, bool isOnSale, bool isInStock) =>
+        new (bool Show, string Name)[]
+            {
+                (isOnSale, "Sale"),
+                (labels.HasFlag(ProductLabels.New), "New"),
+                (labels.HasFlag(ProductLabels.BestSeller), "BestSeller"),
+                (labels.HasFlag(ProductLabels.CustomMade), "CustomMade"),
+                (!isInStock && saleType == SaleType.Purchase, "OutOfStock"),
+            }
+            .Where(l => l.Show)
+            .Select(l => l.Name)
+            .ToList();
 }

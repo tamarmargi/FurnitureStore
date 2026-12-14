@@ -1,9 +1,11 @@
 using System.Globalization;
 using FluentValidation;
 using Store.BL.Caching;
+using Store.BL.Domain;
 using Store.BL.Dtos.Catalog;
 using Store.BL.Dtos.Common;
 using Store.BL.Mapping;
+using Store.BL.Results;
 using Store.BL.Validation;
 using Store.DAL.Entities;
 using Store.DAL.Repositories;
@@ -26,6 +28,11 @@ public interface ICatalogQueryService
 
     /// <summary>השלמה אוטומטית לשורת החיפוש (F02, R2): עד 6 מוצרים עם תמונה ומחיר, וקטגוריות מתאימות.</summary>
     Task<SuggestionsDto> SuggestAsync(SuggestQuery query, CancellationToken ct);
+
+    /// <summary>
+    /// עמוד מוצר לפי Slug (R3): המוצר אם הוא מוצג, הפניה ל-Slug הנוכחי אם הכתובת השתנתה, או "לא נמצא" עם מוצרים דומים.
+    /// </summary>
+    Task<ProductPageResult> GetProductPageAsync(string slug, CancellationToken ct);
 }
 
 /// <summary>מימוש השליפות מעל ה-Repositories, עם Cache לנתונים שנקראים בכל עמוד.</summary>
@@ -38,6 +45,8 @@ public sealed class CatalogQueryService(
     IValidator<SuggestQuery> suggestValidator) : ICatalogQueryService
 {
     private const int MaxCategorySuggestions = 3;
+    private const int SimilarProductsCount = 8;
+    private const int MaxRedirectHops = 5;
 
     /// <summary>מחזיר את העץ מה-Cache, וטוען אותו מהמסד רק כשאין בו.</summary>
     public Task<IReadOnlyList<CategoryTreeDto>> GetCategoryTreeAsync(CancellationToken ct) =>
@@ -108,14 +117,16 @@ public sealed class CatalogQueryService(
             return [];
         }
 
-        // מהשורש אל הקטגוריה: נתיב קצר יותר = קטגוריה גבוהה יותר בעץ.
-        var selfAndAncestors = nodes
-            .Where(n => n.Path == categoryPath || categoryPath.StartsWith(n.Path + "/", StringComparison.Ordinal))
-            .OrderBy(n => n.Path.Length)
-            .Select(n => n.Id)
-            .ToList();
+        var selfAndAncestors = SelfAndAncestors(categoryPath, nodes).Select(n => n.Id).ToList();
         return await lookups.GetFilterAttributesAsync(selfAndAncestors, ct);
     }
+
+    /// <summary>הקטגוריה וכל האבות שלה, מהשורש אליה: נתיב קצר יותר = קטגוריה גבוהה יותר בעץ.</summary>
+    private static List<CategoryTreeDto> SelfAndAncestors(string categoryPath, IEnumerable<CategoryTreeDto> nodes) =>
+        nodes
+            .Where(n => n.Path == categoryPath || categoryPath.StartsWith(n.Path + "/", StringComparison.Ordinal))
+            .OrderBy(n => n.Path.Length)
+            .ToList();
 
     /// <summary>
     /// מוצרים מהמסד (אותו חיפוש כמו ברשימה, כך שהלחיצה על "לכל התוצאות" תראה את אותם מוצרים),
@@ -141,6 +152,109 @@ public sealed class CatalogQueryService(
             .ToList();
 
         return new SuggestionsDto(rows.Select(r => r.ToSuggestionDto()).ToList(), categories);
+    }
+
+    /// <summary>
+    /// מוצר מוצג = מפורסם ושייך לפחות לקטגוריה מוצגת אחת, אותו כלל כמו ברשימה. הקטגוריה של העמוד (פירורי הלחם,
+    /// סדר המאפיינים והמוצרים הדומים) היא הקטגוריה הראשית אם היא מוצגת, אחרת קטגוריה מוצגת אחרת של המוצר.
+    /// ה-Slugs נשמרים באותיות קטנות: בקשה באותיות אחרות, או דרך Slug ישן, מקבלת הפניה לכתובת המדויקת, כדי שלכל
+    /// מוצר תהיה כתובת אחת. העמוד המלא נטען רק אחרי שהוחלט שהמוצר מוצג.
+    /// </summary>
+    public async Task<ProductPageResult> GetProductPageAsync(string slug, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(slug) || slug.Length > ProductPaths.MaxSlugLength)
+        {
+            return new ProductPageResult.NotFound([]);
+        }
+
+        var product = await FindFollowingRedirectsAsync(slug.ToLowerInvariant(), ct);
+        if (product is null)
+        {
+            return new ProductPageResult.NotFound([]);
+        }
+
+        var nodes = Flatten(await GetCategoryTreeAsync(ct)).ToList();
+        var visibleCategories = nodes.Where(n => product.CategoryIds.Contains(n.Id)).ToList();
+        var category = visibleCategories.FirstOrDefault(n => n.Id == product.PrimaryCategoryId)
+                       ?? visibleCategories.FirstOrDefault();
+
+        if (product.Status != ProductStatus.Published || category is null)
+        {
+            var similarFrom = category ?? nodes.FirstOrDefault(n => n.Id == product.PrimaryCategoryId);
+            return new ProductPageResult.NotFound(await GetSimilarAsync(similarFrom, nodes, ct));
+        }
+
+        if (!string.Equals(product.Slug, slug, StringComparison.Ordinal))
+        {
+            return new ProductPageResult.Moved(product.Slug);
+        }
+
+        var row = await products.GetDetailsAsync(product.Id, ct);
+        if (row is null)
+        {
+            return new ProductPageResult.NotFound([]);
+        }
+
+        var chain = SelfAndAncestors(category.Path, nodes);
+        var bindings = await lookups.GetAttributeBindingsAsync(chain.Select(n => n.Id).ToList(), ct);
+        var breadcrumbs = chain.Select(n => new BreadcrumbDto(n.Id, n.Name, n.Path)).ToList();
+
+        return new ProductPageResult.Found(row.ToDetailsDto(breadcrumbs, bindings));
+    }
+
+    /// <summary>
+    /// המוצר לפי ה-Slug, ואם אין כזה, לפי שרשרת ההפניות מכתובות ישנות (עד MaxRedirectHops), כך שהלקוח מקבל
+    /// הפניה אחת ישירות לכתובת הסופית. מעגל, שרשרת ארוכה מדי, או הפניה לעמוד שאינו מוצר (למשל קטגוריה) = null.
+    /// </summary>
+    private async Task<ProductLocatorRow?> FindFollowingRedirectsAsync(string slug, CancellationToken ct)
+    {
+        var visited = new HashSet<string>(StringComparer.Ordinal);
+        var current = slug;
+        for (var hop = 0; hop <= MaxRedirectHops; hop++)
+        {
+            var product = await products.FindBySlugAsync(current, ct);
+            if (product is not null)
+            {
+                return product;
+            }
+
+            if (!visited.Add(current))
+            {
+                return null;
+            }
+
+            var target = await lookups.GetRedirectTargetAsync(ProductPaths.Of(current), ct);
+            if (target is null || !ProductPaths.TryGetSlug(target, out var next))
+            {
+                return null;
+            }
+
+            current = next.ToLowerInvariant();
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// המוצרים הדומים בעמוד "המוצר אינו זמין": המוצרים המומלצים בקטגוריה של המוצר ובתתי-הקטגוריות שלה.
+    /// בלי קטגוריה מוצגת אין מוצרים דומים.
+    /// </summary>
+    private async Task<IReadOnlyList<ProductCardDto>> GetSimilarAsync(CategoryTreeDto? category,
+        IReadOnlyList<CategoryTreeDto> nodes, CancellationToken ct)
+    {
+        if (category is null)
+        {
+            return [];
+        }
+
+        var filter = new ProductFilter
+        {
+            VisibleCategoryIds = nodes.Select(n => n.Id).ToList(),
+            CategoryIds = Flatten([category]).Select(n => n.Id).ToList(),
+            Take = SimilarProductsCount,
+        };
+        var rows = await products.QueryTopCardsAsync(filter, ct);
+        return rows.Select(r => r.ToCardDto()).ToList();
     }
 
     /// <summary>הקטגוריה לפי הנתיב שלה, עם כל תתי-הקטגוריות. null = בלי סינון. נתיב לא קיים או מוסתר = שגיאת קלט.</summary>

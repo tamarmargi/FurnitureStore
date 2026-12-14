@@ -2,11 +2,12 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using Store.Api.Startup;
 using Store.BL.Dtos.Catalog;
+using Store.BL.Results;
 using Store.BL.Services.Catalog;
 
 namespace Store.Api.Controllers;
 
-/// <summary>רשימת המוצרים באתר: קטגוריה, מבצעים, וסינון.</summary>
+/// <summary>המוצרים באתר: רשימה עם סינון, השלמה אוטומטית לחיפוש, ועמוד מוצר.</summary>
 [ApiController]
 [Route("api/products")]
 public sealed class ProductsController(ICatalogQueryService catalog) : ControllerBase
@@ -28,4 +29,34 @@ public sealed class ProductsController(ICatalogQueryService catalog) : Controlle
     [EnableRateLimiting(RateLimitingStartup.SearchPolicy)]
     public async Task<ActionResult<SuggestionsDto>> Suggest([FromQuery] SuggestQuery query, CancellationToken ct) =>
         Ok(await catalog.SuggestAsync(query, ct));
+
+    /// <summary>
+    /// עמוד מוצר לפי Slug (R3, F06–F09). 200 עם המוצר ומטריצת הווריאציות המלאה. 301 ל-Slug הנוכחי כשהכתובת השתנתה.
+    /// 404 עם ProblemDetails "המוצר אינו זמין" ו-similarProducts כשהמוצר לא קיים או לא מוצג.
+    /// </summary>
+    [HttpGet("{slug}")]
+    [ProducesResponseType(StatusCodes.Status301MovedPermanently)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<ProductDetailsDto>> GetBySlug(string slug, CancellationToken ct)
+    {
+        return await catalog.GetProductPageAsync(slug, ct) switch
+        {
+            ProductPageResult.Found f => Ok(f.Product),
+            ProductPageResult.Moved m => RedirectPermanent($"/api/products/{Uri.EscapeDataString(m.Slug)}"),
+            ProductPageResult.NotFound n => ProductNotFound(n.SimilarProducts),
+            _ => throw new InvalidOperationException("Unhandled product page result."),
+        };
+    }
+
+    /// <summary>404 בפורמט ProblemDetails, עם המוצרים הדומים כשדה נוסף.</summary>
+    private ObjectResult ProductNotFound(IReadOnlyList<ProductCardDto> similarProducts)
+    {
+        var problem = ProblemDetailsFactory.CreateProblemDetails(HttpContext, StatusCodes.Status404NotFound, "המוצר אינו זמין.");
+        problem.Extensions["similarProducts"] = similarProducts;
+        return new ObjectResult(problem)
+        {
+            StatusCode = StatusCodes.Status404NotFound,
+            ContentTypes = { "application/problem+json" },
+        };
+    }
 }

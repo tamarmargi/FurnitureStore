@@ -9,7 +9,7 @@ public sealed record BrandRow(int Id, string Name);
 /// <summary>מאפיין מהספרייה, עם הסוג וערכי הרשימה שלו, כדי לבדוק ולתרגם פרמטרים של סינון.</summary>
 public sealed record AttributeLookup(int Id, string Code, AttributeDataType DataType, IReadOnlyCollection<int> OptionIds);
 
-/// <summary>שליפות קטנות שעוזרות לבדוק פרמטרים של הקטלוג: מאפיינים לפי קוד, ומותגים קיימים.</summary>
+/// <summary>שליפות קטנות של הקטלוג: מאפיינים לפי קוד, מותגים קיימים, שיוכי מאפיינים לקטגוריה והפניות 301.</summary>
 public interface ICatalogLookupRepository
 {
     /// <summary>המאפיינים הפעילים עם הקודים שהתבקשו. קוד שלא קיים פשוט לא יופיע בתוצאה.</summary>
@@ -22,6 +22,14 @@ public interface ICatalogLookupRepository
     /// המאפיינים שמוצגים כמסננים בקטגוריה. categoryPath הוא הקטגוריה והאבות שלה, מהשורש אליה, כי מאפיינים עוברים בירושה.
     /// </summary>
     Task<IReadOnlyList<FilterAttributeRow>> GetFilterAttributesAsync(IReadOnlyList<int> categoryPath, CancellationToken ct);
+
+    /// <summary>
+    /// השיוכים של כל המאפיינים בשרשרת הקטגוריות (מהשורש אל הקטגוריה), לפי השיוך הקרוב ביותר, לסידור עמוד המוצר.
+    /// </summary>
+    Task<IReadOnlyList<AttributeBindingRow>> GetAttributeBindingsAsync(IReadOnlyList<int> categoryPath, CancellationToken ct);
+
+    /// <summary>הכתובת החדשה של כתובת ישנה (הפניית 301), או null אם אין הפניה.</summary>
+    Task<string?> GetRedirectTargetAsync(string oldPath, CancellationToken ct);
 }
 
 /// <summary>מימוש מול AppDbContext.</summary>
@@ -77,6 +85,42 @@ public sealed class CatalogLookupRepository(AppDbContext db) : ICatalogLookupRep
             .ThenBy(r => r.Row.Id)
             .Select(r => r.Row)
             .ToList();
+    }
+
+    /// <summary>
+    /// אותו כלל ירושה כמו במסננים: מאפיין שמשויך לכמה קטגוריות בשרשרת מקבל את השיוך של הקטגוריה הקרובה ביותר.
+    /// כולל מאפיינים מוסתרים, כי הסדר משמש גם לווריאציות, שמוצגות תמיד; המפרט מסנן מוסתרים בעצמו.
+    /// </summary>
+    public async Task<IReadOnlyList<AttributeBindingRow>> GetAttributeBindingsAsync(IReadOnlyList<int> categoryPath,
+        CancellationToken ct)
+    {
+        var rows = await db.CategoryAttributes
+            .AsNoTracking()
+            .Where(ca => categoryPath.Contains(ca.CategoryId))
+            .Select(ca => new { ca.CategoryId, ca.AttributeId, ca.Usage, ca.ShowInSpecs, ca.SortOrder })
+            .ToListAsync(ct);
+
+        // עומק הקטגוריה בשרשרת: מספר גדול יותר = קרובה יותר למוצר.
+        int Depth(int categoryId) => categoryPath.ToList().IndexOf(categoryId);
+
+        return rows
+            .GroupBy(r => r.AttributeId)
+            .Select(g => g.MaxBy(r => Depth(r.CategoryId))!)
+            .OrderBy(r => Depth(r.CategoryId))
+            .ThenBy(r => r.SortOrder)
+            .ThenBy(r => r.AttributeId)
+            .Select((r, i) => new AttributeBindingRow(r.AttributeId, r.Usage, r.ShowInSpecs, i))
+            .ToList();
+    }
+
+    /// <summary>חיפוש מדויק באינדקס הייחודי של OldPath. הכתובות נשמרות באותיות קטנות, כמו ה-Slugs.</summary>
+    public async Task<string?> GetRedirectTargetAsync(string oldPath, CancellationToken ct)
+    {
+        return await db.UrlRedirects
+            .AsNoTracking()
+            .Where(r => r.OldPath == oldPath)
+            .Select(r => r.NewPath)
+            .FirstOrDefaultAsync(ct);
     }
 
     /// <summary>מחזיר רק את המותגים שקיימים, עם השם.</summary>

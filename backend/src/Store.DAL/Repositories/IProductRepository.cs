@@ -12,4 +12,13 @@ public interface IProductRepository
 
     /// <summary>ספירות הסינון (Facets) וטווח המחיר עבור אותו סינון, למאפיינים שהתבקשו.</summary>
     Task<ProductFacets> GetFacetsAsync(ProductFilter filter, IReadOnlyCollection<FacetAttribute> attributes, CancellationToken ct);
+
+    /// <summary>עד take כרטיסי מוצר לפי הסינון והמיון, בלי ספירה כוללת (למוצרים דומים).</summary>
+    Task<IReadOnlyList<ProductCardRow>> QueryTopCardsAsync(ProductFilter filter, CancellationToken ct);
+
+    /// <summary>המוצר עם ה-Slug הזה, בכל סטטוס, עם הסטטוס והקטגוריות שלו. null אם אין מוצר כזה.</summary>
+    Task<ProductLocatorRow?> FindBySlugAsync(string slug, CancellationToken ct);
+
+    /// <summary>כל הנתונים של עמוד המוצר (R3). null אם המוצר נמחק בינתיים.</summary>
+    Task<ProductDetailsRow?> GetDetailsAsync(int id, CancellationToken ct);
 }

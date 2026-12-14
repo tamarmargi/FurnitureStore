@@ -14,36 +14,39 @@ public sealed class ProductRepository(AppDbContext db) : IProductRepository
     private const int MaxSwatches = 6;
 
     /// <summary>מריץ ספירה ועמוד אחד על אותה שאילתה מסוננת וממוינת.</summary>
-    public Task<Page<ProductCardRow>> QueryCardsAsync(ProductFilter filter, CancellationToken ct)
-    {
-        var query = Sort(Filter(filter), filter)
-            .Select(p => new ProductCardRow(
-                p.Id,
-                p.Name,
-                p.Slug,
-                p.SaleType,
-                p.Labels,
-                p.MinPrice,
-                p.MaxPrice,
-                p.EffectiveMinPrice,
-                p.MinSalePrice,
-                p.IsInStock,
-                p.Images.OrderByDescending(i => i.IsMain).ThenBy(i => i.SortOrder).Select(i => i.Url).FirstOrDefault(),
-                // דוגמאות הצבע בסדר הקבוע של ערכי המאפיין, כדי שהכרטיס ייראה אותו דבר בכל טעינה.
-                p.Variants.AsQueryable()
-                    .Where(ProductVariant.Purchasable)
-                    .SelectMany(v => v.AttributeValues)
-                    .Where(a => a.Option.HexColor != null || a.Option.SwatchUrl != null)
-                    .Select(a => new { a.OptionId, a.Option.Label, a.Option.HexColor, a.Option.SwatchUrl, a.Option.SortOrder })
-                    .Distinct()
-                    .OrderBy(s => s.SortOrder)
-                    .ThenBy(s => s.OptionId)
-                    .Take(MaxSwatches)
-                    .Select(s => new SwatchRow(s.OptionId, s.Label, s.HexColor, s.SwatchUrl))
-                    .ToList()));
+    public Task<Page<ProductCardRow>> QueryCardsAsync(ProductFilter filter, CancellationToken ct) =>
+        ToCardRows(Sort(Filter(filter), filter)).ToPageAsync(filter.Skip, filter.Take, ct);
 
-        return query.ToPageAsync(filter.Skip, filter.Take, ct);
-    }
+    /// <summary>העמוד הראשון בלבד, בלי שאילתת COUNT.</summary>
+    public async Task<IReadOnlyList<ProductCardRow>> QueryTopCardsAsync(ProductFilter filter, CancellationToken ct) =>
+        await ToCardRows(Sort(Filter(filter), filter)).Take(filter.Take).ToListAsync(ct);
+
+    /// <summary>Projection של מוצרים ממוינים לשורת כרטיס: רק השדות שהכרטיס מציג.</summary>
+    private static IQueryable<ProductCardRow> ToCardRows(IOrderedQueryable<Product> query) =>
+        query.Select(p => new ProductCardRow(
+            p.Id,
+            p.Name,
+            p.Slug,
+            p.SaleType,
+            p.Labels,
+            p.MinPrice,
+            p.MaxPrice,
+            p.EffectiveMinPrice,
+            p.MinSalePrice,
+            p.IsInStock,
+            p.Images.OrderByDescending(i => i.IsMain).ThenBy(i => i.SortOrder).Select(i => i.Url).FirstOrDefault(),
+            // דוגמאות הצבע בסדר הקבוע של ערכי המאפיין, כדי שהכרטיס ייראה אותו דבר בכל טעינה.
+            p.Variants.AsQueryable()
+                .Where(ProductVariant.Purchasable)
+                .SelectMany(v => v.AttributeValues)
+                .Where(a => a.Option.HexColor != null || a.Option.SwatchUrl != null)
+                .Select(a => new { a.OptionId, a.Option.Label, a.Option.HexColor, a.Option.SwatchUrl, a.Option.SortOrder })
+                .Distinct()
+                .OrderBy(s => s.SortOrder)
+                .ThenBy(s => s.OptionId)
+                .Take(MaxSwatches)
+                .Select(s => new SwatchRow(s.OptionId, s.Label, s.HexColor, s.SwatchUrl))
+                .ToList()));
 
     /// <summary>הצעות לחיפוש: אותו סינון בדיוק כמו ברשימה (מוצג, בקטגוריה מוצגת, מתאים לטקסט), רק עם מעט שדות.</summary>
     public async Task<IReadOnlyList<SuggestionRow>> SuggestAsync(string search, IReadOnlyCollection<int> visibleCategoryIds,
@@ -102,6 +105,126 @@ public sealed class ProductRepository(AppDbContext db) : IProductRepository
             .FirstOrDefaultAsync(ct);
 
         return new ProductFacets(options, flags, numbers, brands, price);
+    }
+
+    /// <summary>
+    /// השוואה מדויקת ל-Slug כפי שנשמר. ה-Slugs נשמרים באותיות קטנות, וה-BL מנרמל את הבקשה לפני החיפוש,
+    /// כך שהתוצאה לא תלויה ב-Collation של המסד (כלל ניידות 5).
+    /// </summary>
+    public async Task<ProductLocatorRow?> FindBySlugAsync(string slug, CancellationToken ct)
+    {
+        return await db.Products
+            .AsNoTracking()
+            .Where(p => p.Slug == slug)
+            .Select(p => new ProductLocatorRow(p.Id, p.Slug, p.Status, p.PrimaryCategoryId,
+                p.Categories.Select(c => c.CategoryId).ToList()))
+            .FirstOrDefaultAsync(ct);
+    }
+
+    /// <summary>
+    /// Projection אחד לעמוד המוצר, מפוצל לכמה שאילתות (AsSplitQuery): שאילתה לכל רשימה (תמונות, וריאציות, אפשרויות,
+    /// תוספות, מאפיינים), במקום JOIN אחד שהיה מכפיל כל וריאציה בכל תמונה.
+    /// מאפייני וריאציה ואפשרויות מחיר מוצגים גם כשהמאפיין הוסתר (IsActive=false), כי הם מגדירים מה הלקוח קונה;
+    /// מאפייני מפרט מוסתרים כמו במסננים.
+    /// </summary>
+    public Task<ProductDetailsRow?> GetDetailsAsync(int id, CancellationToken ct)
+    {
+        return db.Products
+            .AsNoTracking()
+            .AsSplitQuery()
+            .Where(p => p.Id == id)
+            .Select(p => new ProductDetailsRow
+            {
+                Id = p.Id,
+                Sku = p.Sku,
+                Slug = p.Slug,
+                Name = p.Name,
+                ShortLine = p.ShortLine,
+                Description = p.Description,
+                CareInstructions = p.CareInstructions,
+                SaleType = p.SaleType,
+                Labels = p.Labels,
+                Brand = p.Brand == null ? null : new ProductBrandRow(p.Brand.Id, p.Brand.Name, p.Brand.LogoUrl),
+                MinPrice = p.MinPrice,
+                MaxPrice = p.MaxPrice,
+                MinSalePrice = p.MinSalePrice,
+                EffectiveMinPrice = p.EffectiveMinPrice,
+                IsInStock = p.IsInStock,
+                WarrantyYears = p.WarrantyYears,
+                LeadTimeMinDays = p.LeadTimeMinDays,
+                LeadTimeMaxDays = p.LeadTimeMaxDays,
+                Width = p.Width,
+                Depth = p.Depth,
+                Height = p.Height,
+                DeliveryFee = p.DeliveryFee,
+                VideoUrl = p.VideoUrl,
+                SeoTitle = p.SeoTitle,
+                SeoDescription = p.SeoDescription,
+                Images = p.Images
+                    .OrderByDescending(i => i.IsMain)
+                    .ThenBy(i => i.SortOrder)
+                    .ThenBy(i => i.Id)
+                    .Select(i => new ProductImageRow(i.Url, i.Alt, i.IsMain, i.OptionId))
+                    .ToList(),
+                Variants = p.Variants
+                    .OrderBy(v => v.SortOrder)
+                    .ThenBy(v => v.Id)
+                    .Select(v => new ProductVariantRow(
+                        v.Id,
+                        v.Sku,
+                        v.Price,
+                        v.SalePrice,
+                        v.Stock,
+                        v.IsAvailable,
+                        v.LeadTimeMinDays,
+                        v.LeadTimeMaxDays,
+                        v.AttributeValues
+                            .Select(a => new VariantValueRow(
+                                a.AttributeId,
+                                a.Attribute.Code,
+                                a.Attribute.Name,
+                                a.OptionId,
+                                a.Option.Label,
+                                a.Option.HexColor,
+                                a.Option.SwatchUrl,
+                                a.Option.SortOrder))
+                            .ToList()))
+                    .ToList(),
+                PriceOptions = p.PriceOptions
+                    .Select(o => new ProductPriceOptionRow(
+                        o.AttributeId,
+                        o.Attribute.Code,
+                        o.Attribute.Name,
+                        o.OptionId,
+                        o.Option.Label,
+                        o.Option.HexColor,
+                        o.Option.SwatchUrl,
+                        o.PriceDelta,
+                        o.IsAvailable,
+                        o.SortOrder))
+                    .ToList(),
+                Addons = p.Addons
+                    .Where(a => a.IsActive)
+                    .OrderBy(a => a.SortOrder)
+                    .ThenBy(a => a.Id)
+                    .Select(a => new ProductAddonRow(a.Id, a.Name, a.PriceDelta))
+                    .ToList(),
+                InfoValues = p.AttributeValues
+                    .Where(v => v.Attribute.IsActive)
+                    .Select(v => new ProductInfoValueRow(
+                        v.AttributeId,
+                        v.Attribute.Code,
+                        v.Attribute.Name,
+                        v.Attribute.DataType,
+                        v.Attribute.Unit,
+                        v.Option == null ? null : v.Option.Label,
+                        v.Option == null ? null : v.Option.SortOrder,
+                        v.NumberValue,
+                        v.BoolValue,
+                        v.TextValue))
+                    .ToList(),
+            })
+            .FirstOrDefaultAsync(ct);
     }
 
     /// <summary>מריץ את ספירות המאפיינים לפי הסוג שלהם, על קבוצת המוצרים שקיבל, ומוסיף לתוצאות.</summary>

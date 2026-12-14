@@ -39,4 +39,8 @@ public class ProductVariant : ITimestamped
 
     /// <summary>האם אפשר להוסיף את הווריאציה לסל עכשיו, לפי Purchasable. לא נשמר במסד.</summary>
     public bool IsPurchasable => PurchasableCheck(this);
+
+    /// <summary>אותו כלל Purchasable, לנתונים שנקראו מהמסד בלי הישות עצמה (למשל שורת עמוד המוצר).</summary>
+    public static bool CanPurchase(bool isAvailable, int? stock) =>
+        PurchasableCheck(new ProductVariant { IsAvailable = isAvailable, Stock = stock });
 }

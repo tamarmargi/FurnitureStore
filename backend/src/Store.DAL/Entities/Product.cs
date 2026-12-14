@@ -15,6 +15,8 @@ public class Product : ITimestamped
     public string Name { get; set; } = "";
     public string? ShortLine { get; set; }
     public string? Description { get; set; }
+    /// <summary>חומרים והוראות טיפול, לטאב "חומרים וטיפול" בעמוד המוצר (F09).</summary>
+    public string? CareInstructions { get; set; }
     public int? BrandId { get; set; }
     public Brand? Brand { get; set; }
     public int PrimaryCategoryId { get; set; }

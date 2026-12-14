@@ -110,6 +110,7 @@ public static class CatalogGenerator
             Name = $"{spec.ProductWord} דגם {random.Pick(SeedData.Models)}",
             ShortLine = isQuote ? "בייצור אישי לפי מידה" : null,
             Description = $"{spec.ProductWord} איכותי, בעבודת יד, עם הובלה והרכבה עד הבית.",
+            CareInstructions = "ניקוי במטלית לחה בלבד, בלי חומרי ניקוי חריפים. להרחיק ממקור חום ומשמש ישירה.",
             BrandId = random.Pick(taxonomy.Brands).Id,
             PrimaryCategoryId = leaf.Category.Id,
             SaleType = isQuote ? SaleType.Quote : SaleType.Purchase,
