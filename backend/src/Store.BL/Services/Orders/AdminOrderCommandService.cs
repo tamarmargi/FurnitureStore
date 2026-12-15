@@ -3,6 +3,7 @@ using FluentValidation;
 using Microsoft.Extensions.Logging;
 using Store.BL.Caching;
 using Store.BL.Domain;
+using Store.BL.Dtos.Common;
 using Store.BL.Dtos.Orders;
 using Store.BL.Mapping;
 using Store.BL.Results;

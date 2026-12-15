@@ -15,6 +15,7 @@ using Store.BL.Services.Leads;
 using Store.BL.Services.Maintenance;
 using Store.BL.Services.Orders;
 using Store.BL.Services.Payments;
+using Store.BL.Services.Products;
 using Store.DAL;
 using Store.DAL.Entities;
 
@@ -86,6 +87,8 @@ public static class DependencyInjection
         services.AddScoped<IAttributeQueryService, AttributeQueryService>();
         services.AddScoped<IAttributeCommandService, AttributeCommandService>();
         services.AddScoped<ICategoryAttributeCommandService, CategoryAttributeCommandService>();
+        services.AddScoped<IAdminProductQueryService, AdminProductQueryService>();
+        services.AddScoped<IAdminProductCommandService, AdminProductCommandService>();
         services.AddScoped<IPaymentCallbackService, PaymentCallbackService>();
 
         return services;

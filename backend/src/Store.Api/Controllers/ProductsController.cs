@@ -31,7 +31,8 @@ public sealed class ProductsController(ICatalogQueryService catalog) : Controlle
         Ok(await catalog.SuggestAsync(query, ct));
 
     /// <summary>
-    /// עמוד מוצר לפי Slug (R3, F06–F09). 200 עם המוצר ומטריצת הווריאציות המלאה. 301 ל-Slug הנוכחי כשהכתובת השתנתה.
+    /// עמוד מוצר לפי Slug (R3, F06–F09). 200 עם המוצר ומטריצת הווריאציות המלאה. 301 ל-Slug הנוכחי כשהכתובת השתנתה,
+    /// או לעמוד הקטגוריה כשהמוצר נמחק (D38).
     /// 404 עם ProblemDetails "המוצר אינו זמין" ו-similarProducts כשהמוצר לא קיים או לא מוצג.
     /// </summary>
     [HttpGet("{slug}")]
@@ -43,6 +44,8 @@ public sealed class ProductsController(ICatalogQueryService catalog) : Controlle
         {
             ProductPageResult.Found f => Ok(f.Product),
             ProductPageResult.Moved m => RedirectPermanent($"/api/products/{Uri.EscapeDataString(m.Slug)}"),
+            // כתובת של האתר (לא של ה-API), למשל הקטגוריה של מוצר שנמחק. ה-SSR מעביר את ההפניה לדפדפן (T-50).
+            ProductPageResult.MovedTo t => RedirectPermanent(t.Path),
             ProductPageResult.NotFound n => ProductNotFound(n.SimilarProducts),
             _ => throw new InvalidOperationException("Unhandled product page result."),
         };

@@ -217,7 +217,8 @@ public sealed class ProductPageApiTests(ApiFixture fixture) : IAsyncLifetime
 
     /// <summary>
     /// הפניה שלא מגיעה למוצר מוצג: 404 בלי Location, כדי לא לחשוף Slug של מוצר מוסתר ולא ליצור לולאת הפניות.
-    /// מקרים: יעד שלא קיים, יעד שאינו מוצר, מעגל, ומוצר מוסתר.
+    /// מקרים: יעד שלא קיים, יעד שאינו מוצר או קטגוריה, מעגל, ומוצר מוסתר. הפניה לקטגוריה (מוצר שנמחק, D38) מחזירה 301
+    /// לכתובת הקטגוריה באתר.
     /// </summary>
     [Fact]
     public async Task BrokenRedirects_Return404()
@@ -227,18 +228,23 @@ public sealed class ProductPageApiTests(ApiFixture fixture) : IAsyncLifetime
         await AddRedirectsAsync(
             ("old-missing", "/product/no-such-product"),
             ("old-category", "/category/bedroom"),
+            ("old-other", "/about"),
             ("old-loop-a", "/product/old-loop-b"),
             ("old-loop-b", "/product/old-loop-a"),
             ("old-hidden", $"/product/{hidden}"));
 
         try
         {
-            foreach (var old in new[] { "old-missing", "old-category", "old-loop-a", "old-hidden" })
+            foreach (var old in new[] { "old-missing", "old-other", "old-loop-a", "old-hidden" })
             {
                 var response = await Client().GetAsync($"/api/products/{old}");
                 Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
                 Assert.Null(response.Headers.Location);
             }
+
+            var category = await Client().GetAsync("/api/products/old-category");
+            Assert.Equal(HttpStatusCode.MovedPermanently, category.StatusCode);
+            Assert.Equal("/category/bedroom", category.Headers.Location!.OriginalString);
         }
         finally
         {

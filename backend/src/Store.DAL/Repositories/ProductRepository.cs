@@ -399,7 +399,7 @@ public sealed class ProductRepository(AppDbContext db) : IProductRepository
     /// בנוסף, מק"ט שמתחיל במה שהוקלד (BR-10 מוצא BR-1042), דרך האינדקס הייחודי של NormalizedSku.
     /// המילים מכילות רק אותיות וספרות אחרי הנרמול, ולכן אי אפשר להזריק תחביר של Full-Text.
     /// </summary>
-    private static IQueryable<Product> SearchText(IQueryable<Product> query, string search)
+    internal static IQueryable<Product> SearchText(IQueryable<Product> query, string search)
     {
         var words = SearchTextNormalizer.Words(search);
         if (words.Count == 0)

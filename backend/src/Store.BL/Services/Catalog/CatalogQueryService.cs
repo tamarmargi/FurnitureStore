@@ -174,7 +174,12 @@ public sealed class CatalogQueryService(
             return new ProductPageResult.NotFound([]);
         }
 
-        var product = await FindFollowingRedirectsAsync(slug.ToLowerInvariant(), ct);
+        var (product, otherPage) = await FindFollowingRedirectsAsync(slug.ToLowerInvariant(), ct);
+        if (otherPage is not null)
+        {
+            return new ProductPageResult.MovedTo(otherPage);
+        }
+
         if (product is null)
         {
             return new ProductPageResult.NotFound([]);
@@ -213,7 +218,8 @@ public sealed class CatalogQueryService(
     /// המוצר לפי ה-Slug, ואם אין כזה, לפי שרשרת ההפניות מכתובות ישנות (עד MaxRedirectHops), כך שהלקוח מקבל
     /// הפניה אחת ישירות לכתובת הסופית. מעגל, שרשרת ארוכה מדי, או הפניה לעמוד שאינו מוצר (למשל קטגוריה) = null.
     /// </summary>
-    private async Task<ProductLocatorRow?> FindFollowingRedirectsAsync(string slug, CancellationToken ct)
+    private async Task<(ProductLocatorRow? Product, string? OtherPage)> FindFollowingRedirectsAsync(string slug,
+        CancellationToken ct)
     {
         var visited = new HashSet<string>(StringComparer.Ordinal);
         var current = slug;
@@ -222,24 +228,30 @@ public sealed class CatalogQueryService(
             var product = await products.FindBySlugAsync(current, ct);
             if (product is not null)
             {
-                return product;
+                return (product, null);
             }
 
             if (!visited.Add(current))
             {
-                return null;
+                return (null, null);
             }
 
             var target = await lookups.GetRedirectTargetAsync(ProductPaths.Of(current), ct);
-            if (target is null || !ProductPaths.TryGetSlug(target, out var next))
+            if (target is null)
             {
-                return null;
+                return (null, null);
+            }
+
+            // מוצר שנמחק מפנה לקטגוריה הראשית שלו (D38): ההפניה מסתיימת בעמוד קטגוריה. כל יעד אחר = 404.
+            if (!ProductPaths.TryGetSlug(target, out var next))
+            {
+                return (null, target.StartsWith(CategoryTree.PathPrefix, StringComparison.Ordinal) ? target : null);
             }
 
             current = next.ToLowerInvariant();
         }
 
-        return null;
+        return (null, null);
     }
 
     /// <summary>

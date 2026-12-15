@@ -178,28 +178,6 @@ public sealed record BulkUpdateOrderStatusRequest(
 /// <summary>הזמנה אחת בבקשת Bulk.</summary>
 public sealed record BulkOrderItem(int Id, string RowVersion);
 
-/// <summary>תוצאות פריט אחרי פריט (Partial Success, D5).</summary>
-public static class BulkItemResults
-{
-    public const string Updated = "updated";
-    public const string NotFound = "notFound";
-    public const string Conflict = "conflict";
-    public const string InvalidTransition = "invalidTransition";
-}
-
 /// <summary>חלונות השעות לתיאום הובלה, לרשימה הנפתחת במסך.</summary>
 public sealed record DeliveryWindowsDto(IReadOnlyList<string> Windows);
 
-/// <summary>תוצאת Bulk: כמה עודכנו, כמה לא, ומה קרה לכל פריט.</summary>
-public sealed record BulkUpdateResultDto(int Updated, int Failed, IReadOnlyList<BulkItemResultDto> Results);
-
-/// <summary>
-/// תוצאה לפריט: Result אחד מ-<see cref="BulkItemResults"/>; RowVersion החדש כשעודכן; CurrentStatus בהתנגשות או
-/// במעבר לא מותר; Error הסבר קצר.
-/// </summary>
-public sealed record BulkItemResultDto(
-    int Id,
-    string Result,
-    string? RowVersion = null,
-    string? CurrentStatus = null,
-    string? Error = null);
