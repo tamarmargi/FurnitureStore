@@ -251,6 +251,36 @@ public sealed class PaymentCallbackTests(ApiFixture fixture) : IAsyncLifetime
     }
 
     /// <summary>
+    /// אותו תרחיש, אבל המנהלת כבר סגרה את ההתראה על ה-callback המזויף (T-45): ה-callback האמיתי עדיין מסמן את ההזמנה
+    /// כשולמה, והסגירה הקודמת נמחקת מהעסקה.
+    /// </summary>
+    [Fact]
+    public async Task ForgedFirstCallback_ResolvedByAdmin_RealOneStillPays()
+    {
+        var pending = await CreateOrderAsync();
+        var transactionId = AddTransaction(pending.Checkout, providerReturnsParams: false);
+        await CallbackAsync(transactionId, pending.Checkout, param2: Guid.NewGuid().ToString("N"));
+
+        await using (var db = fixture.CreateDbContext())
+        {
+            var forged = await db.PaymentTransactions.SingleAsync(p => p.ProviderTransactionId == transactionId);
+            forged.ResolvedAt = DateTime.UtcNow;
+            forged.ResolvedBy = "admin@example.com";
+            forged.ResolutionNote = "נבדק";
+            await db.SaveChangesAsync();
+        }
+
+        var response = await CallbackAsync(transactionId, pending.Checkout);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var order = await LoadOrderAsync(pending.Checkout);
+        Assert.Equal(OrderStatus.Paid, order.Status);
+        var payment = Assert.Single(order.Payments);
+        Assert.Equal(PaymentAttentionReason.None, payment.AttentionReason);
+        Assert.Equal((null, null, null), (payment.ResolvedAt, payment.ResolvedBy, payment.ResolutionNote));
+    }
+
+    /// <summary>
     /// הלקוח שלח שוב מאותו סל (ההזמנה הראשונה בוטלה), אבל שילם בלשונית הישנה: התשלום נרשם לטיפול (PaidAfterCancel),
     /// וההזמנה החדשה נשארת ממתינה.
     /// </summary>

@@ -23,7 +23,20 @@ public static class AdminOrderMapping
         row.DeliveryWindow,
         row.HasInternalNotes,
         row.NeedsAttention,
+        PaymentState(row),
+        row.Installments,
         RowVersions.Encode(row.RowVersion));
+
+    /// <summary>
+    /// סיכום התשלום לעמודה ברשימה: התראה פתוחה גוברת על הכול (גם על הזמנה ששולמה), אחר כך שולמה ובוטלה או הוחזרה
+    /// (PaidAt נשאר גם אחרי ביטול), שולמה, ממתינה, או כלום.
+    /// </summary>
+    private static string PaymentState(AdminOrderListRow row) =>
+        row.NeedsAttention ? "NeedsAttention"
+        : row.PaidAt is not null && OrderStatusTransitions.RequiresNote(row.Status) ? "PaidCancelled"
+        : row.PaidAt is not null ? "Approved"
+        : row.Status == OrderStatus.PendingPayment ? "Pending"
+        : "None";
 
     /// <summary>מסך ההזמנה, עם המעברים שמותרים מהסטטוס הנוכחי.</summary>
     public static AdminOrderDetailsDto ToDetails(AdminOrderDetailsRow row) => new(
@@ -55,17 +68,26 @@ public static class AdminOrderMapping
             .Select(i => new AdminOrderItemDto(
                 i.ProductId, i.Name, i.Sku, OrderSnapshot.Describe(i.OptionsSnapshot), i.UnitPrice, i.Quantity, i.LineTotal))
             .ToList(),
-        row.Payments
-            .Select(p => new AdminPaymentDto(
-                p.ProviderTransactionId,
-                p.Amount,
-                p.Installments,
-                p.ApprovalNumber,
-                p.Status.ToString(),
-                p.AttentionReason.ToString(),
-                p.AttentionReason != PaymentAttentionReason.None && p.ResolvedAt is null,
-                p.ReceivedAt))
-            .ToList());
+        row.Payments.Select(ToPayment).ToList());
+
+    /// <summary>עסקה מנדרים פלוס, במסך ההזמנה וברשימת התשלומים לטיפול. בלי RawPayload.</summary>
+    public static AdminPaymentDto ToPayment(AdminPaymentRow p) => new(
+        p.Id,
+        p.OrderId,
+        p.OrderNumber,
+        p.ProviderTransactionId,
+        p.Amount,
+        p.Installments,
+        p.ApprovalNumber,
+        p.Status.ToString(),
+        p.Source.ToString(),
+        p.AttentionReason.ToString(),
+        p.AttentionReason != PaymentAttentionReason.None && p.ResolvedAt is null,
+        p.ReceivedAt,
+        p.ResolvedAt,
+        p.ResolvedBy,
+        p.ResolutionNote,
+        RowVersions.Encode(p.RowVersion));
 
     /// <summary>רשומה בהיסטוריה.</summary>
     public static OrderHistoryEntryDto ToHistoryEntry(OrderHistoryRow row) => new(

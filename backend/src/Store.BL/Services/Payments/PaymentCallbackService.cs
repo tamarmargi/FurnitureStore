@@ -98,7 +98,11 @@ public sealed class PaymentCallbackService(
                 return new PaymentCallbackResult.AlreadyProcessed();
             }
 
+            // גם אם המנהלת כבר סגרה את ההתראה: הכסף התקבל על הזמנה אמיתית, ולכן הסגירה הקודמת כבר לא רלוונטית.
             transaction = existing;
+            transaction.ResolvedAt = null;
+            transaction.ResolvedBy = null;
+            transaction.ResolutionNote = null;
         }
         else
         {
@@ -143,15 +147,14 @@ public sealed class PaymentCallbackService(
     }
 
     /// <summary>
-    /// עסקה מאושרת שנרשמה כלא שייכת להזמנה (מספר הזמנה או טוקן לא נכונים) ועוד לא טופלה, אפשר לבדוק שוב: ייתכן
-    /// שמישהו שלח קודם callback מזויף עם אותו מזהה עסקה, וה-callback האמיתי מגיע עכשיו.
+    /// עסקה מאושרת שנרשמה כלא שייכת להזמנה (מספר הזמנה או טוקן לא נכונים) אפשר לבדוק שוב, גם אם המנהלת כבר סגרה את
+    /// ההתראה (T-45): ייתכן שמישהו שלח קודם callback מזויף עם אותו מזהה עסקה, וה-callback האמיתי מגיע עכשיו.
     /// </summary>
     private static bool CanReopen(PaymentTransaction existing) =>
         existing is
         {
             Status: PaymentTransactionStatus.Approved,
             AttentionReason: PaymentAttentionReason.NoMatchingOrder or PaymentAttentionReason.NonceMismatch,
-            ResolvedAt: null,
         };
 
     /// <summary>

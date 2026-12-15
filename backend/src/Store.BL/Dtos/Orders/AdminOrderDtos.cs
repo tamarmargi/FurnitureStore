@@ -35,7 +35,12 @@ public sealed class AdminOrderQueryParameters : PagedQuery
     public string? Dir { get; set; }
 }
 
-/// <summary>שורה ברשימת ההזמנות. Status הוא שם הסטטוס (Paid, InProduction...). RowVersion ב-Base64, לעדכון.</summary>
+/// <summary>
+/// שורה ברשימת ההזמנות. Status הוא שם הסטטוס (Paid, InProduction...). PaymentState לעמודת התשלום (F34):
+/// NeedsAttention (יש התראת תשלום פתוחה), PaidCancelled (שולמה ובוטלה או הוחזרה; ההחזר במסך ההזמנה), Approved
+/// (שולמה; Installments = מספר התשלומים), Pending (ממתינה לתשלום),
+/// או None (לא שולמה ולא ממתינה, למשל בוטלה). RowVersion ב-Base64, לעדכון.
+/// </summary>
 public sealed record AdminOrderListItemDto(
     int Id,
     int OrderNumber,
@@ -50,6 +55,8 @@ public sealed record AdminOrderListItemDto(
     string? DeliveryWindow,
     bool HasInternalNotes,
     bool NeedsAttention,
+    string PaymentState,
+    int Installments,
     string RowVersion);
 
 /// <summary>
@@ -105,16 +112,28 @@ public sealed record AdminOrderItemDto(
     int Quantity,
     decimal LineTotal);
 
-/// <summary>עסקה מנדרים פלוס (F34). NeedsAttention = יש סיבה לטיפול שעוד לא טופלה.</summary>
+/// <summary>
+/// עסקה מנדרים פלוס (F34), במסך ההזמנה וברשימת התשלומים לטיפול. Status = מה נדרים פלוס אישרה; Source = callback
+/// או ההתאמה היומית; AttentionReason = None לעסקה תקינה; NeedsAttention = יש סיבה ועוד לא טופלה. OrderId ו-OrderNumber
+/// ריקים כשאין לעסקה הזמנה. ResolvedAt/By/Note = מתי, מי ומה נכתב כשההתראה נסגרה.
+/// </summary>
 public sealed record AdminPaymentDto(
+    int Id,
+    int? OrderId,
+    int? OrderNumber,
     string TransactionId,
     decimal Amount,
     int Installments,
     string? ApprovalNumber,
     string Status,
+    string Source,
     string AttentionReason,
     bool NeedsAttention,
-    DateTime ReceivedAt);
+    DateTime ReceivedAt,
+    DateTime? ResolvedAt,
+    string? ResolvedBy,
+    string? ResolutionNote,
+    string RowVersion);
 
 /// <summary>רשומה בהיסטוריית הסטטוסים (R7). PreviousStatus = null ביצירת ההזמנה.</summary>
 public sealed record OrderHistoryEntryDto(

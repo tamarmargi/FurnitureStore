@@ -46,6 +46,7 @@ public static class DependencyInjection
         services.AddScoped<ICartRepository, CartRepository>();
         services.AddScoped<IOrderRepository, OrderRepository>();
         services.AddScoped<IAdminOrderRepository, AdminOrderRepository>();
+        services.AddScoped<IAdminPaymentRepository, AdminPaymentRepository>();
         services.AddScoped<IDashboardRepository, DashboardRepository>();
         services.AddScoped<ILeadRepository, LeadRepository>();
 

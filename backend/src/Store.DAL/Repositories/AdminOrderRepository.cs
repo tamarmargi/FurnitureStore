@@ -15,6 +15,7 @@ public sealed record AdminOrderListRow(
     decimal Total,
     OrderStatus Status,
     DateTime? PaidAt,
+    int Installments,
     DateOnly? DeliveryDate,
     string? DeliveryWindow,
     bool HasInternalNotes,
@@ -65,16 +66,23 @@ public sealed record AdminOrderItemRow(
     int Quantity,
     decimal LineTotal);
 
-/// <summary>עסקה מנדרים פלוס שקשורה להזמנה (F29, F34).</summary>
+/// <summary>עסקה מנדרים פלוס (F34), במסך ההזמנה וברשימת התשלומים לטיפול. OrderId = null כשאין לה הזמנה.</summary>
 public sealed record AdminPaymentRow(
+    int Id,
+    int? OrderId,
+    int? OrderNumber,
     string ProviderTransactionId,
     decimal Amount,
     int Installments,
     string? ApprovalNumber,
     PaymentTransactionStatus Status,
+    PaymentSource Source,
     PaymentAttentionReason AttentionReason,
     DateTime ReceivedAt,
-    DateTime? ResolvedAt);
+    DateTime? ResolvedAt,
+    string? ResolvedBy,
+    string? ResolutionNote,
+    byte[] RowVersion);
 
 /// <summary>רשומה בהיסטוריית הסטטוסים של הזמנה (R7).</summary>
 public sealed record OrderHistoryRow(
@@ -175,6 +183,7 @@ public sealed class AdminOrderRepository(AppDbContext db) : IAdminOrderRepositor
                 o.Total,
                 o.Status,
                 o.PaidAt,
+                o.Installments,
                 o.DeliveryDate,
                 o.DeliveryWindow,
                 o.InternalNotes != null,
@@ -228,8 +237,9 @@ public sealed class AdminOrderRepository(AppDbContext db) : IAdminOrderRepositor
                 o.Payments
                     .OrderBy(p => p.ReceivedAt)
                     .Select(p => new AdminPaymentRow(
-                        p.ProviderTransactionId, p.Amount, p.Installments, p.ApprovalNumber, p.Status,
-                        p.AttentionReason, p.ReceivedAt, p.ResolvedAt))
+                        p.Id, p.OrderId, o.OrderNumber, p.ProviderTransactionId, p.Amount, p.Installments,
+                        p.ApprovalNumber, p.Status, p.Source, p.AttentionReason, p.ReceivedAt, p.ResolvedAt,
+                        p.ResolvedBy, p.ResolutionNote, p.RowVersion))
                     .ToList()))
             .FirstOrDefaultAsync(ct);
     }
