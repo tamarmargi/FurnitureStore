@@ -7,6 +7,7 @@ using Store.BL.Services.Account;
 using Store.BL.Services.Admin;
 using Store.BL.Services.Cart;
 using Store.BL.Services.Catalog;
+using Store.BL.Services.Categories;
 using Store.BL.Services.Content;
 using Store.BL.Services.Email;
 using Store.BL.Services.Leads;
@@ -79,6 +80,8 @@ public static class DependencyInjection
         services.AddScoped<IAdminPaymentCommandService, AdminPaymentCommandService>();
         services.AddScoped<IContentQueryService, ContentQueryService>();
         services.AddScoped<IContentCommandService, ContentCommandService>();
+        services.AddScoped<IAdminCategoryQueryService, AdminCategoryQueryService>();
+        services.AddScoped<IAdminCategoryCommandService, AdminCategoryCommandService>();
         services.AddScoped<IPaymentCallbackService, PaymentCallbackService>();
 
         return services;
