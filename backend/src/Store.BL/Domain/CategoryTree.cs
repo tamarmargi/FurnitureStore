@@ -35,6 +35,9 @@ public sealed class CategoryTree
     /// <summary>1 לקטגוריה ראשית, 2 לתת-קטגוריה, 3 לתת-תת-קטגוריה.</summary>
     public int LevelOf(int id) => ChainOf(id).Count;
 
+    /// <summary>הקטגוריה ואחריה האבות שלה, מהקרוב לרחוק (עד השורש).</summary>
+    public IReadOnlyList<int> SelfAndAncestors(int id) => ChainOf(id);
+
     /// <summary>
     /// הקטגוריה ואבותיה עד השורש. נתונים פגומים (מעגל או אב חסר) זורקים InvalidOperationException במקום רקורסיה
     /// אינסופית שהייתה מפילה את התהליך.

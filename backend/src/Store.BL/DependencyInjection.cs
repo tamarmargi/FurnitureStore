@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 using Store.BL.Caching;
 using Store.BL.Services.Account;
+using Store.BL.Services.Attributes;
 using Store.BL.Services.Admin;
 using Store.BL.Services.Cart;
 using Store.BL.Services.Catalog;
@@ -82,6 +83,9 @@ public static class DependencyInjection
         services.AddScoped<IContentCommandService, ContentCommandService>();
         services.AddScoped<IAdminCategoryQueryService, AdminCategoryQueryService>();
         services.AddScoped<IAdminCategoryCommandService, AdminCategoryCommandService>();
+        services.AddScoped<IAttributeQueryService, AttributeQueryService>();
+        services.AddScoped<IAttributeCommandService, AttributeCommandService>();
+        services.AddScoped<ICategoryAttributeCommandService, CategoryAttributeCommandService>();
         services.AddScoped<IPaymentCallbackService, PaymentCallbackService>();
 
         return services;

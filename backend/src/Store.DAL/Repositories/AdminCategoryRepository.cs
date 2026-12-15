@@ -1,3 +1,4 @@
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Store.DAL.Entities;
 
@@ -133,8 +134,8 @@ public sealed class AdminCategoryRepository(AppDbContext db) : IAdminCategoryRep
         db.UrlRedirects.Where(r => r.OldPath == path).ExecuteDeleteAsync(ct);
 
     /// <summary>
-    /// התנגשות RowVersion, או Slug שקטגוריה אחרת תפסה באותו רגע (נבדק בשאילתה, בלי להסתמך על מספרי שגיאה של
-    /// SQL Server): false, וה-ChangeTracker מתנקה. כל שגיאה אחרת נזרקת הלאה.
+    /// התנגשות RowVersion, או Slug שקטגוריה אחרת תפסה באותו רגע (הפרת אינדקס ייחודי 2601/2627): false, וה-ChangeTracker
+    /// מתנקה. כל שגיאה אחרת (למשל Deadlock, שהוא תקלה זמנית) נזרקת הלאה, וה-Execution Strategy מריץ שוב.
     /// </summary>
     public async Task<bool> TrySaveChangesAsync(CancellationToken ct)
     {
@@ -148,22 +149,10 @@ public sealed class AdminCategoryRepository(AppDbContext db) : IAdminCategoryRep
             db.ChangeTracker.Clear();
             return false;
         }
-        catch (DbUpdateException)
+        catch (DbUpdateException ex) when (ex.InnerException is SqlException { Number: 2601 or 2627 })
         {
-            var pending = db.ChangeTracker.Entries<Category>()
-                .Where(e => e.State is EntityState.Added or EntityState.Modified)
-                .Select(e => (e.Entity.Id, e.Entity.ParentId, e.Entity.Slug))
-                .ToList();
             db.ChangeTracker.Clear();
-            foreach (var (id, parentId, slug) in pending)
-            {
-                if (await db.Categories.AnyAsync(c => c.ParentId == parentId && c.Slug == slug && c.Id != id, ct))
-                {
-                    return false;
-                }
-            }
-
-            throw;
+            return false;
         }
     }
 

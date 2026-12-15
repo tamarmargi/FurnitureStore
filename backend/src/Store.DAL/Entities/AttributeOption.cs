@@ -10,4 +10,6 @@ public class AttributeOption
     public int SortOrder { get; set; }
     public string? HexColor { get; set; }
     public string? SwatchUrl { get; set; }
+    /// <summary>false = ערך שהוסתר: לא מוצע בטפסים חדשים, אבל נשאר במוצרים שכבר משתמשים בו (D37).</summary>
+    public bool IsActive { get; set; } = true;
 }
