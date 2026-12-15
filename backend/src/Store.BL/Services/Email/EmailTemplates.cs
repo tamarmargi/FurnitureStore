@@ -10,6 +10,7 @@ public static class EmailTemplateNames
     public const string TwoFactorCode = "TwoFactorCode";
     public const string OrderConfirmation = "OrderConfirmation";
     public const string StoreNewOrder = "StoreNewOrder";
+    public const string StoreNewLead = "StoreNewLead";
 }
 
 /// <summary>
@@ -97,6 +98,21 @@ public static class EmailTemplates
                     <p>סה"כ {Value("total")} ₪ · {Value("installments")} תשלומים · אישור נדרים פלוס {Value("approvalNumber")}</p>
                     <p>צעד הבא: להעביר לייצור או לליקוט, ולתאם הובלה עם הלקוח בטלפון.</p>
                     <p><a href="{Value("adminUrl")}">לפתיחת ההזמנה בממשק הניהול</a></p>
+                    """)),
+            EmailTemplateNames.StoreNewLead => (
+                $"{(data.GetValueOrDefault("spam") == "true" ? "[חשוד כספאם] " : "")}{data.GetValueOrDefault("typeLabel")} – {storeName}",
+                Layout(store, $"""
+                    {(data.GetValueOrDefault("spam") == "true" ? "<p><b>הפנייה נכשלה בבדיקת הספאם. כדאי לבדוק לפני שחוזרים אליה.</b></p>" : "")}
+                    <p>{Value("typeLabel")} התקבלה באתר{Optional("receivedAt", " ב-", inline: true)}.</p>
+                    <h3>לאן לחזור</h3>
+                    <p>{Value("name")} · {Value("phone")}{Optional("email", " · ", inline: true)}</p>
+                    {Optional("productName", "מוצר: ")}
+                    {Optional("options", "בחירות: ")}
+                    {Optional("city", "עיר: ")}
+                    {Optional("dimensions", "מידות רצויות: ")}
+                    {(string.IsNullOrWhiteSpace(data.GetValueOrDefault("message")) ? "" : $"<p style=\"white-space:pre-line\">{Value("message")}</p>")}
+                    {(string.IsNullOrEmpty(data.GetValueOrDefault("productUrl")) ? "" : $"<p><a href=\"{Value("productUrl")}\">לעמוד המוצר</a></p>")}
+                    <p><a href="{Value("adminUrl")}">לפנייה בממשק הניהול</a></p>
                     """)),
             _ => throw new InvalidOperationException($"Unknown email template '{template}'."),
         };

@@ -8,6 +8,7 @@ using Store.BL.Services.Admin;
 using Store.BL.Services.Cart;
 using Store.BL.Services.Catalog;
 using Store.BL.Services.Email;
+using Store.BL.Services.Leads;
 using Store.BL.Services.Maintenance;
 using Store.BL.Services.Orders;
 using Store.BL.Services.Payments;
@@ -64,6 +65,7 @@ public static class DependencyInjection
         services.AddSingleton<ICatalogCache, MemoryCatalogCache>();
         services.AddSingleton<IDashboardCache, MemoryDashboardCache>();
         services.AddScoped<IDashboardQueryService, DashboardQueryService>();
+        services.AddScoped<ILeadCommandService, LeadCommandService>();
         services.AddScoped<ICatalogQueryService, CatalogQueryService>();
         services.AddScoped<ICartQueryService, CartQueryService>();
         services.AddScoped<ICartCommandService, CartCommandService>();

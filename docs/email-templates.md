@@ -87,6 +87,34 @@ Both emails are RTL, Hebrew, and start with בס"ד.
 
 ---
 
+## 3. New lead notification (to the store)
+
+Sent for every lead: a product question (F10), a quote request (F11) and a contact message (F23). A lead that failed the spam check (Turnstile, F39) is still sent, with a mark (D33).
+
+**Subject:** {{if spam}}[חשוד כספאם] {{end}}{{TypeLabel}} – {{StoreName}}
+
+```
+בס"ד
+
+{{if spam}}הפנייה נכשלה בבדיקת הספאם. כדאי לבדוק לפני שחוזרים אליה.{{end}}
+{{TypeLabel}} התקבלה באתר.
+
+לאן לחזור
+{{Name}} · {{Phone}} · {{Email}}
+מוצר: {{ProductName}}
+בחירות: {{SelectedOptions}}
+עיר: {{City}}
+מידות רצויות: {{DesiredDimensions}}
+{{Message}}
+
+לעמוד המוצר: {{ProductUrl}}
+לפנייה בממשק הניהול: {{AdminLeadsUrl}}
+```
+
+Lines without a value are not shown. `TypeLabel` is "שאלה על מוצר", "בקשה להצעת מחיר" or "פנייה מצור קשר".
+
+---
+
 ## Notes for implementation
 - `OpeningHours` and store details come from SiteSettings (F28), not hard-coded.
 - The footer links depend on the legal pages (F25), still open.

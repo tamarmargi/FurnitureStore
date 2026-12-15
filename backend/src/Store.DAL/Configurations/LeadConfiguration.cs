@@ -14,6 +14,8 @@ internal sealed class LeadConfiguration : IEntityTypeConfiguration<Lead>
         builder.Property(l => l.Email).HasMaxLength(FieldLengths.Email);
         builder.Property(l => l.Message).HasMaxLength(4000);
         builder.Property(l => l.OptionsSnapshot).HasMaxLength(2000);
+        builder.Property(l => l.City).HasMaxLength(FieldLengths.City);
+        builder.Property(l => l.DesiredDimensions).HasMaxLength(200);
         builder.Property(l => l.RowVersion).IsRowVersion();
 
         builder.HasOne(l => l.Product)

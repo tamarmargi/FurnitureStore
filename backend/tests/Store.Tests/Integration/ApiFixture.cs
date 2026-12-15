@@ -11,6 +11,7 @@ using Store.BL.Dtos.Account;
 using Store.BL.Services.Email;
 using Store.DAL;
 using Store.DAL.External.Nedarim;
+using Store.DAL.External.Turnstile;
 using Store.Tests.Api;
 using Testcontainers.MsSql;
 
@@ -91,6 +92,7 @@ public sealed class ApiFixture : IAsyncLifetime
             builder.UseSetting("RateLimiting:CheckoutPermitPerMinute", "10000");
             builder.UseSetting("RateLimiting:PaymentCallbackPermitPerMinute", "10000");
             builder.UseSetting("RateLimiting:OrderStatusPermitPerMinute", "10000");
+            builder.UseSetting("RateLimiting:LeadsPermitPerMinute", "10000");
             // הבדיקות קוראות את המיילים ישירות מהתור, ומשימת הרקע הייתה משנה אותם באמצע.
             builder.UseSetting("Email:OutboxJobEnabled", "false");
             // ניקוי הסלים נבדק ישירות דרך השירות, בלי משימת רקע שרצה במקביל לבדיקות.
@@ -103,6 +105,7 @@ public sealed class ApiFixture : IAsyncLifetime
             {
                 services.AddControllers().AddApplicationPart(typeof(AdminProbeController).Assembly);
                 services.AddSingleton<INedarimClient>(Nedarim);
+                services.AddSingleton<ITurnstileVerifier, FakeTurnstileVerifier>();
             });
         });
 

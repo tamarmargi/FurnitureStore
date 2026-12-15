@@ -31,6 +31,39 @@ public sealed class EmailTemplatesTests
     }
 
     /// <summary>
+    /// מייל הפנייה לחנות: סוג הפנייה בנושא, פרטי הקשר וקישור למוצר; בפנייה חשודה סימון בנושא ובגוף; ערכים מקודדים.
+    /// </summary>
+    [Theory]
+    [InlineData("false")]
+    [InlineData("true")]
+    public void StoreNewLead_RendersContactAndSpamMark(string spam)
+    {
+        var payload = System.Text.Json.JsonSerializer.Serialize(new Dictionary<string, string>
+        {
+            ["typeLabel"] = "שאלה על מוצר",
+            ["spam"] = spam,
+            ["name"] = "<b>דנה</b>",
+            ["phone"] = "0501234567",
+            ["email"] = "",
+            ["productName"] = "מיטה",
+            ["productUrl"] = "https://store.test/product/bed",
+            ["message"] = "יש במידה 140?",
+            ["adminUrl"] = "https://store.test/admin/leads",
+        });
+
+        var (subject, body) = EmailTemplates.Render(EmailTemplateNames.StoreNewLead, payload, "חנות");
+
+        Assert.StartsWith(spam == "true" ? "[חשוד כספאם] שאלה על מוצר" : "שאלה על מוצר", subject);
+        Assert.Equal(spam == "true", System.Net.WebUtility.HtmlDecode(body).Contains("נכשלה בבדיקת הספאם"));
+        var text = System.Net.WebUtility.HtmlDecode(body);
+        Assert.Contains("&lt;b&gt;", body);
+        Assert.Contains("<b>דנה</b> · 0501234567", text);
+        Assert.Contains("href=\"https://store.test/product/bed\"", body);
+        Assert.Contains("יש במידה 140?", text);
+        Assert.DoesNotContain("עיר:", text);
+    }
+
+    /// <summary>
     /// מייל האישור ללקוח: מספר ההזמנה בנושא, שורה לכל פריט, ושורת זמן אספקה רק כשיש ערך. ערכים מקודדים ל-HTML.
     /// </summary>
     [Fact]

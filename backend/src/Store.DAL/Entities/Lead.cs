@@ -16,6 +16,10 @@ public class Lead : ITimestamped
     public string Phone { get; set; } = "";
     public string? Email { get; set; }
     public string? Message { get; set; }
+    /// <summary>עיר, בבקשת הצעת מחיר (F11).</summary>
+    public string? City { get; set; }
+    /// <summary>המידות שהלקוח רוצה, בבקשת הצעת מחיר (F11), כפי שהקליד.</summary>
+    public string? DesiredDimensions { get; set; }
     public DateTime ConsentAt { get; set; }
     public LeadStatus Status { get; set; }
     public bool IsSpam { get; set; }

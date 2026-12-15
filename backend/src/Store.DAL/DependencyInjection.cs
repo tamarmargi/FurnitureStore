@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Store.DAL.Entities;
 using Store.DAL.External.Email;
+using Store.DAL.External.Turnstile;
 using Store.DAL.Repositories;
 using Store.DAL.Seeding;
 
@@ -17,6 +18,9 @@ public sealed record DalOptions
 
     /// <summary>תיקייה לכתיבת מיילים כקבצים (פיתוח בלבד). null = אין שליחת מיילים, והם נשארים בתור.</summary>
     public string? EmailPickupFolder { get; init; }
+
+    /// <summary>המפתח הסודי של Cloudflare Turnstile. ריק = בלי בדיקת ספאם (פיתוח).</summary>
+    public string? TurnstileSecretKey { get; init; }
 }
 
 public static class DependencyInjection
@@ -43,6 +47,16 @@ public static class DependencyInjection
         services.AddScoped<IOrderRepository, OrderRepository>();
         services.AddScoped<IAdminOrderRepository, AdminOrderRepository>();
         services.AddScoped<IDashboardRepository, DashboardRepository>();
+        services.AddScoped<ILeadRepository, LeadRepository>();
+
+        // HttpClient אחד ל-Turnstile: חיבורים שמתחדשים כל 5 דקות (שינויי DNS), ועד 5 שניות לבקשה.
+        services.AddSingleton<ITurnstileVerifier>(sp => new CloudflareTurnstileVerifier(
+            new HttpClient(new SocketsHttpHandler { PooledConnectionLifetime = TimeSpan.FromMinutes(5) })
+            {
+                Timeout = TimeSpan.FromSeconds(5),
+            },
+            new TurnstileOptions { SecretKey = options.TurnstileSecretKey },
+            sp.GetRequiredService<Microsoft.Extensions.Logging.ILogger<CloudflareTurnstileVerifier>>()));
         services.AddScoped<IPaymentRepository, PaymentRepository>();
 
         // עד שיתקבלו פרטי החיבור והתיעוד מנדרים פלוס, אף עסקה לא מאומתת (D14), ולכן אף הזמנה לא מסומנת כשולמה.

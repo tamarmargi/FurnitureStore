@@ -39,6 +39,7 @@ builder.Services
         EmailPickupFolder = string.IsNullOrWhiteSpace(emailPickupFolder)
             ? null
             : Path.Combine(builder.Environment.ContentRootPath, emailPickupFolder),
+        TurnstileSecretKey = builder.Configuration["Turnstile:SecretKey"],
     });
 
 builder.Services.AddStoreAuth(builder.Environment);
@@ -68,6 +69,13 @@ if (DatabaseStartup.IsDatabaseCommand(args))
 {
     await app.RunDatabaseCommandAsync(args);
     return;
+}
+
+// בלי מפתח של Turnstile הטפסים הציבוריים פתוחים לבוטים (רק Rate Limit מגן). בפיתוח זה מכוון, בשרת זו שכחה.
+if (!app.Environment.IsDevelopment() && !app.Environment.IsEnvironment("Testing")
+    && string.IsNullOrWhiteSpace(app.Configuration["Turnstile:SecretKey"]))
+{
+    app.Logger.LogWarning("Turnstile:SecretKey is not set; lead forms are not checked for spam");
 }
 
 if (app.Services.GetRequiredService<IOptions<StoreOptions>>().Value.SeedIdentityOnStartup)
