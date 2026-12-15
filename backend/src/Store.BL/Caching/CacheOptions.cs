@@ -10,4 +10,7 @@ public sealed class CacheOptions
 
     /// <summary>לוח הבקרה בניהול: Aggregations יקרים, ומתעדכן גם ב-Invalidate אחרי כל שינוי בהזמנה.</summary>
     public TimeSpan Dashboard { get; set; } = TimeSpan.FromSeconds(60);
+
+    /// <summary>פרטי החנות, הפס העליון, הבאנרים ועמודי התוכן: נקראים בכל עמוד, ומתעדכנים ב-Invalidate אחרי כל שמירה.</summary>
+    public TimeSpan Content { get; set; } = TimeSpan.FromHours(1);
 }

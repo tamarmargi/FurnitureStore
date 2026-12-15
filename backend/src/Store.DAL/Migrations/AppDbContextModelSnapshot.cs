@@ -716,6 +716,58 @@ namespace Store.DAL.Migrations
                         .IsUnique();
 
                     b.ToTable("ContentPages");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            CreatedAt = new DateTime(2026, 12, 15, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Html = "",
+                            RowVersion = new byte[0],
+                            Slug = "about",
+                            Title = "אודות",
+                            UpdatedAt = new DateTime(2026, 12, 15, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = 2,
+                            CreatedAt = new DateTime(2026, 12, 15, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Html = "",
+                            RowVersion = new byte[0],
+                            Slug = "terms",
+                            Title = "תקנון",
+                            UpdatedAt = new DateTime(2026, 12, 15, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = 3,
+                            CreatedAt = new DateTime(2026, 12, 15, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Html = "",
+                            RowVersion = new byte[0],
+                            Slug = "privacy",
+                            Title = "מדיניות פרטיות",
+                            UpdatedAt = new DateTime(2026, 12, 15, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = 4,
+                            CreatedAt = new DateTime(2026, 12, 15, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Html = "",
+                            RowVersion = new byte[0],
+                            Slug = "shipping-returns",
+                            Title = "משלוחים והחזרות",
+                            UpdatedAt = new DateTime(2026, 12, 15, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = 5,
+                            CreatedAt = new DateTime(2026, 12, 15, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Html = "",
+                            RowVersion = new byte[0],
+                            Slug = "accessibility",
+                            Title = "הצהרת נגישות",
+                            UpdatedAt = new DateTime(2026, 12, 15, 0, 0, 0, 0, DateTimeKind.Utc)
+                        });
                 });
 
             modelBuilder.Entity("Store.DAL.Entities.Coupon", b =>
@@ -1772,6 +1824,12 @@ namespace Store.DAL.Migrations
                     b.Property<string>("Key")
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
 
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("datetime2");

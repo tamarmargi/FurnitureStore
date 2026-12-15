@@ -7,6 +7,7 @@ using Store.BL.Services.Account;
 using Store.BL.Services.Admin;
 using Store.BL.Services.Cart;
 using Store.BL.Services.Catalog;
+using Store.BL.Services.Content;
 using Store.BL.Services.Email;
 using Store.BL.Services.Leads;
 using Store.BL.Services.Maintenance;
@@ -64,6 +65,7 @@ public static class DependencyInjection
         services.AddOptions<CacheOptions>();
         services.AddSingleton<ICatalogCache, MemoryCatalogCache>();
         services.AddSingleton<IDashboardCache, MemoryDashboardCache>();
+        services.AddSingleton<IContentCache, MemoryContentCache>();
         services.AddScoped<IDashboardQueryService, DashboardQueryService>();
         services.AddScoped<ILeadCommandService, LeadCommandService>();
         services.AddScoped<ICatalogQueryService, CatalogQueryService>();
@@ -75,6 +77,8 @@ public static class DependencyInjection
         services.AddScoped<IAdminOrderCommandService, AdminOrderCommandService>();
         services.AddScoped<IAdminPaymentQueryService, AdminPaymentQueryService>();
         services.AddScoped<IAdminPaymentCommandService, AdminPaymentCommandService>();
+        services.AddScoped<IContentQueryService, ContentQueryService>();
+        services.AddScoped<IContentCommandService, ContentCommandService>();
         services.AddScoped<IPaymentCallbackService, PaymentCallbackService>();
 
         return services;
