@@ -17,6 +17,12 @@ public sealed class StoreOptions
     /// <summary>המייל של המנהלת הראשונה. נוצרת בעלייה בלי סיסמה, והסיסמה נקבעת דרך "שכחתי סיסמה".</summary>
     public string InitialAdminEmail { get; set; } = "";
 
+    /// <summary>
+    /// חלונות השעות שאפשר לבחור בתיאום הובלה (F29), למשל "08:00-12:00". רשימה קבועה שבעלת החנות תגדיר; כל עוד היא ריקה,
+    /// אי אפשר לסמן הזמנה כ"תואמה הובלה".
+    /// </summary>
+    public List<string> DeliveryWindows { get; set; } = [];
+
     /// <summary>האם ליצור תפקידים ומנהלת ראשונה בעליית השרת. כבוי בבדיקות שלא משתמשות במסד.</summary>
     public bool SeedIdentityOnStartup { get; set; } = true;
 }

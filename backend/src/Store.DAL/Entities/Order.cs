@@ -47,6 +47,11 @@ public class Order : ITimestamped
     public DateTime? PaidAt { get; set; }
     public DateTime? CancelledAt { get; set; }
 
+    // החזר כספי בביטול או בהחזרה של הזמנה ששולמה. ההחזר עצמו מבוצע בנדרים פלוס, וכאן רק מתועד (D31).
+    public decimal? RefundedAmount { get; set; }
+    public decimal? CancellationFee { get; set; }
+    public DateTime? RefundedAt { get; set; }
+
     // הובלה שתואמה בטלפון (F29).
     public DateOnly? DeliveryDate { get; set; }
     public string? DeliveryWindow { get; set; }

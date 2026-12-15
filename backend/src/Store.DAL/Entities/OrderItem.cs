@@ -26,4 +26,9 @@ public class OrderItem
     /// </summary>
     public int? CartItemId { get; set; }
     public decimal LineTotal { get; set; }
+    /// <summary>
+    /// כמה יחידות ירדו בפועל מהמלאי כשההזמנה שולמה (פחות מהכמות כשהמלאי לא הספיק, 0 לוריאציה בלי ספירת מלאי).
+    /// בביטול או בהחזרה בדיוק הכמות הזו חוזרת למלאי.
+    /// </summary>
+    public int StockTaken { get; set; }
 }

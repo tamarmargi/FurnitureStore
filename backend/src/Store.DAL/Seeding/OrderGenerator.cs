@@ -111,6 +111,7 @@ public static class OrderGenerator
                 UnitDeliveryFee = variant.DeliveryFee,
                 Quantity = quantity,
                 LineTotal = variant.UnitPrice * quantity,
+                StockTaken = variant.TracksStock ? quantity : 0,
             });
         }
 
@@ -193,6 +194,19 @@ public static class OrderGenerator
         order.UpdatedAt = last.At;
         order.PaidAt = reached.Where(p => p.Status == OrderStatus.Paid).Select(p => (DateTime?)p.At).FirstOrDefault();
         order.CancelledAt = last.Status == OrderStatus.Cancelled ? last.At : null;
+
+        // מלאי ירד רק בהזמנה ששולמה, וחזר בביטול או בהחזרה, שבהם גם ההחזר הכספי מלא.
+        if (order.PaidAt is null || last.Status is OrderStatus.Cancelled or OrderStatus.Returned)
+        {
+            order.Items.ForEach(i => i.StockTaken = 0);
+        }
+
+        if (order.PaidAt is not null && last.Status is OrderStatus.Cancelled or OrderStatus.Returned)
+        {
+            order.RefundedAmount = order.Total;
+            order.CancellationFee = 0;
+            order.RefundedAt = last.At;
+        }
 
         return plannedDelivery;
     }

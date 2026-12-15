@@ -13,6 +13,9 @@ namespace Store.Tests.Integration;
 [Collection(SqlServerCollection.Name)]
 public sealed class EmailOutboxProcessorTests(ApiFixture fixture)
 {
+    // המיילים שהבדיקה הנוכחית הכניסה לתור (מופע חדש של המחלקה לכל בדיקה).
+    private readonly List<long> _enqueued = [];
+
     /// <summary>מייל שנשלח מסומן Sent, והנתונים (שיכולים לכלול סוד) נמחקים מהטבלה.</summary>
     [Fact]
     public async Task Process_Success_MarksSentAndClearsPayload()
@@ -102,13 +105,21 @@ public sealed class EmailOutboxProcessorTests(ApiFixture fixture)
         var to = $"outbox-{Guid.NewGuid():N}@example.com";
         await using var db = fixture.CreateDbContext();
         await new EmailOutbox(new EmailOutboxRepository(db)).EnqueueAsync(to, EmailTemplateNames.TwoFactorCode, data, CancellationToken.None);
-        return await db.EmailOutbox.Where(m => m.To == to).Select(m => m.Id).SingleAsync();
+        var id = await db.EmailOutbox.Where(m => m.To == to).Select(m => m.Id).SingleAsync();
+        _enqueued.Add(id);
+        return id;
     }
 
-    /// <summary>מריץ סבב אחד של שליחה עם השולח שהבדיקה בחרה (null = אין שולח מוגדר, כמו ב-Production כרגע).</summary>
+    /// <summary>
+    /// מריץ סבב אחד של שליחה עם השולח שהבדיקה בחרה (null = אין שולח מוגדר, כמו ב-Production כרגע). מיילים אחרים
+    /// שממתינים בתור המשותף (מבדיקות אחרות) נדחים קודם ליום אחר, כדי שהסבב (עד 20 מיילים) יגיע למיילים של הבדיקה.
+    /// </summary>
     private async Task RunProcessorAsync(IEmailSender? sender)
     {
         await using var db = fixture.CreateDbContext();
+        await db.EmailOutbox
+            .Where(m => m.Status == EmailStatus.Pending && !_enqueued.Contains(m.Id))
+            .ExecuteUpdateAsync(s => s.SetProperty(m => m.NextAttemptAt, DateTime.UtcNow.AddDays(1)));
         var processor = new EmailOutboxProcessor(new EmailOutboxRepository(db),
             Options.Create(new StoreOptions { Name = "חנות בדיקה" }), NullLogger<EmailOutboxProcessor>.Instance, sender);
         await processor.ProcessDueAsync(CancellationToken.None);

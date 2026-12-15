@@ -137,7 +137,7 @@ public sealed class AccountApiTests(ApiFixture fixture)
 
         var forgot = await browser.PostAsJsonAsync("/api/account/forgot-password", new ForgotPasswordRequest(ApiFixture.AdminEmail));
         Assert.Equal(HttpStatusCode.Accepted, forgot.StatusCode);
-        var resetUrl = new Uri((await LatestEmailDataAsync(ApiFixture.AdminEmail, EmailTemplateNames.PasswordReset))["url"]);
+        var resetUrl = new Uri((await fixture.LatestEmailDataAsync(ApiFixture.AdminEmail, EmailTemplateNames.PasswordReset))["url"]);
         Assert.StartsWith(ApiFixture.PublicBaseUrl + "/account/reset-password", resetUrl.ToString());
         var query = System.Web.HttpUtility.ParseQueryString(resetUrl.Query);
 
@@ -152,7 +152,7 @@ public sealed class AccountApiTests(ApiFixture fixture)
         var wrongCode = await browser.PostAsJsonAsync("/api/account/login/two-factor", new TwoFactorRequest("000000", false));
         Assert.Equal(HttpStatusCode.Unauthorized, wrongCode.StatusCode);
 
-        var code = (await LatestEmailDataAsync(ApiFixture.AdminEmail, EmailTemplateNames.TwoFactorCode))["code"];
+        var code = (await fixture.LatestEmailDataAsync(ApiFixture.AdminEmail, EmailTemplateNames.TwoFactorCode))["code"];
         var verified = await browser.PostAsJsonAsync("/api/account/login/two-factor", new TwoFactorRequest(code, false));
         Assert.Equal(HttpStatusCode.OK, verified.StatusCode);
         Assert.True((await verified.Content.ReadFromJsonAsync<CurrentUserDto>())!.IsAdmin);
@@ -212,7 +212,7 @@ public sealed class AccountApiTests(ApiFixture fixture)
             services.Configure<SecurityStampValidatorOptions>(o => o.ValidationInterval = TimeSpan.Zero)));
         using var browser = factory.CreateClient();
 
-        await SignInAsAdminAsync(browser);
+        await fixture.SignInAsAdminAsync(browser);
 
         Assert.Equal(HttpStatusCode.OK, (await browser.GetAsync("/test-admin")).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await browser.GetAsync("/test-admin")).StatusCode);
@@ -238,34 +238,5 @@ public sealed class AccountApiTests(ApiFixture fixture)
         var response = await browser.PostAsJsonAsync("/api/account/register", new RegisterRequest("לקוח", email, Password, null));
         response.EnsureSuccessStatusCode();
         return email;
-    }
-
-    /// <summary>מחבר את המנהלת בדפדפן שקיבל: קובע סיסמה דרך קישור האיפוס, נכנס, ומזין את הקוד מהמייל.</summary>
-    private async Task SignInAsAdminAsync(HttpClient browser)
-    {
-        const string adminPassword = "AdminPass1";
-        await browser.PostAsJsonAsync("/api/account/forgot-password", new ForgotPasswordRequest(ApiFixture.AdminEmail));
-        var resetUrl = new Uri((await LatestEmailDataAsync(ApiFixture.AdminEmail, EmailTemplateNames.PasswordReset))["url"]);
-        var query = System.Web.HttpUtility.ParseQueryString(resetUrl.Query);
-        (await browser.PostAsJsonAsync("/api/account/reset-password",
-            new ResetPasswordRequest(int.Parse(query["uid"]!), query["token"]!, adminPassword))).EnsureSuccessStatusCode();
-
-        (await browser.PostAsJsonAsync("/api/account/login",
-            new LoginRequest(ApiFixture.AdminEmail, adminPassword, false))).EnsureSuccessStatusCode();
-        var code = (await LatestEmailDataAsync(ApiFixture.AdminEmail, EmailTemplateNames.TwoFactorCode))["code"];
-        (await browser.PostAsJsonAsync("/api/account/login/two-factor", new TwoFactorRequest(code, false))).EnsureSuccessStatusCode();
-    }
-
-    /// <summary>הנתונים של המייל האחרון מהתבנית הזו שנכנס לתור עבור הכתובת, כמו שהמשתמש היה מקבל אותו.</summary>
-    private async Task<Dictionary<string, string>> LatestEmailDataAsync(string to, string template)
-    {
-        await using var db = fixture.CreateDbContext();
-        var payload = await db.EmailOutbox
-            .Where(m => m.To == to && m.Template == template)
-            .OrderByDescending(m => m.Id)
-            .Select(m => m.PayloadJson)
-            .FirstAsync();
-
-        return JsonSerializer.Deserialize<Dictionary<string, string>>(payload)!;
     }
 }

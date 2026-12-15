@@ -41,6 +41,7 @@ public static class DependencyInjection
         services.AddScoped<ICatalogLookupRepository, CatalogLookupRepository>();
         services.AddScoped<ICartRepository, CartRepository>();
         services.AddScoped<IOrderRepository, OrderRepository>();
+        services.AddScoped<IAdminOrderRepository, AdminOrderRepository>();
         services.AddScoped<IPaymentRepository, PaymentRepository>();
 
         // עד שיתקבלו פרטי החיבור והתיעוד מנדרים פלוס, אף עסקה לא מאומתת (D14), ולכן אף הזמנה לא מסומנת כשולמה.

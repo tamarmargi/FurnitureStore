@@ -228,6 +228,7 @@ public sealed class PaymentCallbackService(
                 }
 
                 variant.Stock = Math.Max(0, stock - quantity);
+                RecordStockTaken(order.Items.Where(i => i.VariantId == variant.Id), Math.Min(stock, quantity));
             }
 
             variant.Product.SalesCount += quantity;
@@ -250,6 +251,18 @@ public sealed class PaymentCallbackService(
         {
             payments.QueueEmail(options.NotificationEmail, EmailTemplateNames.StoreNewOrder,
                 JsonSerializer.Serialize(OrderEmails.StoreNotification(order, transaction.ApprovalNumber, options.PublicBaseUrl)));
+        }
+    }
+
+    /// <summary>
+    /// מחלק את הכמות שירדה מהמלאי בין שורות ההזמנה של אותה וריאציה, לפי הסדר, כדי שביטול יחזיר למלאי בדיוק אותה.
+    /// </summary>
+    private static void RecordStockTaken(IEnumerable<OrderItem> items, int taken)
+    {
+        foreach (var item in items.OrderBy(i => i.Id))
+        {
+            item.StockTaken = Math.Min(item.Quantity, taken);
+            taken -= item.StockTaken;
         }
     }
 

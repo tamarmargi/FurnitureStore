@@ -1,3 +1,5 @@
+using System.Net.Http.Json;
+using System.Text.Json;
 using DotNet.Testcontainers.Builders;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -5,6 +7,8 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Store.BL.Dtos.Account;
+using Store.BL.Services.Email;
 using Store.DAL;
 using Store.DAL.External.Nedarim;
 using Store.Tests.Api;
@@ -29,6 +33,7 @@ public sealed class ApiFixture : IAsyncLifetime
     public const string AdminEmail = "admin@store.test";
     public const string PublicBaseUrl = "http://localhost:4200";
     public const string StoreNotificationEmail = "store@store.test";
+    public static readonly string[] DeliveryWindows = ["08:00-12:00", "12:00-16:00"];
 
     /// <summary>נדרים פלוס מדומה, משותף לכל הבדיקות: כל בדיקה מוסיפה עסקאות עם מזהה ייחודי משלה.</summary>
     public FakeNedarimClient Nedarim { get; } = new();
@@ -92,6 +97,8 @@ public sealed class ApiFixture : IAsyncLifetime
             builder.UseSetting("Cart:CleanupJobEnabled", "false");
             builder.UseSetting("Orders:ExpiryJobEnabled", "false");
             builder.UseSetting("Store:NotificationEmail", StoreNotificationEmail);
+            builder.UseSetting("Store:DeliveryWindows:0", DeliveryWindows[0]);
+            builder.UseSetting("Store:DeliveryWindows:1", DeliveryWindows[1]);
             builder.ConfigureTestServices(services =>
             {
                 services.AddControllers().AddApplicationPart(typeof(AdminProbeController).Assembly);
@@ -101,6 +108,45 @@ public sealed class ApiFixture : IAsyncLifetime
 
         // יצירת השרת מריצה את ה-Seed של התפקידים והמנהלת.
         _ = Factory.Server;
+    }
+
+    /// <summary>
+    /// דפדפן חדש שבו המנהלת מחוברת: קובעת סיסמה דרך קישור האיפוס, נכנסת, ומזינה את הקוד מהמייל.
+    /// </summary>
+    public async Task<HttpClient> CreateAdminClientAsync()
+    {
+        var browser = Factory.CreateClient(new WebApplicationFactoryClientOptions { HandleCookies = true });
+        await SignInAsAdminAsync(browser);
+        return browser;
+    }
+
+    /// <summary>מחבר את המנהלת בדפדפן שקיבל.</summary>
+    public async Task SignInAsAdminAsync(HttpClient browser)
+    {
+        const string adminPassword = "AdminPass1";
+        await browser.PostAsJsonAsync("/api/account/forgot-password", new ForgotPasswordRequest(AdminEmail));
+        var resetUrl = new Uri((await LatestEmailDataAsync(AdminEmail, EmailTemplateNames.PasswordReset))["url"]);
+        var query = System.Web.HttpUtility.ParseQueryString(resetUrl.Query);
+        (await browser.PostAsJsonAsync("/api/account/reset-password",
+            new ResetPasswordRequest(int.Parse(query["uid"]!), query["token"]!, adminPassword))).EnsureSuccessStatusCode();
+
+        (await browser.PostAsJsonAsync("/api/account/login",
+            new LoginRequest(AdminEmail, adminPassword, false))).EnsureSuccessStatusCode();
+        var code = (await LatestEmailDataAsync(AdminEmail, EmailTemplateNames.TwoFactorCode))["code"];
+        (await browser.PostAsJsonAsync("/api/account/login/two-factor", new TwoFactorRequest(code, false))).EnsureSuccessStatusCode();
+    }
+
+    /// <summary>הנתונים של המייל האחרון מהתבנית הזו שנכנס לתור עבור הכתובת, כמו שהמשתמש היה מקבל אותו.</summary>
+    public async Task<Dictionary<string, string>> LatestEmailDataAsync(string to, string template)
+    {
+        await using var db = CreateDbContext();
+        var payload = await db.EmailOutbox
+            .Where(m => m.To == to && m.Template == template)
+            .OrderByDescending(m => m.Id)
+            .Select(m => m.PayloadJson)
+            .FirstAsync();
+
+        return JsonSerializer.Deserialize<Dictionary<string, string>>(payload)!;
     }
 
     /// <summary>DbContext חדש מול מסד הבדיקה, לבדיקת התוצאות ישירות בטבלאות.</summary>
