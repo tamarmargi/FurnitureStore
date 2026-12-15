@@ -8,6 +8,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Store.BL.Caching;
 using Store.BL.Domain;
+using Store.BL.Dtos.Admin;
 using Store.BL.Dtos.Cart;
 using Store.BL.Dtos.Common;
 using Store.BL.Dtos.Orders;
@@ -465,6 +466,74 @@ public sealed class AdminOrdersApiTests(ApiFixture fixture) : IAsyncLifetime
         Assert.Equal("Paid", (await GetAsync(order.Id)).Status);
     }
 
+    /// <summary>לוח הבקרה מה-API.</summary>
+    private async Task<DashboardStatsDto> DashboardAsync() =>
+        (await _admin.GetFromJsonAsync<DashboardStatsDto>("/api/admin/dashboard"))!;
+
+    /// <summary>
+    /// לוח הבקרה (T-40) מתעדכן מיד אחרי תשלום ושינוי סטטוס, בלי לחכות לפקיעת ה-Cache: תשלום מוסיף הזמנה היום, מחזור
+    /// וממתינה לתיאום; תיאום להיום מוסיף הובלה היום; ביטול עם החזר מוריד את ההחזר מהמחזור, ותיקון ההחזר נרשם ביומן
+    /// כהפרש. פנייה חדשה נספרת וספאם לא; עסקה לטיפול ומוצר שאזל נספרים. הבדיקות באוסף רצות אחת אחרי השנייה, ולכן
+    /// משווים הפרשים ולא מספרים מוחלטים (נקודת הבסיס מחושבת מחדש, לא מה-Cache של בדיקה קודמת).
+    /// </summary>
+    [Fact]
+    public async Task Dashboard_ReflectsChanges()
+    {
+        var dashboardCache = fixture.Factory.Services.GetRequiredService<IDashboardCache>();
+        dashboardCache.Invalidate();
+        var before = await DashboardAsync();
+
+        var order = await CreateOrderAsync();
+        var total = (await GetAsync(order.Id)).Total;
+        var afterPayment = await DashboardAsync();
+        await MoveThroughAsync(order.Id, "ReadyForDelivery");
+        Assert.Equal(HttpStatusCode.OK, (await MoveAsync(order.Id, "DeliveryScheduled", date: IsraelTime.Today(),
+            window: ApiFixture.DeliveryWindows[0])).StatusCode);
+        var afterScheduling = await DashboardAsync();
+        await MoveThroughAsync(order.Id, "ReadyForDelivery");
+        Assert.Equal(HttpStatusCode.OK, (await MoveAsync(order.Id, "Cancelled", note: "ביטול", refund: total - 100, fee: 100)).StatusCode);
+        var afterCancel = await DashboardAsync();
+        var correction = await _admin.PatchAsJsonAsync($"/api/admin/orders/{order.Id}",
+            new UpdateOrderDetailsRequest((await GetAsync(order.Id)).RowVersion, RefundedAmount: total - 50, CancellationFee: 50));
+        Assert.Equal(HttpStatusCode.OK, correction.StatusCode);
+        var afterCorrection = await DashboardAsync();
+
+        await using var db = fixture.CreateDbContext();
+        db.Leads.AddRange(
+            new Lead { Type = LeadType.Contact, Name = "לקוח", Phone = "0501111111", ConsentAt = DateTime.UtcNow },
+            new Lead { Type = LeadType.Contact, Name = "ספאם", Phone = "0502222222", ConsentAt = DateTime.UtcNow, IsSpam = true });
+        db.PaymentTransactions.AddRange(
+            new PaymentTransaction { ProviderTransactionId = $"T{Guid.NewGuid():N}", AttentionReason = PaymentAttentionReason.NoMatchingOrder, ReceivedAt = DateTime.UtcNow },
+            new PaymentTransaction { ProviderTransactionId = $"T{Guid.NewGuid():N}", AttentionReason = PaymentAttentionReason.NoMatchingOrder, ReceivedAt = DateTime.UtcNow, ResolvedAt = DateTime.UtcNow });
+        await db.SaveChangesAsync();
+        var inStock = await db.Products.Where(p => p.Status == ProductStatus.Published && p.SaleType == SaleType.Purchase && p.IsInStock)
+            .OrderBy(p => p.Id).Select(p => p.Id).FirstAsync();
+        await db.Products.Where(p => p.Id == inStock).ExecuteUpdateAsync(s => s.SetProperty(p => p.IsInStock, false));
+        dashboardCache.Invalidate();
+        DashboardStatsDto afterDirectWrites;
+        try
+        {
+            afterDirectWrites = await DashboardAsync();
+        }
+        finally
+        {
+            await db.Products.Where(p => p.Id == inStock).ExecuteUpdateAsync(s => s.SetProperty(p => p.IsInStock, true));
+            dashboardCache.Invalidate();
+        }
+
+        Assert.Equal((before.PaidToday + 1, before.MonthRevenue + total, before.AwaitingScheduling + 1),
+            (afterPayment.PaidToday, afterPayment.MonthRevenue, afterPayment.AwaitingScheduling));
+        Assert.Equal((before.AwaitingScheduling, before.DeliveriesToday + 1),
+            (afterScheduling.AwaitingScheduling, afterScheduling.DeliveriesToday));
+        Assert.Equal((before.MonthRevenue + 100, before.AwaitingScheduling, before.DeliveriesToday),
+            (afterCancel.MonthRevenue, afterCancel.AwaitingScheduling, afterCancel.DeliveriesToday));
+        Assert.Equal(before.MonthRevenue + 50, afterCorrection.MonthRevenue);
+        Assert.Equal([total - 100, 50m], await db.OrderRefunds.Where(r => r.OrderId == order.Id)
+            .OrderBy(r => r.Id).Select(r => r.Amount).ToListAsync());
+        Assert.Equal((before.NewLeads + 1, before.PaymentsNeedingAttention + 1, before.OutOfStockProducts + 1),
+            (afterDirectWrites.NewLeads, afterDirectWrites.PaymentsNeedingAttention, afterDirectWrites.OutOfStockProducts));
+    }
+
     /// <summary>לקוח מחובר מקבל 403 ואורח 401, גם ברשימה וגם בעדכון.</summary>
     [Fact]
     public async Task NonAdmin_IsRejected()
@@ -475,6 +544,8 @@ public sealed class AdminOrdersApiTests(ApiFixture fixture) : IAsyncLifetime
             "לקוח", $"user-{Guid.NewGuid():N}@example.com", "Secret123", null))).EnsureSuccessStatusCode();
 
         Assert.Equal(HttpStatusCode.Unauthorized, (await guest.GetAsync("/api/admin/orders")).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await guest.GetAsync("/api/admin/dashboard")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await customer.GetAsync("/api/admin/dashboard")).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await customer.GetAsync("/api/admin/orders")).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await customer.PostAsJsonAsync("/api/admin/orders/status-bulk",
             new BulkUpdateOrderStatusRequest("InProduction", [new BulkOrderItem(1, "AAAAAAAAAAA=")]))).StatusCode);

@@ -206,6 +206,7 @@ public static class OrderGenerator
             order.RefundedAmount = order.Total;
             order.CancellationFee = 0;
             order.RefundedAt = last.At;
+            order.Refunds.Add(new OrderRefundEntry { Amount = order.Total, RecordedAt = last.At, RecordedBy = Admin });
         }
 
         return plannedDelivery;

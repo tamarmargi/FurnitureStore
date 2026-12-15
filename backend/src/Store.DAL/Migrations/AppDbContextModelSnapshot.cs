@@ -1110,6 +1110,8 @@ namespace Store.DAL.Migrations
 
                     b.HasIndex("UserId");
 
+                    b.HasIndex("PaidAt", "Total");
+
                     b.HasIndex("Status", "CreatedAt")
                         .IsDescending(false, true);
 
@@ -1183,6 +1185,38 @@ namespace Store.DAL.Migrations
                         {
                             t.HasCheckConstraint("CK_OrderItems_Quantity", "Quantity > 0");
                         });
+                });
+
+            modelBuilder.Entity("Store.DAL.Entities.OrderRefundEntry", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("decimal(10,2)");
+
+                    b.Property<int>("OrderId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("RecordedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("RecordedBy")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OrderId");
+
+                    b.HasIndex("RecordedAt", "Amount");
+
+                    b.ToTable("OrderRefunds");
                 });
 
             modelBuilder.Entity("Store.DAL.Entities.OrderStatusHistory", b =>
@@ -2025,6 +2059,17 @@ namespace Store.DAL.Migrations
                     b.Navigation("Variant");
                 });
 
+            modelBuilder.Entity("Store.DAL.Entities.OrderRefundEntry", b =>
+                {
+                    b.HasOne("Store.DAL.Entities.Order", "Order")
+                        .WithMany("Refunds")
+                        .HasForeignKey("OrderId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Order");
+                });
+
             modelBuilder.Entity("Store.DAL.Entities.OrderStatusHistory", b =>
                 {
                     b.HasOne("Store.DAL.Entities.Order", "Order")
@@ -2267,6 +2312,8 @@ namespace Store.DAL.Migrations
                     b.Navigation("Items");
 
                     b.Navigation("Payments");
+
+                    b.Navigation("Refunds");
 
                     b.Navigation("StatusHistory");
                 });

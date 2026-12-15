@@ -8,7 +8,7 @@ internal sealed class OrderConfiguration : IEntityTypeConfiguration<Order>
 {
     /// <summary>
     /// הזמנה: מספר רץ מ-Sequence, טוקן ציבורי ייחודי, RowVersion לעדכון סטטוס,
-    /// ואינדקסים לרשימת ההזמנות בניהול (סטטוס ותאריך, טלפון, שם).
+    /// ואינדקסים לרשימת ההזמנות בניהול (סטטוס ותאריך, טלפון, שם) וללוח הבקרה (תאריך התשלום).
     /// </summary>
     public void Configure(EntityTypeBuilder<Order> builder)
     {
@@ -43,6 +43,8 @@ internal sealed class OrderConfiguration : IEntityTypeConfiguration<Order>
         builder.HasIndex(o => o.PublicToken).IsUnique();
         builder.HasIndex(o => new { o.Status, o.CreatedAt }).IsDescending(false, true);
         builder.HasIndex(o => o.CreatedAt).IsDescending();
+        // Total באינדקס, כדי שסכום החודש בלוח הבקרה ייקרא מהאינדקס בלי לגשת לכל הזמנה.
+        builder.HasIndex(o => new { o.PaidAt, o.Total });
         builder.HasIndex(o => o.Phone);
         builder.HasIndex(o => o.LastName);
         builder.HasIndex(o => o.FirstName);

@@ -35,6 +35,7 @@ public sealed class PaymentCallbackService(
     IPaymentRepository payments,
     INedarimClient nedarim,
     ICatalogCache catalogCache,
+    IDashboardCache dashboardCache,
     IOptions<StoreOptions> storeOptions,
     ILogger<PaymentCallbackService> logger) : IPaymentCallbackService
 {
@@ -126,6 +127,8 @@ public sealed class PaymentCallbackService(
             return null;
         }
 
+        // הזמנה ששולמה או עסקה לטיפול משנות את לוח הבקרה.
+        dashboardCache.Invalidate();
         if (paid)
         {
             // המלאי השתנה, ולכן גם "החל מ" בתפריט (D23).

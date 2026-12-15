@@ -47,7 +47,8 @@ public class Order : ITimestamped
     public DateTime? PaidAt { get; set; }
     public DateTime? CancelledAt { get; set; }
 
-    // החזר כספי בביטול או בהחזרה של הזמנה ששולמה. ההחזר עצמו מבוצע בנדרים פלוס, וכאן רק מתועד (D31).
+    // החזר כספי בביטול או בהחזרה של הזמנה ששולמה. ההחזר עצמו מבוצע בנדרים פלוס, וכאן רק מתועד (D31). כל שינוי בסכום
+    // נרשם גם ביומן ההחזרים (Refunds), שלפיו מחושב המחזור החודשי (D32). RefundedAt = מתי הסכום השתנה לאחרונה.
     public decimal? RefundedAmount { get; set; }
     public decimal? CancellationFee { get; set; }
     public DateTime? RefundedAt { get; set; }
@@ -63,5 +64,6 @@ public class Order : ITimestamped
 
     public List<OrderItem> Items { get; set; } = [];
     public List<OrderStatusHistory> StatusHistory { get; set; } = [];
+    public List<OrderRefundEntry> Refunds { get; set; } = [];
     public List<PaymentTransaction> Payments { get; set; } = [];
 }

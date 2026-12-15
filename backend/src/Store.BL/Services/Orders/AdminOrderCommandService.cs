@@ -35,6 +35,7 @@ public interface IAdminOrderCommandService
 public sealed class AdminOrderCommandService(
     IAdminOrderRepository orders,
     ICatalogCache catalogCache,
+    IDashboardCache dashboardCache,
     IValidator<UpdateOrderStatusRequest> statusValidator,
     IValidator<UpdateOrderDetailsRequest> detailsValidator,
     IValidator<BulkUpdateOrderStatusRequest> bulkValidator,
@@ -91,7 +92,7 @@ public sealed class AdminOrderCommandService(
                 }
 
                 if (SetRefund(order, request.RefundedAmount ?? order.RefundedAmount ?? 0,
-                        request.CancellationFee ?? order.CancellationFee ?? 0, now) is { } refundError)
+                        request.CancellationFee ?? order.CancellationFee ?? 0, actor, now) is { } refundError)
                 {
                     return Task.FromResult<string?>(refundError);
                 }
@@ -198,6 +199,8 @@ public sealed class AdminOrderCommandService(
                     catalogCache.Invalidate();
                 }
 
+                dashboardCache.Invalidate();
+
                 if (order.Status != currentStatus)
                 {
                     logger.LogInformation("Order {OrderNumber} moved from {From} to {To}", order.OrderNumber, currentStatus, order.Status);
@@ -250,7 +253,7 @@ public sealed class AdminOrderCommandService(
                     return "בביטול או בהחזרה של הזמנה ששולמה יש להזין את סכום ההחזר (0 אם לא הוחזר), בכל הזמנה בנפרד.";
                 }
 
-                if (SetRefund(order, refund, cancellationFee ?? 0, now) is { } refundError)
+                if (SetRefund(order, refund, cancellationFee ?? 0, actor, now) is { } refundError)
                 {
                     return refundError;
                 }
@@ -290,19 +293,21 @@ public sealed class AdminOrderCommandService(
     }
 
     /// <summary>
-    /// שומר את סכום ההחזר ודמי הביטול, שיחד לא עולים על סכום ההזמנה. RefundedAt = עכשיו כשהסכום שהוחזר השתנה (null כשהוא 0).
-    /// null = הצליח.
+    /// שומר את סכום ההחזר ודמי הביטול, שיחד לא עולים על סכום ההזמנה. כשהסכום שהוחזר משתנה, ההפרש נרשם ביומן ההחזרים עם
+    /// התאריך ומי רשם (D32), ו-RefundedAt = עכשיו. null = הצליח.
     /// </summary>
-    private static string? SetRefund(Order order, decimal refundedAmount, decimal cancellationFee, DateTime now)
+    private static string? SetRefund(Order order, decimal refundedAmount, decimal cancellationFee, string actor, DateTime now)
     {
         if (refundedAmount + cancellationFee > order.Total)
         {
             return $"סכום ההחזר ודמי הביטול יחד ({refundedAmount + cancellationFee:0.##}) גבוהים מסכום ההזמנה ({order.Total:0.##}).";
         }
 
-        if (order.RefundedAmount != refundedAmount)
+        var difference = refundedAmount - (order.RefundedAmount ?? 0);
+        if (difference != 0)
         {
-            order.RefundedAt = refundedAmount > 0 ? now : null;
+            order.Refunds.Add(new OrderRefundEntry { Amount = difference, RecordedAt = now, RecordedBy = actor });
+            order.RefundedAt = now;
         }
 
         order.RefundedAmount = refundedAmount;
