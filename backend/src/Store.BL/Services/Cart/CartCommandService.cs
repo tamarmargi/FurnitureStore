@@ -26,6 +26,15 @@ public interface ICartCommandService
     /// <summary>מסיר שורה מהסל.</summary>
     Task<CartCommandResult> RemoveItemAsync(CartOwner owner, int itemId, CancellationToken ct);
 
+    /// <summary>
+    /// מזין קוד קופון בסל (F32, D41) במקום קופון קודם. קוד שלא קיים, לא פעיל או לא בתוקף = CouponRejected (באותה הודעה).
+    /// מכסה והתאמה לסל (מינימום, מבצעים, קטגוריה) נבדקות בכל חישוב של הסל, ומוצגות בו.
+    /// </summary>
+    Task<CartCommandResult> ApplyCouponAsync(CartOwner owner, ApplyCouponRequest request, CancellationToken ct);
+
+    /// <summary>מסיר את הקופון מהסל. בלי קופון או בלי סל: הסל כמו שהוא.</summary>
+    Task<CartCommandResult> RemoveCouponAsync(CartOwner owner, CancellationToken ct);
+
     /// <summary>מרוקן את הסל. מחזיר סל ריק גם כשלא היה סל.</summary>
     Task<CartDto> ClearAsync(CartOwner owner, CancellationToken ct);
 
@@ -42,6 +51,7 @@ public interface ICartCommandService
 /// <summary>מימוש מעל ה-Repository. כל פעולה מחזירה את הסל המעודכן עם מחירים שחושבו מחדש.</summary>
 public sealed class CartCommandService(
     ICartRepository carts,
+    ICouponRepository coupons,
     ICartQueryService query,
     ICatalogQueryService catalog,
     IValidator<AddCartItemRequest> addValidator,
@@ -180,6 +190,58 @@ public sealed class CartCommandService(
     }
 
     /// <summary>
+    /// הקוד מנורמל (אותיות גדולות). קופון נשמר רק בסל שיש בו פריטים, כדי לא ליצור סל ריק בשבילו. בלוג רק המזהה, לא הקוד.
+    /// </summary>
+    public async Task<CartCommandResult> ApplyCouponAsync(CartOwner owner, ApplyCouponRequest request, CancellationToken ct)
+    {
+        var code = CouponRules.NormalizeCode(request.Code);
+        if (code.Length is 0 or > 50)
+        {
+            throw new Exceptions.ValidationException(nameof(request.Code), "יש להזין קוד קופון.");
+        }
+
+        // אותה תשובה לקוד שלא קיים ולקוד מושבת או לא בתוקף, כדי שאי אפשר יהיה לגלות אילו קודים קיימים. מכסה שנוצלה
+        // נבדקת בחישוב הסל, שלא סופר את ההזמנות הממתינות של הסל עצמו.
+        var coupon = await coupons.FindByCodeAsync(code, ct);
+        if (coupon is null || CouponRules.Availability(coupon, DateTime.UtcNow) is { } issue && issue != CouponRules.Exhausted)
+        {
+            return new CartCommandResult.CouponRejected("קוד הקופון אינו תקף.");
+        }
+
+        return await RetryOnConflictAsync(async () =>
+        {
+            var cart = await FindCartAsync(owner, ct);
+            if (cart is null || cart.Items.Count == 0)
+            {
+                return new CartCommandResult.CouponRejected("הסל ריק. יש להוסיף מוצרים ואז להזין את הקופון.");
+            }
+
+            cart.CouponId = coupon.Id;
+            var result = await SaveAsync(cart, ct);
+            if (result is CartCommandResult.Success)
+            {
+                logger.LogInformation("Coupon {CouponId} applied to a cart", coupon.Id);
+            }
+
+            return result;
+        });
+    }
+
+    /// <summary>מאפס את הקופון ושומר.</summary>
+    public Task<CartCommandResult> RemoveCouponAsync(CartOwner owner, CancellationToken ct) =>
+        RetryOnConflictAsync(async () =>
+        {
+            var cart = await FindCartAsync(owner, ct);
+            if (cart is null || cart.CouponId is null)
+            {
+                return new CartCommandResult.Success(await query.GetAsync(owner, ct), cart?.AnonymousToken);
+            }
+
+            cart.CouponId = null;
+            return await SaveAsync(cart, ct);
+        });
+
+    /// <summary>
     /// מוחק את הסל כולו. בהוספה הבאה נוצר סל חדש. התנגשות (הסל השתנה או נמחק במקביל) = ניסיון נוסף על הסל העדכני.
     /// </summary>
     public async Task<CartDto> ClearAsync(CartOwner owner, CancellationToken ct)
@@ -275,6 +337,10 @@ public sealed class CartCommandService(
                 logger.LogWarning("Cart of user {UserId} is full; {Count} guest cart lines were not merged", userId, dropped);
             }
 
+            // קופון שהאורח הזין עובר לחשבון, אם בחשבון אין קופון; וההזמנות הממתינות של האורח עוברות לסל החשבון, כדי
+            // שהזמנה חדשה תחליף אותן ותחזיר את השימוש בקופון (D41).
+            userCart.CouponId ??= guest.CouponId;
+            await carts.MovePendingOrdersAsync(guest.Id, userCart.Id, ct);
             userCart.UpdatedAt = DateTime.UtcNow;
             carts.Remove(guest);
         }

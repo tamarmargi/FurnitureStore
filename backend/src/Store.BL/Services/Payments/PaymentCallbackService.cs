@@ -126,6 +126,13 @@ public sealed class PaymentCallbackService(
             await MarkPaidAsync(order!, transaction, now, ct);
         }
 
+        // הזמנה שבוטלה לפני תשלום החזירה את השימוש בקופון (D41), אבל הלקוח שילם בכל זאת במחיר המוזל: השימוש נספר שוב,
+        // גם מעבר למכסה, כי הכסף כבר התקבל. הזמנה ששולמה קודם ובוטלה אחר כך לא החזירה שימוש, ולכן לא נספרת שוב.
+        if (reason == PaymentAttentionReason.PaidAfterCancel && order is { PaidAt: null, Coupon: { } coupon })
+        {
+            coupon.UsedCount++;
+        }
+
         if (!await payments.TrySaveChangesAsync(ct))
         {
             return null;
@@ -248,6 +255,11 @@ public sealed class PaymentCallbackService(
         if (order.CartId is { } cartId && await payments.FindCartAsync(cartId, ct) is { } cart)
         {
             RemoveOrderedLines(cart, order.Items, now);
+            // הקופון מומש בהזמנה הזו; הוא לא נשאר בסל להזמנה הבאה (D41).
+            if (order.CouponId is not null && cart.CouponId == order.CouponId)
+            {
+                cart.CouponId = null;
+            }
         }
 
         var options = storeOptions.Value;

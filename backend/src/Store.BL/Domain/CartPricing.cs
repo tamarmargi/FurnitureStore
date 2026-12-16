@@ -4,6 +4,11 @@ using Store.DAL.Repositories;
 
 namespace Store.BL.Domain;
 
+/// <summary>
+/// הקופון שבסל לחישוב: הנתונים שלו, הקטגוריות שהוא חל עליהן (הקטגוריה ותתי-הקטגוריות; null = כל החנות) והשעה עכשיו.
+/// </summary>
+public sealed record CartCoupon(CouponRow Row, IReadOnlySet<int>? CategoryScope, DateTime NowUtc);
+
 /// <summary>מגבלות הסל.</summary>
 public static class CartLimits
 {
@@ -77,10 +82,11 @@ public static class CartPricing
 
     /// <summary>
     /// מחשב את הסל. וריאציה שנמחקה מדולגת (השורות שלה נמחקות במסד ממילא). המלאי נבדק על סך הכמות של אותה וריאציה
-    /// בכל השורות, כי אותו כיסא יכול להופיע פעמיים עם תוספות שונות.
+    /// בכל השורות, כי אותו כיסא יכול להופיע פעמיים עם תוספות שונות. קופון (D41): חל רק על שורות שלא במבצע, ובקופון של
+    /// קטגוריה רק על מוצרים ממנה; המינימום נבדק מול סכום כל השורות; ההובלה לא מוזלת.
     /// </summary>
     public static CartDto Price(IReadOnlyList<CartItemRow> items, IReadOnlyDictionary<int, CartVariantRow> variants,
-        IReadOnlySet<int> visibleCategoryIds)
+        IReadOnlySet<int> visibleCategoryIds, CartCoupon? coupon = null)
     {
         var quantityByVariant = items.GroupBy(i => i.VariantId).ToDictionary(g => g.Key, g => g.Sum(i => i.Quantity));
 
@@ -92,6 +98,8 @@ public static class CartPricing
         var valid = lines.Where(l => l.Issue is null).ToList();
         var subtotal = valid.Sum(l => l.LineTotal);
         var delivery = valid.Sum(l => l.DeliveryFee);
+        var couponDto = coupon is null ? null : PriceCoupon(coupon, valid, variants, subtotal);
+        var discount = couponDto?.Discount ?? 0;
 
         return new CartDto(
             lines,
@@ -99,8 +107,30 @@ public static class CartPricing
             subtotal,
             valid.Sum(l => l.LineSavings),
             delivery,
-            subtotal + delivery,
-            CanCheckout: lines.Count > 0 && valid.Count == lines.Count);
+            subtotal - discount + delivery,
+            CanCheckout: lines.Count > 0 && valid.Count == lines.Count && couponDto?.Issue is null,
+            discount,
+            couponDto);
+    }
+
+    /// <summary>
+    /// הקופון מול השורות התקינות: קודם התוקף שלו, אחר כך המינימום, ואז הסכום שהוא חל עליו (שורות בלי מבצע, ובקטגוריה).
+    /// </summary>
+    private static CartCouponDto PriceCoupon(CartCoupon coupon, IReadOnlyList<CartLineDto> valid,
+        IReadOnlyDictionary<int, CartVariantRow> variants, decimal subtotal)
+    {
+        var row = coupon.Row;
+        var eligible = valid
+            .Where(l => l.LineSavings == 0)
+            .Where(l => coupon.CategoryScope is not { } scope || variants[l.VariantId].CategoryIds.Any(scope.Contains))
+            .Sum(l => l.LineTotal);
+
+        var issue = CouponRules.Availability(row, coupon.NowUtc)
+                    ?? (row.MinOrderAmount is { } min && subtotal < min ? CouponRules.MinOrderNotMet : null)
+                    ?? (eligible == 0 ? CouponRules.NotApplicable : null);
+        return issue is null
+            ? new CartCouponDto(row.Code, CouponRules.Discount(row, eligible), null, null)
+            : new CartCouponDto(row.Code, 0, issue, CouponRules.Message(issue, row));
     }
 
     /// <summary>שורה אחת: הבחירות לתצוגה, המחירים, ההובלה, והבעיה הראשונה שנמצאה (אם יש).</summary>

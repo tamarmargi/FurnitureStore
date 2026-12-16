@@ -19,6 +19,18 @@ public interface ICartRepository
     /// <summary>נתוני התמחור של הווריאציות שהתבקשו. וריאציה שלא קיימת לא תופיע.</summary>
     Task<IReadOnlyList<CartVariantRow>> GetVariantsAsync(IReadOnlyCollection<int> variantIds, CancellationToken ct);
 
+    /// <summary>
+    /// מעביר את ההזמנות שממתינות לתשלום מסל אחד לאחר (באיחוד סל אורח לסל החשבון), כדי שהזמנה חדשה מהסל המאוחד תחליף
+    /// אותן ותחזיר את השימוש בקופון שלהן. פעולה אחת במסד.
+    /// </summary>
+    Task MovePendingOrdersAsync(int fromCartId, int toCartId, CancellationToken ct);
+
+    /// <summary>
+    /// הקופון שהלקוח הזין בסל (F32), לקריאה, או null. UsedCount לא כולל הזמנות של הסל הזה שעוד ממתינות לתשלום: הזמנה
+    /// חוזרת מאותו סל מחליפה אותן, ולכן השימוש שלהן לא נחשב "תפוס" עבור הסל עצמו (D41).
+    /// </summary>
+    Task<CouponRow?> GetCouponAsync(int? userId, Guid? guestToken, CancellationToken ct);
+
     /// <summary>מוסיף סל חדש (נשמר ב-SaveChangesAsync).</summary>
     void Add(Cart cart);
 
@@ -120,6 +132,30 @@ public sealed class CartRepository(AppDbContext db) : ICartRepository
 
     /// <summary>מוסיף ל-ChangeTracker.</summary>
     public void Add(Cart cart) => db.Carts.Add(cart);
+
+    /// <summary>עדכון אחד במסד, בלי לטעון את ההזמנות.</summary>
+    public Task MovePendingOrdersAsync(int fromCartId, int toCartId, CancellationToken ct) =>
+        db.Orders.Where(o => o.CartId == fromCartId && o.Status == OrderStatus.PendingPayment)
+            .ExecuteUpdateAsync(s => s.SetProperty(o => o.CartId, (int?)toCartId), ct);
+
+    /// <summary>שאילתה אחת: הסל של הלקוח, הקופון שלו, ומספר ההזמנות הממתינות של הסל עם הקופון.</summary>
+    public async Task<CouponRow?> GetCouponAsync(int? userId, Guid? guestToken, CancellationToken ct)
+    {
+        if (userId is null && guestToken is null)
+        {
+            return null;
+        }
+
+        return await db.Carts.AsNoTracking()
+            .Where(c => userId != null ? c.UserId == userId : c.AnonymousToken == guestToken)
+            .Where(c => c.Coupon != null)
+            .Select(c => new CouponRow(c.Coupon!.Id, c.Coupon.Code, c.Coupon.Type, c.Coupon.Value, c.Coupon.MinOrderAmount,
+                c.Coupon.CategoryId, c.Coupon.ValidFrom, c.Coupon.ValidTo, c.Coupon.UsageLimit,
+                c.Coupon.UsedCount - db.Orders.Count(o => o.CartId == c.Id && o.CouponId == c.CouponId
+                                                          && o.Status == OrderStatus.PendingPayment),
+                c.Coupon.IsActive))
+            .FirstOrDefaultAsync(ct);
+    }
 
     /// <summary>מסמן למחיקה; השורות נמחקות ב-Cascade.</summary>
     public void Remove(Cart cart) => db.Carts.Remove(cart);

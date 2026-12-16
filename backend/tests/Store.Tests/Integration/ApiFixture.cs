@@ -93,6 +93,7 @@ public sealed class ApiFixture : IAsyncLifetime
             builder.UseSetting("RateLimiting:SearchPermitPerMinute", "10000");
             builder.UseSetting("RateLimiting:CartPermitPerMinute", "10000");
             builder.UseSetting("RateLimiting:CheckoutPermitPerMinute", "10000");
+            builder.UseSetting("RateLimiting:CouponPermitPerMinute", "10000");
             builder.UseSetting("RateLimiting:PaymentCallbackPermitPerMinute", "10000");
             builder.UseSetting("RateLimiting:OrderStatusPermitPerMinute", "10000");
             builder.UseSetting("RateLimiting:LeadsPermitPerMinute", "10000");

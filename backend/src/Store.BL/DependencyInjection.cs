@@ -91,6 +91,8 @@ public static class DependencyInjection
         services.AddScoped<IAdminProductCommandService, AdminProductCommandService>();
         services.AddScoped<IAdminProductEditService, AdminProductEditService>();
         services.AddScoped<Services.Images.IImageUploadService, Services.Images.ImageUploadService>();
+        services.AddScoped<Services.Coupons.IAdminCouponQueryService, Services.Coupons.AdminCouponQueryService>();
+        services.AddScoped<Services.Coupons.IAdminCouponCommandService, Services.Coupons.AdminCouponCommandService>();
         services.AddScoped<IPaymentCallbackService, PaymentCallbackService>();
 
         return services;

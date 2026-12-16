@@ -42,7 +42,9 @@ public sealed class OrderQueryService(IOrderRepository orders) : IOrderQueryServ
             phase == OrderPhases.Paid ? row.Installments : null,
             MaskEmail(row.Email),
             row.Items.Select(i => new OrderStatusItemDto(i.Name, OrderSnapshot.Describe(i.OptionsSnapshot), i.Quantity, i.LineTotal))
-                .ToList());
+                .ToList(),
+            row.Discount,
+            row.CouponCode);
     }
 
     /// <summary>

@@ -4,7 +4,7 @@ namespace Store.BL.Dtos.Orders;
 /// עמוד "ההזמנה בעיבוד" / "תודה" (F18), לפי הטוקן הסודי שבקישור (D15). סיכום בלי פרטים אישיים: בלי שם, כתובת
 /// וטלפון, והמייל חלקי. Phase קובע מה העמוד מציג, והוא חלק מחוזה ה-API (לא שם הסטטוס הפנימי):
 /// Processing = מחכים לאישור התשלום (הדפדפן שואל שוב); Paid = התשלום אושר ב-callback ("תודה, שולם");
-/// Cancelled = ההזמנה בוטלה או הוחזרה (הדפדפן מפסיק לשאול). Installments מוצג רק כש-Phase = Paid.
+/// Cancelled = ההזמנה בוטלה או הוחזרה (הדפדפן מפסיק לשאול). Installments מוצג רק כש-Phase = Paid. Discount = הנחת הקופון, CouponCode = הקוד שלו.
 /// </summary>
 public sealed record OrderStatusDto(
     int OrderNumber,
@@ -15,7 +15,9 @@ public sealed record OrderStatusDto(
     decimal Total,
     int? Installments,
     string MaskedEmail,
-    IReadOnlyList<OrderStatusItemDto> Items);
+    IReadOnlyList<OrderStatusItemDto> Items,
+    decimal Discount = 0,
+    string? CouponCode = null);
 
 /// <summary>פריט בהזמנה: שם, הבחירות, כמות וסכום, כפי שנשמרו בזמן ההזמנה.</summary>
 public sealed record OrderStatusItemDto(string Name, string Options, int Quantity, decimal LineTotal);

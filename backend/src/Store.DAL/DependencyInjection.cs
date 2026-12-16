@@ -60,6 +60,7 @@ public static class DependencyInjection
         services.AddScoped<IAdminAttributeRepository, AdminAttributeRepository>();
         services.AddScoped<IAdminProductRepository, AdminProductRepository>();
         services.AddScoped<IAdminChangeLogRepository, AdminChangeLogRepository>();
+        services.AddScoped<ICouponRepository, CouponRepository>();
 
         // HttpClient אחד ל-Turnstile: חיבורים שמתחדשים כל 5 דקות (שינויי DNS), ועד 5 שניות לבקשה.
         services.AddSingleton<ITurnstileVerifier>(sp => new CloudflareTurnstileVerifier(

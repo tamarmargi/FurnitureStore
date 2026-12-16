@@ -20,6 +20,7 @@ public static class OrderEmails
         ["orderDate"] = IsraelTime.FromUtc(order.PaidAt ?? order.CreatedAt).ToString("dd/MM/yyyy", Hebrew),
         ["items"] = ItemLines(order, withSku: false),
         ["subtotal"] = Money(order.Subtotal),
+        ["discount"] = order.Discount > 0 ? $"הנחת קופון {order.CouponCode}: -{Money(order.Discount)} ₪" : "",
         ["deliveryFee"] = Money(order.DeliveryFee),
         ["total"] = Money(order.Total),
         ["installments"] = order.Installments.ToString(CultureInfo.InvariantCulture),

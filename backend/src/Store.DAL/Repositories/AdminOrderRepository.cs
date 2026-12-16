@@ -104,7 +104,7 @@ public interface IAdminOrderRepository
     /// <summary>היסטוריית הסטטוסים מהישנה לחדשה, או null אם ההזמנה לא קיימת.</summary>
     Task<IReadOnlyList<OrderHistoryRow>?> GetHistoryAsync(int id, CancellationToken ct);
 
-    /// <summary>ההזמנה עם השורות, לעדכון. null אם אין כזו.</summary>
+    /// <summary>ההזמנה עם השורות והקופון (להחזרת שימוש בביטול לפני תשלום), לעדכון. null אם אין כזו.</summary>
     Task<Order?> FindForUpdateAsync(int id, CancellationToken ct);
 
     /// <summary>הווריאציות עם המוצר וכל הווריאציות שלו, לעדכון המלאי והשדות המחושבים של המוצר.</summary>
@@ -260,9 +260,9 @@ public sealed class AdminOrderRepository(AppDbContext db) : IAdminOrderRepositor
             .ToListAsync(ct);
     }
 
-    /// <summary>שאילתה אחת עם השורות.</summary>
+    /// <summary>שאילתה אחת עם השורות והקופון.</summary>
     public Task<Order?> FindForUpdateAsync(int id, CancellationToken ct) =>
-        db.Orders.Include(o => o.Items).FirstOrDefaultAsync(o => o.Id == id, ct);
+        db.Orders.Include(o => o.Items).Include(o => o.Coupon).FirstOrDefaultAsync(o => o.Id == id, ct);
 
     /// <summary>Split Query: הווריאציות, ולכל אחת המוצר עם כל הווריאציות שלו.</summary>
     public async Task<IReadOnlyList<ProductVariant>> GetVariantsForStockAsync(IReadOnlyCollection<int> variantIds,

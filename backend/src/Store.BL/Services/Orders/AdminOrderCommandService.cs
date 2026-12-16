@@ -151,7 +151,7 @@ public sealed class AdminOrderCommandService(
                 Outcome.Conflict => new BulkItemResultDto(item.Id, BulkItemResults.Conflict,
                     CurrentStatus: attempt.Status?.ToString(), Error: "ההזמנה עודכנה בינתיים."),
                 Outcome.Busy => new BulkItemResultDto(item.Id, BulkItemResults.Conflict,
-                    CurrentStatus: attempt.Status?.ToString(), Error: "המלאי של מוצר בהזמנה התעדכן באותו רגע. אפשר לנסות שוב."),
+                    CurrentStatus: attempt.Status?.ToString(), Error: "ההזמנה, המלאי או הקופון שלה התעדכנו באותו רגע. אפשר לנסות שוב."),
                 _ => new BulkItemResultDto(item.Id, BulkItemResults.InvalidTransition,
                     CurrentStatus: attempt.Status?.ToString(), Error: attempt.Error),
             });
@@ -261,6 +261,12 @@ public sealed class AdminOrderCommandService(
             }
         }
 
+        if (target == OrderStatus.Cancelled)
+        {
+            // ביטול לפני תשלום מחזיר את השימוש בקופון (D41); לפני שינוי הסטטוס, כי הכלל בודק אותו.
+            OrderCoupons.Release(order);
+        }
+
         order.Status = target;
         switch (target)
         {
@@ -276,6 +282,7 @@ public sealed class AdminOrderCommandService(
                 order.CancelledAt = now;
                 break;
         }
+
 
         if (OrderStatusTransitions.RestoresStock(previous, target))
         {

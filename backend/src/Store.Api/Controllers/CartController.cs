@@ -49,6 +49,21 @@ public sealed class CartController(
     public async Task<ActionResult<CartDto>> RemoveItem(int id, CancellationToken ct) =>
         ToActionResult(await cartCommands.RemoveItemAsync(await ResolveOwnerAsync(ct), id, ct));
 
+    /// <summary>
+    /// הזנת קוד קופון (F32). 200 עם הסל וההנחה (או הסיבה שהקופון לא חל על הסל), 400 בלי קוד, 422 כשהקוד לא קיים, לא
+    /// פעיל או לא בתוקף.
+    /// </summary>
+    [HttpPost("coupon")]
+    [EnableRateLimiting(RateLimitingStartup.CouponPolicy)]
+    public async Task<ActionResult<CartDto>> ApplyCoupon(ApplyCouponRequest request, CancellationToken ct) =>
+        ToActionResult(await cartCommands.ApplyCouponAsync(await ResolveOwnerAsync(ct), request, ct));
+
+    /// <summary>הסרת הקופון. 200 עם הסל.</summary>
+    [HttpDelete("coupon")]
+    [EnableRateLimiting(RateLimitingStartup.CartPolicy)]
+    public async Task<ActionResult<CartDto>> RemoveCoupon(CancellationToken ct) =>
+        ToActionResult(await cartCommands.RemoveCouponAsync(await ResolveOwnerAsync(ct), ct));
+
     /// <summary>הבעלים של הסל, כולל איחוד סל האורח אחרי התחברות.</summary>
     private Task<CartOwner> ResolveOwnerAsync(CancellationToken ct) => this.ResolveCartOwnerAsync(cartCommands, ct);
 
@@ -72,6 +87,8 @@ public sealed class CartController(
                 return Problem(statusCode: StatusCodes.Status409Conflict, title: "הסל עודכן בבקשה אחרת. נסו שוב.");
             case CartCommandResult.OutOfStock:
                 return Problem(statusCode: StatusCodes.Status409Conflict, title: "הכמות המבוקשת אינה זמינה במלאי.");
+            case CartCommandResult.CouponRejected rejected:
+                return Problem(statusCode: StatusCodes.Status422UnprocessableEntity, title: rejected.Message);
             default:
                 throw new InvalidOperationException("Unhandled cart result.");
         }

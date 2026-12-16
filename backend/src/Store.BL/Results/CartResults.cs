@@ -24,4 +24,7 @@ public abstract record CartCommandResult
 
     /// <summary>השורה לא נמצאה בסל של הלקוח.</summary>
     public sealed record ItemNotFound : CartCommandResult;
+
+    /// <summary>הקופון לא קיים, לא פעיל, לא בתוקף או נוצל עד הסוף. Message = הסבר ללקוח.</summary>
+    public sealed record CouponRejected(string Message) : CartCommandResult;
 }

@@ -19,8 +19,9 @@ public sealed class UpdateCartItemRequest
 }
 
 /// <summary>
-/// הסל עם המחירים שחושבו בשרת עכשיו (R4). Subtotal = סכום השורות, DeliveryTotal = הובלה של כל המוצרים (F30),
-/// Total = שניהם יחד, כולל מע"מ. שורה עם בעיה (Issue) לא נספרת בסכומים, ו-CanCheckout=false עד שמטפלים בה.
+/// הסל עם המחירים שחושבו בשרת עכשיו (R4). Subtotal = סכום השורות, Discount = הנחת הקופון, DeliveryTotal = הובלה של
+/// כל המוצרים (F30), Total = Subtotal - Discount + DeliveryTotal, כולל מע"מ. שורה עם בעיה (Issue) לא נספרת בסכומים,
+/// ו-CanCheckout=false עד שמטפלים בה; כך גם קופון שלא חל (Coupon.Issue), עד שמסירים אותו.
 /// </summary>
 public sealed record CartDto(
     IReadOnlyList<CartLineDto> Lines,
@@ -29,7 +30,18 @@ public sealed record CartDto(
     decimal Savings,
     decimal DeliveryTotal,
     decimal Total,
-    bool CanCheckout);
+    bool CanCheckout,
+    decimal Discount = 0,
+    CartCouponDto? Coupon = null);
+
+/// <summary>
+/// הקופון שבסל (F32, D41): הקוד, ההנחה, וכשהוא לא חל עכשיו גם הסיבה (CouponInactive, CouponNotStarted, CouponExpired,
+/// CouponExhausted, CouponMinOrderNotMet, CouponNotApplicable) והודעה ללקוח. אז Discount = 0.
+/// </summary>
+public sealed record CartCouponDto(string Code, decimal Discount, string? Issue, string? IssueMessage);
+
+/// <summary>הזנת קוד קופון בסל.</summary>
+public sealed record ApplyCouponRequest(string? Code);
 
 /// <summary>
 /// שורה בסל. UnitPrice = מחיר יחידה בפועל כולל אפשרויות ותוספות; RegularUnitPrice = אותו מחיר בלי מבצע.

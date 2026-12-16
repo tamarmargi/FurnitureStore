@@ -43,6 +43,7 @@ public sealed class OrderCommandService(
     ICartQueryService cartQuery,
     ICartRepository carts,
     IOrderRepository orders,
+    ICouponRepository coupons,
     IValidator<CreateOrderRequest> validator,
     ILogger<OrderCommandService> logger) : IOrderCommandService
 {
@@ -81,6 +82,8 @@ public sealed class OrderCommandService(
     /// ניסיון אחד. באותה שמירה: ההזמנה החדשה, ביטול ההזמנות שעוד ממתינות לתשלום מאותו סל (לחיצה כפולה או חזרה
     /// אחורה, כדי שלא יהיו שתי הזמנות לתשלום), ועדכון הסל. עדכון הסל בודק את ה-RowVersion שלו, ולכן שתי בקשות
     /// במקביל לא יוצרות שתי הזמנות ממתינות: השנייה נכשלת, מנסה שוב, ומבטלת את מה שהראשונה יצרה. null = התנגשות.
+    /// קופון (D41): השימוש נספר כבר עכשיו, באותה שמירה (RowVersion של הקופון: שתי הזמנות במקביל על השימוש האחרון — אחת
+    /// נכשלת, מנסה שוב ורואה שהקופון נוצל); הזמנה ממתינה שמוחלפת מחזירה את השימוש שלה.
     /// </summary>
     private async Task<CreateOrderResult?> TryCreateAsync(CartOwner owner, CreateOrderRequest request, CancellationToken ct)
     {
@@ -116,6 +119,26 @@ public sealed class OrderCommandService(
             Cancel(previous, now, CheckoutActor, "הוחלפה בהזמנה חדשה מאותו סל.");
         }
 
+        Coupon? coupon = null;
+        if (cart.Coupon is { Issue: null })
+        {
+            coupon = (await coupons.FindTrackedAsync([cartEntity.CouponId ?? 0], ct)).SingleOrDefault();
+            if (coupon is not null && coupon.Code != cart.Coupon.Code)
+            {
+                // הקופון בסל הוחלף בין חישוב הסל לטעינתו (לשונית אחרת): מחשבים מחדש, כדי שההנחה והקוד יתאימו.
+                coupons.ClearTracking();
+                return null;
+            }
+
+            if (coupon is null || coupon.UsageLimit is { } limit && coupon.UsedCount >= limit)
+            {
+                // הקופון נמחק או נוצל מאז שהסל חושב: מציגים את הסל המעודכן, עם הסיבה.
+                return new CreateOrderResult.CartNotReady(await cartQuery.GetAsync(owner, ct));
+            }
+
+            coupon.UsedCount++;
+        }
+
         cartEntity.UpdatedAt = now;
         var order = new Order
         {
@@ -132,7 +155,9 @@ public sealed class OrderCommandService(
             DeliveryNotes = Blank(request.DeliveryNotes),
             TermsAcceptedAt = now,
             Subtotal = cart.Subtotal,
-            Discount = 0,
+            Discount = cart.Discount,
+            CouponId = coupon?.Id,
+            CouponCode = coupon?.Code,
             DeliveryFee = cart.DeliveryTotal,
             Total = cart.Total,
             Status = OrderStatus.PendingPayment,
@@ -220,6 +245,7 @@ public sealed class OrderCommandService(
     /// <summary>מבטל הזמנה שממתינה לתשלום, עם רשומת Audit באותה שמירה.</summary>
     private static void Cancel(Order order, DateTime now, string actor, string note)
     {
+        OrderCoupons.Release(order);
         order.Status = OrderStatus.Cancelled;
         order.CancelledAt = now;
         order.StatusHistory.Add(new OrderStatusHistory
@@ -249,4 +275,20 @@ public sealed class OrderCommandService(
 
     /// <summary>טקסט רשות: null כשהוא ריק, אחרת בלי רווחים בקצוות.</summary>
     private static string? Blank(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+}
+
+/// <summary>החזרת שימוש בקופון כשהזמנה מתבטלת לפני תשלום (D41).</summary>
+internal static class OrderCoupons
+{
+    /// <summary>
+    /// הזמנה שממתינה לתשלום ומתבטלת (פג תוקף, הוחלפה, או בוטלה בניהול) מחזירה את השימוש בקופון, כדי שהמכסה תשקף רק
+    /// הזמנות אמיתיות. הזמנה ששולמה ובוטלה אחר כך לא מחזירה: הקופון כבר מומש. דורש שהקופון נטען עם ההזמנה.
+    /// </summary>
+    public static void Release(Order order)
+    {
+        if (order.Status == OrderStatus.PendingPayment && order.Coupon is { } coupon)
+        {
+            coupon.UsedCount = Math.Max(0, coupon.UsedCount - 1);
+        }
+    }
 }

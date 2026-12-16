@@ -42,9 +42,9 @@ public sealed class PaymentRepository(AppDbContext db) : IPaymentRepository
     public Task<PaymentTransaction?> FindTransactionAsync(string providerTransactionId, CancellationToken ct) =>
         db.PaymentTransactions.FirstOrDefaultAsync(p => p.ProviderTransactionId == providerTransactionId, ct);
 
-    /// <summary>לפי האינדקס הייחודי של OrderNumber.</summary>
+    /// <summary>לפי האינדקס הייחודי של OrderNumber, עם השורות והקופון.</summary>
     public Task<Order?> FindOrderByNumberAsync(int orderNumber, CancellationToken ct) =>
-        db.Orders.Include(o => o.Items).FirstOrDefaultAsync(o => o.OrderNumber == orderNumber, ct);
+        db.Orders.Include(o => o.Items).Include(o => o.Coupon).FirstOrDefaultAsync(o => o.OrderNumber == orderNumber, ct);
 
     /// <summary>שאילתה אחת לווריאציות, ושאילתה לכל הווריאציות של המוצרים שלהן (AsSplitQuery).</summary>
     public async Task<IReadOnlyList<ProductVariant>> GetVariantsForStockAsync(IReadOnlyCollection<int> variantIds,

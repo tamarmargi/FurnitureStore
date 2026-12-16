@@ -10,6 +10,8 @@ public sealed record OrderStatusRow(
     DateTime? PaidAt,
     DateTime CreatedAt,
     decimal Subtotal,
+    decimal Discount,
+    string? CouponCode,
     decimal DeliveryFee,
     decimal Total,
     int Installments,
@@ -53,10 +55,11 @@ public sealed class OrderRepository(AppDbContext db) : IOrderRepository
     /// <summary>שומר בטרנזקציה אחת (SaveChanges).</summary>
     public Task SaveChangesAsync(CancellationToken ct) => db.SaveChangesAsync(ct);
 
-    /// <summary>לפי האינדקס על CartId.</summary>
+    /// <summary>לפי האינדקס על CartId, עם הקופון (להחזרת השימוש כשההזמנה מוחלפת).</summary>
     public async Task<IReadOnlyList<Order>> GetPendingByCartAsync(int cartId, CancellationToken ct)
     {
         return await db.Orders
+            .Include(o => o.Coupon)
             .Where(o => o.CartId == cartId && o.Status == OrderStatus.PendingPayment)
             .ToListAsync(ct);
     }
@@ -73,6 +76,8 @@ public sealed class OrderRepository(AppDbContext db) : IOrderRepository
                 o.PaidAt,
                 o.CreatedAt,
                 o.Subtotal,
+                o.Discount,
+                o.CouponCode,
                 o.DeliveryFee,
                 o.Total,
                 o.Installments,
@@ -88,6 +93,7 @@ public sealed class OrderRepository(AppDbContext db) : IOrderRepository
     public async Task<IReadOnlyList<Order>> GetPendingCreatedBeforeAsync(DateTime cutoffUtc, int take, CancellationToken ct)
     {
         return await db.Orders
+            .Include(o => o.Coupon)
             .Where(o => o.Status == OrderStatus.PendingPayment && o.CreatedAt < cutoffUtc)
             .OrderBy(o => o.CreatedAt)
             .Take(take)

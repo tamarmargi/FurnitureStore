@@ -16,6 +16,9 @@ public static class RateLimitingStartup
     /// </summary>
     public const string CartPolicy = "cart";
 
+    /// <summary>Policy להזנת קוד קופון: מגבילה ניחוש קודים (ברירת מחדל 10 בדקה לכל IP).</summary>
+    public const string CouponPolicy = "coupon";
+
     /// <summary>Policy ליצירת הזמנה: מונעת יצירה המונית של הזמנות ממתינות (ברירת מחדל 10 בדקה).</summary>
     public const string CheckoutPolicy = "checkout";
 
@@ -38,6 +41,7 @@ public static class RateLimitingStartup
         var searchPermitPerMinute = configuration.GetValue("RateLimiting:SearchPermitPerMinute", 120);
         var cartPermitPerMinute = configuration.GetValue("RateLimiting:CartPermitPerMinute", 60);
         var checkoutPermitPerMinute = configuration.GetValue("RateLimiting:CheckoutPermitPerMinute", 10);
+        var couponPermitPerMinute = configuration.GetValue("RateLimiting:CouponPermitPerMinute", 10);
         var paymentCallbackPermitPerMinute = configuration.GetValue("RateLimiting:PaymentCallbackPermitPerMinute", 120);
         var orderStatusPermitPerMinute = configuration.GetValue("RateLimiting:OrderStatusPermitPerMinute", 60);
         var leadsPermitPerMinute = configuration.GetValue("RateLimiting:LeadsPermitPerMinute", 5);
@@ -82,6 +86,15 @@ public static class RateLimitingStartup
                 _ => new FixedWindowRateLimiterOptions
                 {
                     PermitLimit = cartPermitPerMinute,
+                    Window = TimeSpan.FromMinutes(1),
+                    QueueLimit = 0,
+                }));
+
+            options.AddPolicy(CouponPolicy, context => RateLimitPartition.GetFixedWindowLimiter(
+                context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                _ => new FixedWindowRateLimiterOptions
+                {
+                    PermitLimit = couponPermitPerMinute,
                     Window = TimeSpan.FromMinutes(1),
                     QueueLimit = 0,
                 }));

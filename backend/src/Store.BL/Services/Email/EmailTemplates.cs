@@ -71,7 +71,7 @@ public static class EmailTemplates
                     <h3>מה הזמנת</h3>
                     {Lines("items")}
                     <h3>סיכום תשלום</h3>
-                    <p>סכום המוצרים: {Value("subtotal")} ₪<br>הובלה: {Value("deliveryFee")} ₪<br>
+                    <p>סכום המוצרים: {Value("subtotal")} ₪<br>{Optional("discount", "", inline: true)}{(string.IsNullOrEmpty(data.GetValueOrDefault("discount")) ? "" : "<br>")}הובלה: {Value("deliveryFee")} ₪<br>
                     סה"כ שולם: {Value("total")} ₪ ({Value("installments")} תשלומים)</p>
                     <h3>כתובת להובלה</h3>
                     <p>{Value("address")}</p>
