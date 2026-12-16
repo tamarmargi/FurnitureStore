@@ -34,6 +34,9 @@ public sealed class ApiFixture : IAsyncLifetime
     public const string AdminEmail = "admin@store.test";
     public const string PublicBaseUrl = "http://localhost:4200";
     public const string StoreNotificationEmail = "store@store.test";
+
+    /// <summary>התיקייה שבה נשמרות התמונות שמועלות בבדיקות.</summary>
+    public static readonly string ImagesPath = Path.Combine(Path.GetTempPath(), "store-tests-media-" + Guid.NewGuid().ToString("N"));
     public static readonly string[] DeliveryWindows = ["08:00-12:00", "12:00-16:00"];
 
     /// <summary>נדרים פלוס מדומה, משותף לכל הבדיקות: כל בדיקה מוסיפה עסקאות עם מזהה ייחודי משלה.</summary>
@@ -99,6 +102,8 @@ public sealed class ApiFixture : IAsyncLifetime
             builder.UseSetting("Cart:CleanupJobEnabled", "false");
             builder.UseSetting("Orders:ExpiryJobEnabled", "false");
             builder.UseSetting("Admin:ChangeLogCleanupJobEnabled", "false");
+            // תמונות שמועלות בבדיקות נשמרות בתיקייה זמנית, לא בתיקיית הפרויקט.
+            builder.UseSetting("Images:LocalPath", ImagesPath);
             builder.UseSetting("Store:NotificationEmail", StoreNotificationEmail);
             builder.UseSetting("Store:DeliveryWindows:0", DeliveryWindows[0]);
             builder.UseSetting("Store:DeliveryWindows:1", DeliveryWindows[1]);

@@ -4,7 +4,10 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Store.DAL.Entities;
+using Amazon;
+using Amazon.S3;
 using Store.DAL.External.Email;
+using Store.DAL.External.Images;
 using Store.DAL.External.Turnstile;
 using Store.DAL.Repositories;
 using Store.DAL.Seeding;
@@ -21,6 +24,9 @@ public sealed record DalOptions
 
     /// <summary>המפתח הסודי של Cloudflare Turnstile. ריק = בלי בדיקת ספאם (פיתוח).</summary>
     public string? TurnstileSecretKey { get; init; }
+
+    /// <summary>איפה נשמרות התמונות שמועלות (T-53). LocalPath כאן כבר נתיב מלא.</summary>
+    public ImageStorageOptions Images { get; init; } = new();
 }
 
 public static class DependencyInjection
@@ -64,6 +70,7 @@ public static class DependencyInjection
             new TurnstileOptions { SecretKey = options.TurnstileSecretKey },
             sp.GetRequiredService<Microsoft.Extensions.Logging.ILogger<CloudflareTurnstileVerifier>>()));
         services.AddScoped<IPaymentRepository, PaymentRepository>();
+        AddImages(services, options.Images);
 
         // עד שיתקבלו פרטי החיבור והתיעוד מנדרים פלוס, אף עסקה לא מאומתת (D14), ולכן אף הזמנה לא מסומנת כשולמה.
         services.AddSingleton<INedarimClient, UnconfiguredNedarimClient>();
@@ -82,6 +89,36 @@ public static class DependencyInjection
         }
 
         return services;
+    }
+
+    /// <summary>
+    /// עיבוד התמונות, ואחסון לפי Images:Provider: תיקייה על השרת (Local), או S3 (נכשל בעלייה כשחסרים Bucket, אזור או
+    /// כתובת https של ה-CDN).
+    /// </summary>
+    private static void AddImages(IServiceCollection services, ImageStorageOptions images)
+    {
+        services.AddSingleton<IImageProcessor, SkiaImageProcessor>();
+        if (string.Equals(images.Provider, "S3", StringComparison.OrdinalIgnoreCase))
+        {
+            if (string.IsNullOrWhiteSpace(images.S3Bucket) || string.IsNullOrWhiteSpace(images.S3Region))
+            {
+                throw new InvalidOperationException("Images:S3Bucket and Images:S3Region are required when Images:Provider is S3.");
+            }
+
+            // ב-S3 האפליקציה לא מגישה את התמונות, ולכן הכתובת חייבת להיות של ה-CDN; /media היה שומר כתובות שבורות.
+            if (!Uri.TryCreate(images.PublicBaseUrl, UriKind.Absolute, out var cdn) || cdn.Scheme != Uri.UriSchemeHttps)
+            {
+                throw new InvalidOperationException("Images:PublicBaseUrl must be the https CDN address when Images:Provider is S3.");
+            }
+
+            services.AddSingleton<IAmazonS3>(new AmazonS3Client(RegionEndpoint.GetBySystemName(images.S3Region)));
+            services.AddSingleton<IImageStorage>(sp =>
+                new S3ImageStorage(sp.GetRequiredService<IAmazonS3>(), images.S3Bucket, images.PublicBaseUrl));
+        }
+        else
+        {
+            services.AddSingleton<IImageStorage>(new LocalImageStorage(images.LocalPath, images.PublicBaseUrl));
+        }
     }
 
     /// <summary>רושם את מאגרי Identity (משתמשים ותפקידים) מעל AppDbContext. נקרא מ-AddBl, שמגדיר את כללי Identity.</summary>

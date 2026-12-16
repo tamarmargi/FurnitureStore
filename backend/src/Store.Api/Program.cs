@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Options;
 using Store.Api.BackgroundJobs;
 using Store.Api.ErrorHandling;
@@ -6,6 +7,7 @@ using Store.Api.Startup;
 using Store.BL;
 using Store.BL.Caching;
 using Store.DAL;
+using Store.DAL.External.Images;
 
 // נקודת הכניסה של ה-API: רישום השכבות (BL ו-DAL), ההתחברות, ובניית צינור הבקשות.
 var builder = WebApplication.CreateBuilder(DatabaseStartup.WithoutDatabaseCommands(args));
@@ -31,6 +33,10 @@ builder.Services.AddOptions<StoreOptions>()
 // שולח מיילים לקבצים רק בפיתוח. ב-Production אין עדיין ספק, והמיילים מחכים בתור עד שייבחר.
 var emailPickupFolder = builder.Environment.IsProduction() ? null : builder.Configuration["Email:PickupFolder"];
 builder.Services.Configure<CacheOptions>(builder.Configuration.GetSection(CacheOptions.SectionName));
+
+// התמונות שמועלות (T-53): תיקייה על השרת (נתיב יחסי מתחיל בתיקיית האפליקציה), או S3 עם CDN.
+var images = builder.Configuration.GetSection(ImageStorageOptions.SectionName).Get<ImageStorageOptions>() ?? new ImageStorageOptions();
+images = images with { LocalPath = Path.GetFullPath(Path.Combine(builder.Environment.ContentRootPath, images.LocalPath)) };
 builder.Services
     .AddBl()
     .AddDal(new DalOptions
@@ -40,6 +46,7 @@ builder.Services
             ? null
             : Path.Combine(builder.Environment.ContentRootPath, emailPickupFolder),
         TurnstileSecretKey = builder.Configuration["Turnstile:SecretKey"],
+        Images = images,
     });
 
 builder.Services.AddStoreAuth(builder.Environment);
@@ -100,6 +107,19 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+
+// תמונות מהתיקייה על השרת. שם כל קובץ ייחודי ולא משתנה, ולכן Cache של שנה.
+if (!string.Equals(images.Provider, "S3", StringComparison.OrdinalIgnoreCase) && images.PublicBaseUrl.StartsWith('/'))
+{
+    Directory.CreateDirectory(images.LocalPath);
+    app.UseStaticFiles(new StaticFileOptions
+    {
+        FileProvider = new PhysicalFileProvider(images.LocalPath),
+        RequestPath = images.PublicBaseUrl.TrimEnd('/'),
+        OnPrepareResponse = context =>
+            context.Context.Response.Headers.CacheControl = "public, max-age=31536000, immutable",
+    });
+}
 app.UseAuthentication();
 app.UseAuthorization();
 app.UseRateLimiter();

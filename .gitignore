@@ -31,3 +31,6 @@ Thumbs.db
 
 # Local emails written by the development email sender
 App_Data/
+
+# Uploaded images on the local disk (T-53)
+backend/src/Store.Api/media/
