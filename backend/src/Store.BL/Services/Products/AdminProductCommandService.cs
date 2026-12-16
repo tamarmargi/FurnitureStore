@@ -21,11 +21,12 @@ public interface IAdminProductCommandService
 }
 
 /// <summary>
-/// כל מוצר נטען, נבדק מול ה-RowVersion שהמנהלת ראתה, ונשמר לבד (מחיקה בטרנזקציה משלה). אחרי השינויים ה-Cache של
-/// הקטלוג ושל לוח הבקרה מתנקים.
+/// כל מוצר נטען, נבדק מול ה-RowVersion שהמנהלת ראתה, ונשמר לבד (מחיקה בטרנזקציה משלה), יחד עם רשומה ביומן השינויים
+/// (R7, בלי גרסה לשחזור). אחרי השינויים ה-Cache של הקטלוג ושל לוח הבקרה מתנקים.
 /// </summary>
 public sealed class AdminProductCommandService(
     IAdminProductRepository products,
+    IAdminChangeLogRepository changeLog,
     IAdminCategoryRepository categories,
     ITransactionRunner transactions,
     ICatalogCache catalogCache,
@@ -83,8 +84,9 @@ public sealed class AdminProductCommandService(
         {
             var expected = RowVersions.Decode(item.RowVersion)!;
             var attempt = request.Action == BulkProductActions.Delete
-                ? await DeleteAsync(item.Id, expected, tree, ct)
-                : await ApplyAsync(item.Id, expected, product => Change(product, request, actor), ct);
+                ? await DeleteAsync(item.Id, expected, tree, () => LogEntry(item.Id, request, actor), ct)
+                : await ApplyAsync(item.Id, expected, product => Change(product, request, actor),
+                    () => LogEntry(item.Id, request, actor), ct);
             results.Add(attempt.Outcome switch
             {
                 Outcome.Updated => new BulkItemResultDto(item.Id, BulkItemResults.Updated,
@@ -99,6 +101,34 @@ public sealed class AdminProductCommandService(
                     CurrentStatus: attempt.Status?.ToString(), Error: attempt.Error),
             });
         }
+    }
+
+    /// <summary>
+    /// רשומה ביומן של המוצר: הפעולה (Bulk.ChangePrice וכו') והאחוז או הקטגוריה, בלי גרסה לשחזור (רק טופס העריכה שומר
+    /// גרסה מלאה).
+    /// </summary>
+    private static AdminChangeLog LogEntry(int productId, BulkProductActionRequest request, string actor)
+    {
+        var changes = new List<ProductChangeDto>();
+        if (request.Percent is { } percent)
+        {
+            changes.Add(new ProductChangeDto("percent", null, percent.ToString(System.Globalization.CultureInfo.InvariantCulture)));
+        }
+
+        if (request.CategoryId is { } categoryId)
+        {
+            changes.Add(new ProductChangeDto("categoryId", null, categoryId.ToString(System.Globalization.CultureInfo.InvariantCulture)));
+        }
+
+        return new AdminChangeLog
+        {
+            EntityType = ProductHistory.EntityType,
+            EntityId = productId,
+            Action = "Bulk." + char.ToUpperInvariant(request.Action![0]) + request.Action[1..],
+            DiffJson = ProductHistory.Serialize(changes, snapshot: null),
+            ChangedBy = actor,
+            ChangedAt = DateTime.UtcNow,
+        };
     }
 
     /// <summary>
@@ -259,9 +289,11 @@ public sealed class AdminProductCommandService(
 
     /// <summary>
     /// עדכון של מוצר אחד: טוען, משווה RowVersion, משנה ושומר. שמירה שנכשלה כי וריאציה השתנתה במקביל (למשל תשלום שהוריד
-    /// מלאי) נוסה שוב, עד 3 פעמים; מוצר שהשתנה בעצמו = Conflict.
+    /// מלאי) נוסה שוב, עד 3 פעמים; מוצר שהשתנה בעצמו = Conflict. הרשומה ביומן נשמרת יחד עם השינוי (log נקרא בכל ניסיון,
+    /// כי ניסיון שנכשל מנקה את מה שנוסף).
     /// </summary>
-    private async Task<Attempt> ApplyAsync(int id, byte[] expected, Func<Product, string?> change, CancellationToken ct)
+    private async Task<Attempt> ApplyAsync(int id, byte[] expected, Func<Product, string?> change, Func<AdminChangeLog> log,
+        CancellationToken ct)
     {
         for (var attempt = 1; attempt <= MaxAttempts; attempt++)
         {
@@ -282,6 +314,7 @@ public sealed class AdminProductCommandService(
                 return new Attempt(Outcome.Invalid, product.Status, product.RowVersion, error);
             }
 
+            changeLog.Add(log());
             var saved = await products.TrySaveChangesAsync(ct);
             if (saved == ProductSaveResult.Saved)
             {
@@ -313,9 +346,10 @@ public sealed class AdminProductCommandService(
 
     /// <summary>
     /// מחיקה קבועה בטרנזקציה אחת (D38): ההזמנות מאבדות רק את הקישור (השם והמחיר נשמרים בהן), השורות בסלים נמחקות עם
-    /// הווריאציות, והכתובת של המוצר מפנה (301) לקטגוריה הראשית שלו.
+    /// הווריאציות, והכתובת של המוצר מפנה (301) לקטגוריה הראשית שלו. רשומת המחיקה נשארת ביומן עד שהוא מתנקה (90 יום).
     /// </summary>
-    private async Task<Attempt> DeleteAsync(int id, byte[] expected, CategoryTree tree, CancellationToken ct)
+    private async Task<Attempt> DeleteAsync(int id, byte[] expected, CategoryTree tree, Func<AdminChangeLog> log,
+        CancellationToken ct)
     {
         try
         {
@@ -341,6 +375,8 @@ public sealed class AdminProductCommandService(
                 }
 
                 products.Remove(product);
+                // רשומה חדשה בכל ניסיון: ניסיון חוזר של ה-Execution Strategy לא מקבל אובייקט שכבר נשמר (עם Id).
+                changeLog.Add(log());
                 if (await products.TrySaveChangesAsync(token) != ProductSaveResult.Saved)
                 {
                     throw new SaveFailedException();

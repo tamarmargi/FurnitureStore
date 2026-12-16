@@ -98,6 +98,7 @@ public sealed class ApiFixture : IAsyncLifetime
             // ניקוי הסלים נבדק ישירות דרך השירות, בלי משימת רקע שרצה במקביל לבדיקות.
             builder.UseSetting("Cart:CleanupJobEnabled", "false");
             builder.UseSetting("Orders:ExpiryJobEnabled", "false");
+            builder.UseSetting("Admin:ChangeLogCleanupJobEnabled", "false");
             builder.UseSetting("Store:NotificationEmail", StoreNotificationEmail);
             builder.UseSetting("Store:DeliveryWindows:0", DeliveryWindows[0]);
             builder.UseSetting("Store:DeliveryWindows:1", DeliveryWindows[1]);

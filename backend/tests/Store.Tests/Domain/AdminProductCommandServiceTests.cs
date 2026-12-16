@@ -43,7 +43,10 @@ public sealed class AdminProductCommandServiceTests
 
         public Task DetachForDeleteAsync(int productId, CancellationToken ct) => Task.CompletedTask;
         public void Remove(Product product) { }
-        public Task AddRedirectAsync(string oldPath, string newPath, DateTime nowUtc, CancellationToken ct) => Task.CompletedTask;
+        public Task AddRedirectAsync(string oldPath, string newPath, DateTime nowUtc, CancellationToken ct,
+            bool takeOverNewPath = true) => Task.CompletedTask;
+        public Task<IReadOnlyList<string>> FindRedirectedSlugsStartingWithAsync(string prefix, CancellationToken ct) =>
+            throw new NotSupportedException();
 
         public Task<ProductSaveResult> TrySaveChangesAsync(CancellationToken ct)
         {
@@ -52,6 +55,31 @@ public sealed class AdminProductCommandServiceTests
         }
 
         public void ClearTracking() { }
+
+        public Task<Product?> FindForEditAsync(int id, bool tracking, CancellationToken ct) => throw new NotSupportedException();
+        public void Add(Product product) => throw new NotSupportedException();
+        public Task<IReadOnlyList<string>> FindTakenSkusAsync(IReadOnlyCollection<string> skus, int? exceptProductId,
+            CancellationToken ct) => throw new NotSupportedException();
+        public Task<IReadOnlyList<string>> FindSlugsStartingWithAsync(string prefix, int? exceptProductId, CancellationToken ct) =>
+            throw new NotSupportedException();
+        public Task<IReadOnlyList<int>> FindExistingIdsAsync(IReadOnlyCollection<int> ids, CancellationToken ct) =>
+            throw new NotSupportedException();
+        public Task<bool> BrandExistsAsync(int brandId, CancellationToken ct) => throw new NotSupportedException();
+        public Task DetachVariantsAsync(IReadOnlyCollection<int> variantIds, CancellationToken ct) => throw new NotSupportedException();
+        public Task RemoveRedirectsFromAsync(string path, CancellationToken ct) => throw new NotSupportedException();
+        public Task<ProductSaveResult> TrySaveInTransactionAsync(CancellationToken ct) => throw new NotSupportedException();
+    }
+
+    /// <summary>יומן בזיכרון: הרשומות שנוספו.</summary>
+    private sealed class FakeChangeLog : IAdminChangeLogRepository
+    {
+        public List<AdminChangeLog> Added { get; } = [];
+        public void Add(AdminChangeLog entry) => Added.Add(entry);
+        public Task<IReadOnlyList<AdminChangeLog>> ListAsync(string entityType, int entityId, DateTime sinceUtc, int take,
+            CancellationToken ct) => throw new NotSupportedException();
+        public Task<AdminChangeLog?> GetAsync(string entityType, int entityId, long id, CancellationToken ct) =>
+            throw new NotSupportedException();
+        public Task<int> PurgeAsync(DateTime beforeUtc, CancellationToken ct) => throw new NotSupportedException();
     }
 
     /// <summary>עץ קטגוריות ריק.</summary>
@@ -89,10 +117,11 @@ public sealed class AdminProductCommandServiceTests
     }
 
     private readonly FakeRepository _repository = new();
+    private readonly FakeChangeLog _changeLog = new();
     private readonly Caches _caches = new();
 
     /// <summary>השירות עם ה-Validator האמיתי.</summary>
-    private AdminProductCommandService Service() => new(_repository, new EmptyCategories(), new DirectRunner(), _caches, _caches,
+    private AdminProductCommandService Service() => new(_repository, _changeLog, new EmptyCategories(), new DirectRunner(), _caches, _caches,
         new BulkProductActionRequestValidator(), NullLogger<AdminProductCommandService>.Instance);
 
     /// <summary>הסתרה של המוצרים 1 ו-2.</summary>

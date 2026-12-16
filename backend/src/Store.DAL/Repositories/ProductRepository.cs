@@ -396,7 +396,8 @@ public sealed class ProductRepository(AppDbContext db) : IProductRepository
     /// <summary>
     /// כל קוד החיפוש הטקסטואלי נמצא כאן בלבד (כלל ניידות 4): במעבר ל-PostgreSQL מחליפים רק את הפונקציה הזו.
     /// Full-Text על SearchText, לפי תחילת כל מילה ("מיט" מוצא "מיטה"), וכל המילים חייבות להופיע.
-    /// בנוסף, מק"ט שמתחיל במה שהוקלד (BR-10 מוצא BR-1042), דרך האינדקס הייחודי של NormalizedSku.
+    /// בנוסף, מק"ט שמתחיל במה שהוקלד (BR-10 מוצא BR-1042), דרך האינדקס הייחודי של NormalizedSku. האינדקס מסונן (מק"ט ריק
+    /// בטיוטה, D39), ולכן התנאי NormalizedSku != "" כתוב במפורש: בלעדיו SQL Server לא משתמש באינדקס בשאילתה עם פרמטר.
     /// המילים מכילות רק אותיות וספרות אחרי הנרמול, ולכן אי אפשר להזריק תחביר של Full-Text.
     /// </summary>
     internal static IQueryable<Product> SearchText(IQueryable<Product> query, string search)
@@ -409,7 +410,7 @@ public sealed class ProductRepository(AppDbContext db) : IProductRepository
 
         var fullTextQuery = string.Join(" AND ", words.Select(w => $"\"{w}*\""));
         var skuPrefix = search.Trim().ToUpperInvariant();
-        return query.Where(p => EF.Functions.Contains(p.SearchText, fullTextQuery) || p.NormalizedSku.StartsWith(skuPrefix));
+        return query.Where(p => EF.Functions.Contains(p.SearchText, fullTextQuery) || p.NormalizedSku != "" && p.NormalizedSku.StartsWith(skuPrefix));
     }
 
     /// <summary>

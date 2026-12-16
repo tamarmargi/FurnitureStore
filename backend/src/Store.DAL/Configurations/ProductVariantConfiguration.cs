@@ -6,7 +6,10 @@ namespace Store.DAL.Configurations;
 
 internal sealed class ProductVariantConfiguration : IEntityTypeConfiguration<ProductVariant>
 {
-    /// <summary>וריאציה עם מק"ט ייחודי ו-RowVersion, כדי ששני עדכוני מלאי מתחרים לא ידרסו זה את זה.</summary>
+    /// <summary>
+    /// וריאציה עם מק"ט ייחודי ו-RowVersion, כדי ששני עדכוני מלאי מתחרים לא ידרסו זה את זה. מק"ט ריק מותר בטיוטה (D39) ולא
+    /// נכלל באינדקס הייחודי.
+    /// </summary>
     public void Configure(EntityTypeBuilder<ProductVariant> builder)
     {
         builder.Property(v => v.Sku).HasMaxLength(FieldLengths.Sku).IsRequired();
@@ -25,7 +28,7 @@ internal sealed class ProductVariantConfiguration : IEntityTypeConfiguration<Pro
             .HasForeignKey(v => v.ProductId)
             .OnDelete(DeleteBehavior.Cascade);
 
-        builder.HasIndex(v => v.NormalizedSku).IsUnique();
+        builder.HasIndex(v => v.NormalizedSku).IsUnique().HasFilter("[NormalizedSku] <> N''");
         builder.HasIndex(v => v.ProductId);
     }
 }

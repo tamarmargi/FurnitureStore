@@ -7,7 +7,7 @@ namespace Store.DAL.Configurations;
 internal sealed class ProductConfiguration : IEntityTypeConfiguration<Product>
 {
     /// <summary>
-    /// מוצר: מק"ט ו-Slug ייחודיים, ואינדקסים לסינון ולמיון בקטלוג (מחיר אפקטיבי, הכי נמכרים, חדש).
+    /// מוצר: מק"ט ו-Slug ייחודיים (מק"ט ריק מותר בטיוטה, D39, ולכן לא נכלל באינדקס הייחודי), ואינדקסים לסינון ולמיון בקטלוג (מחיר אפקטיבי, הכי נמכרים, חדש).
     /// אינדקס ה-Full-Text על SearchText נוצר במיגרציה AddProductSearch (T-13), כי EF Core לא מגדיר אינדקסים כאלה.
     /// </summary>
     public void Configure(EntityTypeBuilder<Product> builder)
@@ -34,7 +34,7 @@ internal sealed class ProductConfiguration : IEntityTypeConfiguration<Product>
             .HasForeignKey(p => p.PrimaryCategoryId)
             .OnDelete(DeleteBehavior.Restrict);
 
-        builder.HasIndex(p => p.NormalizedSku).IsUnique();
+        builder.HasIndex(p => p.NormalizedSku).IsUnique().HasFilter("[NormalizedSku] <> N''");
         builder.HasIndex(p => p.Slug).IsUnique();
         builder.HasIndex(p => new { p.Status, p.EffectiveMinPrice });
         builder.HasIndex(p => new { p.Status, p.SalesCount }).IsDescending(false, true);

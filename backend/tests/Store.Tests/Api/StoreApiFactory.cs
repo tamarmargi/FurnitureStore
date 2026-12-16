@@ -21,6 +21,7 @@ public sealed class StoreApiFactory : WebApplicationFactory<Program>
         builder.UseSetting("Email:OutboxJobEnabled", "false");
         builder.UseSetting("Cart:CleanupJobEnabled", "false");
         builder.UseSetting("Orders:ExpiryJobEnabled", "false");
+        builder.UseSetting("Admin:ChangeLogCleanupJobEnabled", "false");
 
         // בלי מסד, מפתחות ההצפנה נשמרים בתיקייה זמנית במקום בטבלה.
         builder.ConfigureTestServices(services => services.AddDataProtection()

@@ -1544,7 +1544,8 @@ namespace Store.DAL.Migrations
                     b.HasIndex("BrandId");
 
                     b.HasIndex("NormalizedSku")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasFilter("[NormalizedSku] <> N''");
 
                     b.HasIndex("PrimaryCategoryId");
 
@@ -1788,7 +1789,8 @@ namespace Store.DAL.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("NormalizedSku")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasFilter("[NormalizedSku] <> N''");
 
                     b.HasIndex("ProductId");
 

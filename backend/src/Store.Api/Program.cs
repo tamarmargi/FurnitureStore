@@ -57,6 +57,12 @@ if (builder.Configuration.GetValue("Cart:CleanupJobEnabled", true))
     builder.Services.AddHostedService<CartCleanupJob>();
 }
 
+// מחיקת רשומות בנות יותר מ-90 יום מיומן השינויים (R7).
+if (builder.Configuration.GetValue("Admin:ChangeLogCleanupJobEnabled", true))
+{
+    builder.Services.AddHostedService<ChangeLogCleanupJob>();
+}
+
 if (builder.Configuration.GetValue("Orders:ExpiryJobEnabled", true))
 {
     builder.Services.AddHostedService<OrderExpiryJob>();

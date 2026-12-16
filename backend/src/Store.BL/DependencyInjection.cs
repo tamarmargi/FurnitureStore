@@ -89,6 +89,7 @@ public static class DependencyInjection
         services.AddScoped<ICategoryAttributeCommandService, CategoryAttributeCommandService>();
         services.AddScoped<IAdminProductQueryService, AdminProductQueryService>();
         services.AddScoped<IAdminProductCommandService, AdminProductCommandService>();
+        services.AddScoped<IAdminProductEditService, AdminProductEditService>();
         services.AddScoped<IPaymentCallbackService, PaymentCallbackService>();
 
         return services;

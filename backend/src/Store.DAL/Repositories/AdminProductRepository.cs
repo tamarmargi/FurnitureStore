@@ -1,3 +1,4 @@
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Store.DAL.Entities;
 
@@ -53,8 +54,11 @@ public sealed record AdminProductListRow(
     string? UpdatedBy,
     byte[] RowVersion);
 
-/// <summary>תוצאת שמירה: נשמר; התנגשות RowVersion; או שהמסד דחה את השינוי (מפתח כפול או קשר שנמחק באותו רגע).</summary>
-public enum ProductSaveResult { Saved, Concurrency, Rejected }
+/// <summary>
+/// תוצאת שמירה: נשמר; התנגשות RowVersion; המסד דחה את השינוי (מפתח כפול, וב-Bulk גם קשר שנמחק); או, בשמירה מהטופס,
+/// קשר שנמחק באותו רגע (קטגוריה, מותג, מוצר קשור או ערך).
+/// </summary>
+public enum ProductSaveResult { Saved, Concurrency, Rejected, Missing }
 
 /// <summary>גישה למוצרים בממשק הניהול: רשימה, ועדכון ומחיקה של מוצר אחד בפעולות Bulk (F26, R8).</summary>
 public interface IAdminProductRepository
@@ -85,9 +89,10 @@ public interface IAdminProductRepository
 
     /// <summary>
     /// רושם הפניה 301 מכתובת ישנה לחדשה. הפניות קיימות לכתובת הישנה עוברות לחדשה (בלי שרשרת), והפניה מהכתובת החדשה
-    /// נמחקת (בלי לולאה).
+    /// נמחקת: תמיד כשהיא מפנה לעצמה (לולאה), ושל מוצר אחר רק כש-takeOverNewPath (הכתובת החדשה מוצגת באתר; טיוטה לא
+    /// מוחקת הפניה חיה).
     /// </summary>
-    Task AddRedirectAsync(string oldPath, string newPath, DateTime nowUtc, CancellationToken ct);
+    Task AddRedirectAsync(string oldPath, string newPath, DateTime nowUtc, CancellationToken ct, bool takeOverNewPath = true);
 
     /// <summary>
     /// שומר. Concurrency כשהמוצר או וריאציה שלו השתנו במקביל; Rejected כשהמסד דחה את השינוי (למשל אותה קטגוריה נוספה
@@ -97,6 +102,51 @@ public interface IAdminProductRepository
 
     /// <summary>שוכח את כל מה שנטען, כדי שהפריט הבא יתחיל מנתונים טריים.</summary>
     void ClearTracking();
+
+    /// <summary>
+    /// מוצר עם כל מה ששייך לו, לטופס העריכה (T-42): קטגוריות, וריאציות עם הערכים שלהן, אפשרויות מחיר, תוספות, מאפיינים,
+    /// תמונות ומוצרים קשורים. tracking = false לקריאה בלבד. null אם אין כזה.
+    /// </summary>
+    Task<Product?> FindForEditAsync(int id, bool tracking, CancellationToken ct);
+
+    /// <summary>מוסיף מוצר חדש (נשמר ב-TrySaveInTransactionAsync).</summary>
+    void Add(Product product);
+
+    /// <summary>
+    /// המק"טים (מנורמלים) מתוך skus שכבר תפוסים במוצר אחר או בווריאציה של מוצר אחר. exceptProductId = המוצר שנערך, כדי
+    /// שהמק"טים שלו עצמו לא ייחשבו תפוסים.
+    /// </summary>
+    Task<IReadOnlyList<string>> FindTakenSkusAsync(IReadOnlyCollection<string> skus, int? exceptProductId, CancellationToken ct);
+
+    /// <summary>ה-Slugs של מוצרים (חוץ מ-exceptProductId) שמתחילים ב-prefix, כדי לבחור Slug פנוי (sofa, sofa-2...).</summary>
+    Task<IReadOnlyList<string>> FindSlugsStartingWithAsync(string prefix, int? exceptProductId, CancellationToken ct);
+
+    /// <summary>
+    /// ה-Slugs שמתחילים ב-prefix ויש מהם הפניה (כתובות ישנות של מוצרים אחרים), כדי שכתובת שנוצרת אוטומטית לא תסתיר
+    /// הפניה חיה.
+    /// </summary>
+    Task<IReadOnlyList<string>> FindRedirectedSlugsStartingWithAsync(string prefix, CancellationToken ct);
+
+    /// <summary>המזהים מתוך ids שיש להם מוצר.</summary>
+    Task<IReadOnlyList<int>> FindExistingIdsAsync(IReadOnlyCollection<int> ids, CancellationToken ct);
+
+    /// <summary>האם יש מותג כזה.</summary>
+    Task<bool> BrandExistsAsync(int brandId, CancellationToken ct);
+
+    /// <summary>
+    /// לפני מחיקת וריאציות מהטופס: שורות ההזמנה שלהן מאבדות את הקישור (השם, המק"ט והמחיר נשמרים בהזמנה). השורות בסלים
+    /// נמחקות עם הווריאציה (Cascade). צריך לרוץ בטרנזקציה עם השמירה.
+    /// </summary>
+    Task DetachVariantsAsync(IReadOnlyCollection<int> variantIds, CancellationToken ct);
+
+    /// <summary>מוחק הפניות מהכתובת path, כדי שמוצר שמקבל אותה יוצג ולא יופנה.</summary>
+    Task RemoveRedirectsFromAsync(string path, CancellationToken ct);
+
+    /// <summary>
+    /// שומר כחלק מטרנזקציה. Concurrency כשהמוצר או וריאציה שלו השתנו במקביל; Rejected רק כשמק"ט או Slug נתפסו באותו רגע
+    /// (אינדקס ייחודי) או שקשר נמחק במקביל (מפתח זר). כל שגיאה אחרת (למשל Deadlock) נזרקת, וה-Execution Strategy מריץ שוב.
+    /// </summary>
+    Task<ProductSaveResult> TrySaveInTransactionAsync(CancellationToken ct);
 }
 
 /// <summary>מימוש מול AppDbContext.</summary>
@@ -208,11 +258,14 @@ public sealed class AdminProductRepository(AppDbContext db) : IAdminProductRepos
     public void Remove(Product product) => db.Products.Remove(product);
 
     /// <summary>שתי פעולות במסד, ואז הוספה שנשמרת ב-SaveChanges.</summary>
-    public async Task AddRedirectAsync(string oldPath, string newPath, DateTime nowUtc, CancellationToken ct)
+    public async Task AddRedirectAsync(string oldPath, string newPath, DateTime nowUtc, CancellationToken ct,
+        bool takeOverNewPath = true)
     {
         await db.UrlRedirects.Where(r => r.NewPath == oldPath)
             .ExecuteUpdateAsync(s => s.SetProperty(r => r.NewPath, newPath), ct);
-        await db.UrlRedirects.Where(r => r.OldPath == newPath || r.OldPath == oldPath).ExecuteDeleteAsync(ct);
+        await db.UrlRedirects
+            .Where(r => r.OldPath == oldPath || r.OldPath == newPath && (takeOverNewPath || r.NewPath == newPath))
+            .ExecuteDeleteAsync(ct);
         db.UrlRedirects.Add(new UrlRedirect { OldPath = oldPath, NewPath = newPath, CreatedAt = nowUtc });
     }
 
@@ -238,4 +291,102 @@ public sealed class AdminProductRepository(AppDbContext db) : IAdminProductRepos
 
     /// <summary>מנקה את ה-ChangeTracker.</summary>
     public void ClearTracking() => db.ChangeTracker.Clear();
+
+    /// <summary>Split Query על כל הגרף של המוצר, לפי הסדר של כל רשימה.</summary>
+    public Task<Product?> FindForEditAsync(int id, bool tracking, CancellationToken ct)
+    {
+        var query = tracking ? db.Products : db.Products.AsNoTracking();
+        return query
+            .AsSplitQuery()
+            .Include(p => p.Categories)
+            .Include(p => p.Variants.OrderBy(v => v.SortOrder).ThenBy(v => v.Id)).ThenInclude(v => v.AttributeValues)
+            .Include(p => p.PriceOptions.OrderBy(o => o.SortOrder).ThenBy(o => o.Id))
+            .Include(p => p.Addons.OrderBy(a => a.SortOrder).ThenBy(a => a.Id))
+            .Include(p => p.AttributeValues.OrderBy(v => v.Id))
+            .Include(p => p.Images.OrderBy(i => i.SortOrder).ThenBy(i => i.Id))
+            .Include(p => p.RelatedProducts.OrderBy(r => r.SortOrder))
+            .FirstOrDefaultAsync(p => p.Id == id, ct);
+    }
+
+    /// <summary>מסמן להוספה.</summary>
+    public void Add(Product product) => db.Products.Add(product);
+
+    /// <summary>שתי שאילתות קטנות לפי אינדקס המק"ט, במוצרים ובווריאציות.</summary>
+    public async Task<IReadOnlyList<string>> FindTakenSkusAsync(IReadOnlyCollection<string> skus, int? exceptProductId,
+        CancellationToken ct)
+    {
+        if (skus.Count == 0)
+        {
+            return [];
+        }
+
+        // NormalizedSku != "" במפורש, כדי ש-SQL Server ישתמש באינדקס המסונן (D39).
+        var inProducts = await db.Products.AsNoTracking()
+            .Where(p => p.NormalizedSku != "" && skus.Contains(p.NormalizedSku) && p.Id != exceptProductId)
+            .Select(p => p.NormalizedSku).ToListAsync(ct);
+        var inVariants = await db.ProductVariants.AsNoTracking()
+            .Where(v => v.NormalizedSku != "" && skus.Contains(v.NormalizedSku) && v.ProductId != exceptProductId)
+            .Select(v => v.NormalizedSku).ToListAsync(ct);
+        return inProducts.Concat(inVariants).Distinct().ToList();
+    }
+
+    /// <summary>לפי האינדקס הייחודי על Slug.</summary>
+    public async Task<IReadOnlyList<string>> FindSlugsStartingWithAsync(string prefix, int? exceptProductId, CancellationToken ct) =>
+        await db.Products.AsNoTracking()
+            .Where(p => p.Slug.StartsWith(prefix) && p.Id != exceptProductId)
+            .Select(p => p.Slug).ToListAsync(ct);
+
+    /// <summary>לפי האינדקס הייחודי על OldPath.</summary>
+    public async Task<IReadOnlyList<string>> FindRedirectedSlugsStartingWithAsync(string prefix, CancellationToken ct)
+    {
+        var pathPrefix = ProductPathPrefix + prefix;
+        return await db.UrlRedirects.AsNoTracking()
+            .Where(r => r.OldPath.StartsWith(pathPrefix))
+            .Select(r => r.OldPath.Substring(ProductPathPrefix.Length))
+            .ToListAsync(ct);
+    }
+
+    /// <summary>הקידומת של כתובת מוצר בטבלת ההפניות (כמו ProductPaths ב-BL).</summary>
+    private const string ProductPathPrefix = "/product/";
+
+    /// <summary>לפי המפתח הראשי.</summary>
+    public async Task<IReadOnlyList<int>> FindExistingIdsAsync(IReadOnlyCollection<int> ids, CancellationToken ct) =>
+        ids.Count == 0 ? [] : await db.Products.AsNoTracking().Where(p => ids.Contains(p.Id)).Select(p => p.Id).ToListAsync(ct);
+
+    /// <summary>לפי המפתח הראשי.</summary>
+    public Task<bool> BrandExistsAsync(int brandId, CancellationToken ct) => db.Brands.AnyAsync(b => b.Id == brandId, ct);
+
+    /// <summary>פעולה אחת במסד, בלי לטעון את השורות.</summary>
+    public async Task DetachVariantsAsync(IReadOnlyCollection<int> variantIds, CancellationToken ct)
+    {
+        if (variantIds.Count > 0)
+        {
+            await db.OrderItems.Where(i => i.VariantId != null && variantIds.Contains(i.VariantId.Value))
+                .ExecuteUpdateAsync(s => s.SetProperty(i => i.VariantId, (int?)null), ct);
+        }
+    }
+
+    /// <summary>פעולה אחת במסד.</summary>
+    public Task RemoveRedirectsFromAsync(string path, CancellationToken ct) =>
+        db.UrlRedirects.Where(r => r.OldPath == path).ExecuteDeleteAsync(ct);
+
+    /// <summary>אינדקס ייחודי (2601/2627) = Rejected; מפתח זר (547) = Missing; RowVersion = Concurrency; השאר נזרק.</summary>
+    public async Task<ProductSaveResult> TrySaveInTransactionAsync(CancellationToken ct)
+    {
+        try
+        {
+            await db.SaveChangesAsync(ct);
+            return ProductSaveResult.Saved;
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            db.ChangeTracker.Clear();
+            return ProductSaveResult.Concurrency;
+        }
+        catch (DbUpdateException ex) when (ex.InnerException is SqlException { Number: 2601 or 2627 or 547 } sql)
+        {
+            db.ChangeTracker.Clear();
+            return sql.Number == 547 ? ProductSaveResult.Missing : ProductSaveResult.Rejected;
+        }
+    }
 }
