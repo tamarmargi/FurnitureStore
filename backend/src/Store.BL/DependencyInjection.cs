@@ -58,6 +58,7 @@ public static class DependencyInjection
         services.Configure<DataProtectionTokenProviderOptions>(o => o.TokenLifespan = TimeSpan.FromHours(2));
 
         services.AddScoped<IAccountService, AccountService>();
+        services.AddScoped<IAdminUserService, AdminUserService>();
         services.AddScoped<IdentitySeeder>();
         services.AddScoped<IEmailOutbox, EmailOutbox>();
         services.AddScoped<IEmailOutboxProcessor, EmailOutboxProcessor>();

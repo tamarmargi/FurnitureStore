@@ -8,6 +8,7 @@ public static class EmailTemplateNames
 {
     public const string PasswordReset = "PasswordReset";
     public const string TwoFactorCode = "TwoFactorCode";
+    public const string AdminInvite = "AdminInvite";
     public const string OrderConfirmation = "OrderConfirmation";
     public const string StoreNewOrder = "StoreNewOrder";
     public const string StoreNewLead = "StoreNewLead";
@@ -53,6 +54,14 @@ public static class EmailTemplates
                     <p>קיבלנו בקשה לאיפוס הסיסמה שלך. כדי לבחור סיסמה חדשה, לחצו על הקישור:</p>
                     <p><a href="{Value("url")}">לבחירת סיסמה חדשה</a></p>
                     <p>הקישור תקף לזמן מוגבל. אם לא ביקשת איפוס סיסמה, אפשר להתעלם מהמייל הזה.</p>
+                    """)),
+            EmailTemplateNames.AdminInvite => (
+                $"הוספת לממשק הניהול – {storeName}",
+                Layout(store, $"""
+                    <p>שלום {Value("name")},</p>
+                    <p>הוספת כמנהל בממשק הניהול של {store}. כדי להיכנס, יש לבחור סיסמה בקישור:</p>
+                    <p><a href="{Value("url")}">לבחירת סיסמה</a></p>
+                    <p>בכל כניסה לממשק הניהול יישלח אליך קוד אימות במייל. הקישור תקף לזמן מוגבל; אחריו אפשר להשתמש ב"שכחתי סיסמה".</p>
                     """)),
             EmailTemplateNames.TwoFactorCode => (
                 $"קוד כניסה לממשק הניהול – {storeName}",

@@ -85,3 +85,16 @@ public sealed class ResetPasswordRequestValidator : AbstractValidator<ResetPassw
         RuleFor(r => r.NewPassword).ValidNewPassword();
     }
 }
+
+/// <summary>בדיקת טופס הוספת מנהל (T-48): שם ומייל.</summary>
+public sealed class AddAdminUserRequestValidator : AbstractValidator<AddAdminUserRequest>
+{
+    /// <summary>שם של 2 עד 100 תווים ומייל תקין.</summary>
+    public AddAdminUserRequestValidator()
+    {
+        RuleFor(r => r.FullName)
+            .Must(n => !string.IsNullOrWhiteSpace(n) && n.Trim().Length >= 2).WithMessage("יש להזין שם.")
+            .MaximumLength(100).WithMessage("השם ארוך מדי.");
+        RuleFor(r => r.Email!).ValidEmail();
+    }
+}

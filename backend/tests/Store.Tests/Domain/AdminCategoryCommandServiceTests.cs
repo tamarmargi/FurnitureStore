@@ -58,6 +58,8 @@ public sealed class AdminCategoryCommandServiceTests
     {
         public IsolationLevel? Isolation { get; private set; }
 
+        public void ClearTracking() { }
+
         public Task<T> RunAsync<T>(Func<CancellationToken, Task<T>> work, CancellationToken ct) => work(ct);
 
         public Task<T> RunAsync<T>(Func<CancellationToken, Task<T>> work, IsolationLevel isolation, CancellationToken ct)

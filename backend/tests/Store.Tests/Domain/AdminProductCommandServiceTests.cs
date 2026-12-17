@@ -104,6 +104,7 @@ public sealed class AdminProductCommandServiceTests
     {
         public Task<T> RunAsync<T>(Func<CancellationToken, Task<T>> work, CancellationToken ct) => work(ct);
         public Task<T> RunAsync<T>(Func<CancellationToken, Task<T>> work, IsolationLevel isolation, CancellationToken ct) => work(ct);
+        public void ClearTracking() { }
     }
 
     /// <summary>סופר ניקויים של שני ה-Caches.</summary>
