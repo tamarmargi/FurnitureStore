@@ -1,0 +1,378 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>כיווני עיצוב</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@500;700;800&family=Assistant:wght@400;600;700;800&display=swap">
+<style>
+/* ---------- document chrome (around the directions) ---------- */
+:root{
+  --serif:"Frank Ruhl Libre","David",Georgia,serif;
+  --sans:"Assistant","Arial Hebrew",Arial,sans-serif;
+  --doc-bg:#EDEAE3; --doc-ink:#1B2A2B; --doc-mut:#5E6F6E; --doc-t9:#0B3B3E; --doc-g:#8C6A22; --doc-card:#fff;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--doc-bg);color:var(--doc-ink);font-family:var(--sans);font-size:16px;line-height:1.6}
+.doc{max-width:1260px;margin:0 auto;padding:0 16px 80px}
+.intro{padding:44px 0 20px;display:grid;gap:12px}
+.intro .eb{color:var(--doc-g);font-weight:800;letter-spacing:.08em;font-size:.82rem}
+.intro h1{font-family:var(--serif);font-size:clamp(2rem,5vw,3.1rem);margin:0;line-height:1.1;color:var(--doc-t9)}
+.intro p{margin:0;max-width:75ch;color:var(--doc-mut)}
+.note{background:var(--doc-card);border-inline-start:3px solid #C29A44;padding:12px 16px;border-radius:8px;font-size:.93rem;color:var(--doc-mut);max-width:85ch}
+.toc{display:flex;flex-wrap:wrap;gap:6px}
+.toc a{background:var(--doc-card);color:#0F5E62;text-decoration:none;padding:6px 14px;border-radius:99px;font-size:.9rem;font-weight:700}
+.cmp{width:100%;border-collapse:collapse;background:var(--doc-card);border-radius:12px;overflow:hidden;font-size:.92rem}
+.cmp th,.cmp td{padding:10px 12px;text-align:right;border-bottom:1px solid #E7E0D2;vertical-align:top}
+.cmp th{background:#F0F8F7;color:var(--doc-t9);font-size:.85rem}
+.cmp td:first-child{font-weight:700;color:var(--doc-t9);white-space:nowrap}
+.cmp-wrap{overflow-x:auto}
+.dir{padding-top:56px;display:grid;gap:16px;scroll-margin-top:10px}
+.dir>h2{font-family:var(--serif);font-size:2rem;margin:0;color:var(--doc-t9)}
+.dir>h2 small{font-family:var(--sans);font-size:.9rem;color:var(--doc-mut);font-weight:600;margin-inline-start:10px}
+.dir>.cap{margin:0;color:var(--doc-mut);max-width:90ch}
+.part{font-weight:800;color:var(--doc-g);font-size:.8rem;letter-spacing:.1em;margin:8px 0 -6px}
+.board{overflow-x:auto;padding:4px 2px 12px}
+.frame{width:1200px;border-radius:14px;overflow:hidden;box-shadow:0 18px 50px -20px rgba(11,59,62,.35),0 0 0 1px rgba(11,59,62,.08)}
+.chrome{display:flex;align-items:center;gap:6px;padding:9px 14px;background:#F3F1EC;direction:ltr}
+.chrome i{width:10px;height:10px;border-radius:50%;background:#D8D2C6}
+.chrome span{flex:1;margin-left:10px;background:#fff;border-radius:6px;padding:3px 10px;font-size:12px;color:#5E6F6E;font-family:Consolas,monospace}
+.pair{display:flex;gap:24px;align-items:flex-start;width:max-content}
+.phone{width:375px;border-radius:30px;background:#1B2A2B;padding:9px;box-shadow:0 18px 50px -20px rgba(11,59,62,.45)}
+.phone>.t{border-radius:22px;overflow:hidden;height:420px}
+.tokens{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.tok{background:var(--doc-card);border-radius:10px;overflow:hidden;font-size:.8rem;line-height:1.35}
+.tok div{height:46px;border-bottom:1px solid rgba(0,0,0,.06)}
+.tok span{display:block;padding:7px 9px}
+.tok b{display:block;font-size:.85rem}
+.a11y{background:var(--doc-card);border-radius:12px;padding:12px 14px;font-size:.88rem}
+.a11y table{width:100%;border-collapse:collapse}
+.a11y td{padding:5px 6px;border-bottom:1px solid #EEE8DB}
+.ok{color:#0F5E62;font-weight:800}.bad{color:#A34A26;font-weight:800}
+.swatch-pair{display:inline-block;padding:2px 10px;border-radius:6px;font-weight:700;font-size:.82rem;border:1px solid rgba(0,0,0,.08)}
+
+/* ---------- shared store components, themed by variables ---------- */
+.t{font-family:var(--sans);color:var(--ink);background:var(--bg);font-size:15px;line-height:1.55;position:relative}
+.t a{color:inherit;text-decoration:none}
+.t h1,.t h2,.t h3,.t h4{font-family:var(--serif);margin:0;line-height:1.15;color:var(--head);font-weight:var(--head-w)}
+.t .ico{width:21px;height:21px;flex:none;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.t button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+
+.t .topbar{background:var(--top-bg);color:var(--top-fg);font-size:13px;padding:7px 36px;display:flex;justify-content:space-between;gap:16px}
+.t .topbar b{font-weight:800}
+.t .topbar a{text-decoration:underline;text-underline-offset:3px}
+
+.t .hdr{background:var(--hdr-bg);color:var(--hdr-fg);display:grid;grid-template-columns:auto 1fr auto;grid-template-areas:"logo search icons";gap:28px;align-items:center;padding:16px 36px}
+.t .logo{grid-area:logo;display:flex;align-items:center;gap:11px}
+.t .logo .mark{width:36px;height:36px;border:2px solid var(--accent);transform:rotate(45deg);display:grid;place-items:center;flex:none}
+.t .logo .mark i{width:13px;height:13px;background:var(--mark-in);display:block}
+.t .logo b{font-family:var(--serif);font-size:25px;color:var(--logo-fg);display:block;line-height:1;font-weight:800}
+.t .logo small{display:block;font-size:11px;letter-spacing:.2em;color:var(--logo-sub);font-weight:700;margin-top:3px}
+.t .search{grid-area:search;display:flex;align-items:center;gap:10px;background:var(--search-bg);border:1px solid var(--search-line);border-radius:var(--r-search);padding:10px 18px;color:var(--search-fg);max-width:520px;width:100%;justify-self:center;font-size:14.5px}
+.t .icons{grid-area:icons;display:flex;gap:20px;align-items:center}
+.t .icons .lnk{display:flex;align-items:center;gap:6px;font-weight:600;font-size:14px}
+.t .cart{position:relative;display:flex;align-items:center;gap:8px;font-weight:800}
+.t .badge{position:absolute;top:-8px;right:-9px;background:var(--badge-bg);color:var(--badge-fg);font-size:11px;border-radius:99px;min-width:18px;height:18px;display:grid;place-items:center;font-weight:800}
+
+.t .nav{background:var(--nav-bg);color:var(--nav-fg);display:flex;gap:4px;padding:0 28px;font-weight:600;font-size:15px;align-items:stretch;border-top:var(--nav-border-top);border-bottom:var(--nav-border-bottom);position:relative}
+.t .nav>.it{position:static}
+.t .nav>.it>button,.t .nav>.it>a{display:block;padding:13px 10px}
+.t .nav>.it.on>button{color:var(--nav-active);box-shadow:inset 0 -3px 0 var(--accent)}
+.t .nav .sale{color:var(--nav-sale);font-weight:800}
+.t .mega{display:none;position:absolute;inset-inline:0;top:100%;z-index:5;background:var(--surface);color:var(--ink);box-shadow:0 22px 40px -18px rgba(11,59,62,.35);border-top:1px solid var(--line);padding:24px 36px;grid-template-columns:repeat(3,minmax(0,1fr)) 270px;gap:28px;font-weight:400}
+.t .nav>.it.open .mega{display:grid}
+.t .mega h4{font-size:17px;margin-bottom:8px;color:var(--head)}
+.t .mega ul{list-style:none;margin:0;padding:0;display:grid;gap:5px;font-size:14.5px}
+.t .mega li a:hover{color:var(--link)}
+.t .mega .promo{border-radius:var(--r-card);overflow:hidden;background:var(--alt);display:grid}
+.t .mega .promo .pic{height:120px}
+.t .mega .promo div{padding:10px 14px;display:grid;gap:2px}
+.t .mega .all{color:var(--link);font-weight:700;font-size:14px}
+
+.t .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:var(--r-btn);padding:11px 24px;font-weight:700;font-size:15px;white-space:nowrap;border:1.5px solid transparent;letter-spacing:var(--btn-ls)}
+.t .btn.p{background:var(--primary-bg);color:var(--primary-fg)}
+.t .btn.s{border-color:var(--secondary);color:var(--secondary);background:transparent}
+.t .btn.sm{padding:7px 15px;font-size:13.5px}
+
+.t .sec{padding:30px 36px;background:var(--alt)}
+.t .sec-h{display:flex;justify-content:space-between;align-items:end;margin-bottom:18px}
+.t .sec-h h2{font-size:28px}
+.t .eb{color:var(--accent-text);font-weight:800;font-size:12px;letter-spacing:.14em;display:block;margin-bottom:4px}
+.t .g4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:22px}
+.t .card{display:grid;gap:7px;align-content:start;background:var(--card-bg);padding:var(--card-pad);border:var(--card-border);border-radius:var(--r-card)}
+.t .pic{position:relative;border-radius:var(--r-img);background:var(--pic-bg);display:grid;place-items:center;color:var(--pic-fg);overflow:hidden}
+.t .card .pic{aspect-ratio:var(--pic-ratio)}
+.t .pic svg{width:58%;height:auto;fill:currentColor}
+.t .tag{position:absolute;top:10px;right:10px;font-size:11.5px;font-weight:800;letter-spacing:.03em;padding:3px 10px;border-radius:var(--r-tag);background:var(--sale-bg);color:var(--sale-fg)}
+.t .tag.best{background:var(--best-bg);color:var(--best-fg)}
+.t .tag.custom{background:var(--custom-bg);color:var(--custom-fg)}
+.t .tag.out{background:#5E6B6B;color:#fff}
+.t .card .nm{font-weight:700;font-size:15.5px;font-family:var(--name-font)}
+.t .dots{display:flex;gap:6px}
+.t .dot{width:14px;height:14px;border-radius:50%;box-shadow:0 0 0 1px rgba(0,0,0,.14)}
+.t .prow{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.t .price{font-weight:800;font-size:18px;color:var(--price);font-family:var(--price-font)}
+.t .old{text-decoration:line-through;color:var(--mut);font-size:14px}
+.t .mut{color:var(--mut)}
+.t .xs{font-size:12.5px}
+.t .card.soldout .pic{filter:grayscale(.7);opacity:.6}
+.t .card.soldout .price{color:var(--mut)}
+
+.t .ftr{background:var(--foot-bg);color:var(--foot-fg);padding:36px 36px 20px;font-size:14px;border-top:var(--foot-border)}
+.t .ftr .cols{display:grid;grid-template-columns:1.3fr 1fr 1fr 1.2fr;gap:30px}
+.t .ftr h4{color:var(--foot-head);font-size:18px;margin-bottom:10px}
+.t .ftr ul{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.t .ftr .ct{display:grid;gap:8px}
+.t .ftr .ct div{display:flex;gap:8px;align-items:flex-start}
+.t .ftr .ct .ico{color:var(--foot-head);width:18px;height:18px;margin-top:3px}
+.t .ftr .legal{border-top:1px solid var(--foot-line);margin-top:26px;padding-top:14px;display:flex;justify-content:space-between;font-size:12.5px;color:var(--foot-mut)}
+
+/* mobile header */
+.t .mhdr{background:var(--hdr-bg);color:var(--hdr-fg);padding:12px 16px;display:grid;gap:10px}
+.t .mhdr .row{display:flex;align-items:center;justify-content:space-between}
+.t .mhdr .logo b{font-size:20px}
+.t .mhdr .logo .mark{width:26px;height:26px}
+.t .mhdr .logo .mark i{width:9px;height:9px}
+.t .mhdr .search{grid-area:auto;justify-self:stretch;max-width:none;padding:9px 14px;font-size:14px}
+.t .drawer{background:var(--surface);padding:6px 16px 16px;font-size:15px}
+.t .drawer .acc{display:flex;justify-content:space-between;padding:12px 2px;border-bottom:1px solid var(--line);font-weight:700;color:var(--head)}
+.t .drawer .sub{display:grid;gap:8px;padding:10px 14px 12px;border-bottom:1px solid var(--line);font-size:14.5px;color:var(--ink)}
+
+/* ---------- direction A · classic (closest to the inspiration file) ---------- */
+.ta{--bg:#fff;--surface:#fff;--alt:#FBF8F1;--ink:#1B2A2B;--head:#0B3B3E;--head-w:700;--mut:#5E6F6E;--line:#E7E0D2;--link:#0F5E62;
+  --accent:#C29A44;--accent-text:#8C6A22;--mark-in:#0F5E62;--logo-fg:#0B3B3E;--logo-sub:#8C6A22;
+  --top-bg:#0B3B3E;--top-fg:#E5CB8A;--hdr-bg:#fff;--hdr-fg:#0B3B3E;
+  --search-bg:#F0F8F7;--search-line:#DDF0EE;--search-fg:#5E6F6E;--r-search:99px;
+  --badge-bg:#C29A44;--badge-fg:#0B3B3E;
+  --nav-bg:#fff;--nav-fg:#0B3B3E;--nav-active:#0F5E62;--nav-sale:#8C6A22;--nav-border-top:1px solid #E7E0D2;--nav-border-bottom:1px solid #E7E0D2;
+  --primary-bg:#C29A44;--primary-fg:#0B3B3E;--secondary:#0F5E62;--r-btn:99px;--btn-ls:0;
+  --card-bg:transparent;--card-pad:0;--card-border:0;--r-card:14px;--r-img:14px;--pic-ratio:4/3;--pic-bg:#DDF0EE;--pic-fg:#7CC3C1;
+  --name-font:var(--sans);--price-font:var(--sans);--price:#0B3B3E;
+  --r-tag:99px;--sale-bg:#C29A44;--sale-fg:#0B3B3E;--best-bg:#0B3B3E;--best-fg:#E5CB8A;--custom-bg:#0F5E62;--custom-fg:#fff;
+  --foot-bg:#0B3B3E;--foot-fg:#C9DADA;--foot-head:#E5CB8A;--foot-line:rgba(255,255,255,.14);--foot-mut:#9DBDBD;--foot-border:0}
+
+/* ---------- direction B · light and airy ---------- */
+.tb{--bg:#FBF8F1;--surface:#fff;--alt:#FBF8F1;--ink:#1B2A2B;--head:#1B2A2B;--head-w:500;--mut:#5E6F6E;--line:#E4DED0;--link:#0F5E62;
+  --accent:#C29A44;--accent-text:#7A5C1C;--mark-in:#0F5E62;--logo-fg:#0B3B3E;--logo-sub:#7A5C1C;
+  --top-bg:#DDF0EE;--top-fg:#0B3B3E;--hdr-bg:#FBF8F1;--hdr-fg:#1B2A2B;
+  --search-bg:#fff;--search-line:#E4DED0;--search-fg:#5E6F6E;--r-search:6px;
+  --badge-bg:#0F5E62;--badge-fg:#fff;
+  --nav-bg:#FBF8F1;--nav-fg:#1B2A2B;--nav-active:#0F5E62;--nav-sale:#7A5C1C;--nav-border-top:1px solid #E4DED0;--nav-border-bottom:1px solid #E4DED0;
+  --primary-bg:#0F5E62;--primary-fg:#fff;--secondary:#0F5E62;--r-btn:6px;--btn-ls:0;
+  --card-bg:transparent;--card-pad:0;--card-border:0;--r-card:6px;--r-img:6px;--pic-ratio:1/1;--pic-bg:#EFE9DC;--pic-fg:#C9BFA8;
+  --name-font:var(--serif);--price-font:var(--sans);--price:#1B2A2B;
+  --r-tag:4px;--sale-bg:#F7EDD6;--sale-fg:#6F5418;--best-bg:#fff;--best-fg:#0B3B3E;--custom-bg:#DDF0EE;--custom-fg:#0B3B3E;
+  --foot-bg:#F0F8F7;--foot-fg:#1B2A2B;--foot-head:#0B3B3E;--foot-line:#D3E6E3;--foot-mut:#5E6F6E;--foot-border:2px solid #C29A44}
+.tb .hdr{grid-template-columns:1fr auto 1fr;grid-template-areas:"search logo icons";padding:20px 36px 14px}
+.tb .hdr .search{justify-self:start;max-width:330px}
+.tb .hdr .icons{justify-self:end}
+.tb .hdr .logo{flex-direction:column;gap:6px;text-align:center}
+.tb .hdr .logo .mark{display:none}
+.tb .hdr .logo b{font-size:32px;font-weight:700;letter-spacing:.02em}
+.tb .nav{justify-content:center;gap:10px}
+.tb .nav>.it.on>button{box-shadow:inset 0 -2px 0 #0F5E62}
+.tb .tag.best{box-shadow:0 0 0 1px #E4DED0}
+.tb .card .nm{font-weight:500;font-size:17px}
+.tb .sec{background:#fff}
+
+/* ---------- direction C · deep and rich ---------- */
+.tc{--bg:#FBF8F1;--surface:#fff;--alt:#FBF8F1;--ink:#1B2A2B;--head:#0B3B3E;--head-w:800;--mut:#5E6F6E;--line:#E2D9C6;--link:#0F5E62;
+  --accent:#C29A44;--accent-text:#8C6A22;--mark-in:#E5CB8A;--logo-fg:#fff;--logo-sub:#E5CB8A;
+  --top-bg:#F7EDD6;--top-fg:#5C4512;--hdr-bg:#0B3B3E;--hdr-fg:#fff;
+  --search-bg:rgba(255,255,255,.08);--search-line:rgba(255,255,255,.22);--search-fg:#CFE3E1;--r-search:2px;
+  --badge-bg:#E5CB8A;--badge-fg:#0B3B3E;
+  --nav-bg:#0D4B4F;--nav-fg:#F0F8F7;--nav-active:#E5CB8A;--nav-sale:#E5CB8A;--nav-border-top:0;--nav-border-bottom:3px solid #C29A44;
+  --primary-bg:#8C6A22;--primary-fg:#fff;--secondary:#0B3B3E;--r-btn:2px;--btn-ls:.03em;
+  --card-bg:#fff;--card-pad:12px 12px 16px;--card-border:1px solid #E2D9C6;--r-card:2px;--r-img:0;--pic-ratio:4/3;--pic-bg:#E9EFEC;--pic-fg:#9FC1BE;
+  --name-font:var(--serif);--price-font:var(--serif);--price:#0B3B3E;
+  --r-tag:0;--sale-bg:#0B3B3E;--sale-fg:#E5CB8A;--best-bg:#8C6A22;--best-fg:#fff;--custom-bg:#F7EDD6;--custom-fg:#5C4512;
+  --foot-bg:#0B3B3E;--foot-fg:#C9DADA;--foot-head:#E5CB8A;--foot-line:rgba(229,203,138,.25);--foot-mut:#9DBDBD;--foot-border:3px solid #C29A44}
+.tc .card .nm{font-size:18px;font-weight:700}
+.tc .card .price{font-size:21px}
+.tc .card .prow{border-top:1px solid #E5CB8A;padding-top:8px}
+.tc .sec-h h2{font-size:32px}
+.tc .btn{text-transform:none}
+.tc .mega{border-top:0}
+
+@media (max-width:700px){.dir>h2{font-size:1.6rem}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></symbol>
+  <symbol id="i-cart" viewBox="0 0 24 24"><path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.5L21 8H6.2"/><circle cx="10" cy="20" r="1.3"/><circle cx="17" cy="20" r="1.3"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <!-- furniture placeholders (no photos) -->
+  <symbol id="f-bed" viewBox="0 0 120 70"><rect x="6" y="8" width="16" height="52" rx="3"/><rect x="22" y="34" width="92" height="18" rx="4"/><rect x="26" y="24" width="24" height="12" rx="5"/><rect x="22" y="52" width="6" height="10"/><rect x="108" y="44" width="6" height="18"/></symbol>
+  <symbol id="f-sofa" viewBox="0 0 120 70"><rect x="14" y="12" width="92" height="26" rx="8"/><rect x="4" y="26" width="20" height="30" rx="7"/><rect x="96" y="26" width="20" height="30" rx="7"/><rect x="20" y="36" width="80" height="18" rx="5"/><rect x="12" y="56" width="5" height="9"/><rect x="103" y="56" width="5" height="9"/></symbol>
+  <symbol id="f-books" viewBox="0 0 120 80"><rect x="22" y="4" width="76" height="72" rx="2" fill-opacity=".45"/><rect x="28" y="10" width="64" height="3"/><rect x="28" y="30" width="64" height="3"/><rect x="28" y="50" width="64" height="3"/><rect x="30" y="14" width="6" height="16"/><rect x="38" y="16" width="5" height="14"/><rect x="45" y="13" width="7" height="17"/><rect x="62" y="34" width="6" height="16"/><rect x="70" y="36" width="5" height="14"/><rect x="34" y="54" width="7" height="16"/><rect x="43" y="56" width="5" height="14"/></symbol>
+  <symbol id="f-chair" viewBox="0 0 120 80"><rect x="40" y="6" width="40" height="36" rx="8"/><rect x="34" y="40" width="52" height="12" rx="4"/><rect x="38" y="52" width="5" height="24"/><rect x="77" y="52" width="5" height="24"/></symbol>
+</svg>
+
+<div class="doc">
+<header class="intro">
+  <span class="eb">עיצוב בסיסי · לפני T-20</span>
+  <h1>שלושה כיווני עיצוב לבחירה</h1>
+  <p>שלושת הכיוונים בנויים על אותה שפה מ-<code>design-inspiration.html</code>: טורקיז עמוק וזהב, Frank Ruhl Libre לכותרות ו-Assistant לטקסט. ההבדל הוא באופי: כמה מקום מקבל הטורקיז, איפה הזהב, צורת הפינות והכפתורים, הכותרת העליונה, הכרטיס והפוטר.</p>
+  <div class="note">אפשר לרחף (או ללחוץ) על <b>"חדר השינה"</b> בתפריט של כל כיוון כדי לראות את המגה-מניו. "שם החנות", הלוגו, הכתובת, השעות והמחירים הם ממלאי מקום. במקום תמונות יש איורים פשוטים. הטקסטים תואמים להחלטות: אין הובלה חינם מעל סכום, ואין ספירה לאחור במבצעים (המבצעים קבועים).</div>
+  <nav class="toc"><a href="#cmp">השוואה</a><a href="#A">כיוון א' · קלאסי</a><a href="#B">כיוון ב' · בהיר ואוורירי</a><a href="#C">כיוון ג' · עמוק ויוקרתי</a></nav>
+</header>
+
+<section id="cmp" class="dir" style="padding-top:20px">
+  <h2>ההבדלים במבט אחד</h2>
+  <div class="cmp-wrap"><table class="cmp">
+    <thead><tr><th></th><th>א' · קלאסי</th><th>ב' · בהיר ואוורירי</th><th>ג' · עמוק ויוקרתי</th></tr></thead>
+    <tbody>
+      <tr><td>אופי</td><td>הכי קרוב לקובץ ההשראה. חם, מכובד ומוכר</td><td>שקט ומודרני. הרבה שמנת ולבן, הצבע בא מהרהיטים</td><td>בוטיק. טורקיז כהה בראש העמוד ובפוטר, זהב בולט</td></tr>
+      <tr><td>פס עליון</td><td>טורקיז עמוק, טקסט זהב בהיר</td><td>טורקיז רך, טקסט כהה</td><td>זהב רך, טקסט חום-זהב</td></tr>
+      <tr><td>כותרת עליונה</td><td>לבנה. לוגו מימין, חיפוש באמצע</td><td>שמנת. שם החנות במרכז, חיפוש מימין</td><td>טורקיז עמוק, לוגו לבן, חיפוש שקוף</td></tr>
+      <tr><td>כפתור ראשי</td><td>זהב עם טקסט טורקיז כהה, מעוגל לגמרי</td><td>טורקיז עם טקסט לבן, פינות 6px</td><td>זהב כהה עם טקסט לבן, פינות חדות</td></tr>
+      <tr><td>כרטיס מוצר</td><td>תמונה 4:3 מעוגלת, בלי מסגרת</td><td>תמונה ריבועית, שם בגופן סריף</td><td>כרטיס עם מסגרת, שם ומחיר בסריף, קו זהב</td></tr>
+      <tr><td>פוטר</td><td>טורקיז עמוק, כותרות זהב</td><td>טורקיז רך מאוד, קו זהב עליון</td><td>טורקיז עמוק עם פס זהב עבה</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="A" class="dir">
+  <h2>כיוון א' · קלאסי <small>הכי קרוב להשראה</small></h2>
+  <p class="cap">השראה כמעט כמו שהיא, עם תיקון אחד: בקובץ ההשראה הכפתור הזהוב כתוב בלבן, ויחס הניגודיות שם (2.6:1) לא עומד בתקן הנגישות (נדרש 4.5:1). כאן הטקסט על זהב הוא טורקיז כהה.</p>
+  <div class="tokens" data-tokens="A"></div>
+  <div class="part">מחשב · כותרת, תפריט, כרטיסים ופוטר</div>
+  <div class="board"><div class="frame"><div class="chrome"><i></i><i></i><i></i><span>store.co.il</span></div><div class="t ta" data-site="A"></div></div></div>
+  <div class="part">מובייל · כותרת ותפריט נשלף</div>
+  <div class="board"><div class="pair"><div class="phone"><div class="t ta" data-mobile="A"></div></div><div class="a11y" data-a11y="A" style="width:520px"></div></div></div>
+</section>
+
+<section id="B" class="dir">
+  <h2>כיוון ב' · בהיר ואוורירי <small>מודרני ונקי</small></h2>
+  <p class="cap">רקע שמנת בכל העמוד, שם החנות במרכז הכותרת, והטורקיז רק בכפתורים ובקישורים. הזהב מופיע כקווים דקים ובתוויות מבצע. הכותרות בסריף במשקל בינוני, ושם המוצר בכרטיס גם הוא בסריף.</p>
+  <div class="tokens" data-tokens="B"></div>
+  <div class="part">מחשב · כותרת, תפריט, כרטיסים ופוטר</div>
+  <div class="board"><div class="frame"><div class="chrome"><i></i><i></i><i></i><span>store.co.il</span></div><div class="t tb" data-site="B"></div></div></div>
+  <div class="part">מובייל · כותרת ותפריט נשלף</div>
+  <div class="board"><div class="pair"><div class="phone"><div class="t tb" data-mobile="B"></div></div><div class="a11y" data-a11y="B" style="width:520px"></div></div></div>
+</section>
+
+<section id="C" class="dir">
+  <h2>כיוון ג' · עמוק ויוקרתי <small>בוטיק</small></h2>
+  <p class="cap">כותרת ותפריט בטורקיז עמוק, עם פס זהב מתחת לתפריט. כפתור ראשי בזהב כהה עם טקסט לבן (עומד בתקן), פינות חדות, וכרטיסים במסגרת עם שם ומחיר בסריף.</p>
+  <div class="tokens" data-tokens="C"></div>
+  <div class="part">מחשב · כותרת, תפריט, כרטיסים ופוטר</div>
+  <div class="board"><div class="frame"><div class="chrome"><i></i><i></i><i></i><span>store.co.il</span></div><div class="t tc" data-site="C"></div></div></div>
+  <div class="part">מובייל · כותרת ותפריט נשלף</div>
+  <div class="board"><div class="pair"><div class="phone"><div class="t tc" data-mobile="C"></div></div><div class="a11y" data-a11y="C" style="width:520px"></div></div></div>
+</section>
+</div>
+
+<script>
+// Shared placeholder content (matches the decisions: no free-delivery threshold, permanent sales, single showroom).
+const MENU = ["ארונות","פינת האוכל","ספריות קודש","מערכות ישיבה","חדר השינה","ילדים ונוער","חדר אירוח","המשרד הביתי","מזרנים","משלימים"];
+const MEGA = [
+  ["חדרי שינה", ["חדרי שינה קומפלט","חדרי שינה לזוג צעיר","חדרי שינה מעץ מלא"]],
+  ["מיטות", ["מיטות בהפרדה","מיטות מרופדות","מיטות מתכווננות","מיטות יחיד"]],
+  ["משלימים לחדר", ["שידות וקומודות","שידות לילה","מראות","ארונות בגדים"]]
+];
+const CARDS = [
+  {fig:"f-bed",  name:"חדר שינה דגם שינה חלומית", tag:["sale","מבצע"], dots:["#C9C6BF","#3B3B3B","#E9E1D3"], price:"8,170 ₪", old:"9,500 ₪"},
+  {fig:"f-sofa", name:"ספה תלת-מושבית דגם ונציה", tag:["best","הכי נמכר"], dots:["#1D5C55","#B9A27A","#7D8A8C"], price:"2,890–3,400 ₪", note:"המחיר לפי מידה ובד"},
+  {fig:"f-chair",name:"כורסת קריאה דגם פריז", tag:["out","אזל מהמלאי"], dots:["#8E9AA0","#F2EEE6"], price:"1,490 ₪", soldout:true},
+  {fig:"f-books",name:"ספריית קודש 5 מדפים", tag:["custom","בייצור אישי"], quote:true}
+];
+
+const ico = id => `<svg class="ico" aria-hidden="true"><use href="#${id}"/></svg>`;
+const logo = `<a class="logo" href="#"><span class="mark"><i></i></span><span><b>שם החנות</b><small>רהיטים לבית</small></span></a>`;
+
+function card(c){
+  const tag = c.tag ? `<span class="tag ${c.tag[0]==='sale'?'':c.tag[0]}">${c.tag[1]}</span>` : "";
+  const dots = c.dots ? `<div class="dots">${c.dots.map(d=>`<span class="dot" style="background:${d}"></span>`).join("")}</div>` : "";
+  const price = c.quote
+    ? `<span class="mut xs">מחיר לפי הצעה</span><span class="btn s sm" style="justify-self:start">לקבלת הצעה</span>`
+    : `<div class="prow"><span class="price">${c.price}</span>${c.old?`<span class="old">${c.old}</span>`:""}</div>${c.note?`<span class="mut xs">${c.note}</span>`:""}`;
+  return `<div class="card${c.soldout?" soldout":""}"><div class="pic"><svg viewBox="0 0 120 80"><use href="#${c.fig}"/></svg>${tag}</div><div class="nm">${c.name}</div>${dots}${price}</div>`;
+}
+
+function site(){
+  const mega = `<div class="mega">${MEGA.map(([h,items])=>`<div><h4>${h}</h4><ul>${items.map(i=>`<li><a href="#">${i}</a></li>`).join("")}</ul></div>`).join("")}
+      <a class="promo" href="#"><div class="pic"><svg viewBox="0 0 120 80" style="width:46%"><use href="#f-bed"/></svg></div><div><b>כל חדר השינה</b><span class="eb" style="margin:0">החל מ-2,300 ₪</span></div></a></div>`;
+  const nav = MENU.map(m => m==="חדר השינה"
+      ? `<div class="it on mega-it"><button type="button" aria-expanded="false">${m}</button>${mega}</div>`
+      : `<div class="it"><a href="#">${m}</a></div>`).join("") + `<div class="it"><a href="#" class="sale">מבצעים</a></div>`;
+  return `
+  <div class="topbar"><span><b>עד 12 תשלומים</b> בכרטיס אשראי · אולם התצוגה פתוח בלי תיאום מראש</span><span><a href="#">אולם התצוגה</a> · <a href="#">צור קשר</a> · 03-0000000</span></div>
+  <div class="hdr">${logo}
+    <div class="search">${ico("i-search")}חיפוש דגם, קטגוריה או מק"ט…</div>
+    <div class="icons"><a class="lnk" href="#">${ico("i-user")}התחברות</a><a class="cart" href="#">${ico("i-cart")}<span class="badge">2</span>11,460 ₪</a></div>
+  </div>
+  <nav class="nav">${nav}</nav>
+  <div class="sec">
+    <div class="sec-h"><div><span class="eb">מבצעים</span><h2>מחירים מיוחדים</h2></div><div style="display:flex;gap:10px"><span class="btn s">לכל המבצעים</span><span class="btn p">לקולקציה</span></div></div>
+    <div class="g4">${CARDS.map(card).join("")}</div>
+  </div>
+  <footer class="ftr">
+    <div class="cols">
+      <div><h4>שם החנות</h4><p style="margin:0">רהיטים איכותיים למשפחה, עם הובלה והרכבה עד הבית.</p></div>
+      <div><h4>הקולקציה</h4><ul><li>חדר השינה</li><li>מערכות ישיבה</li><li>ספריות קודש</li><li>ילדים ונוער</li><li>מבצעים</li></ul></div>
+      <div><h4>מידע</h4><ul><li>אודות</li><li>תקנון</li><li>מדיניות פרטיות</li><li>משלוחים והחזרות</li><li>הצהרת נגישות</li><li>צור קשר</li></ul></div>
+      <div class="ct"><h4>אולם התצוגה</h4>
+        <div>${ico("i-pin")}<span>רחוב הדוגמה 12, העיר</span></div>
+        <div>${ico("i-clock")}<span>א'–ה' 10:00–14:00, 17:00–21:00<br>ו' 9:00–12:00</span></div>
+        <div>${ico("i-phone")}<span>03-0000000</span></div></div>
+    </div>
+    <div class="legal"><span>© 2026 שם החנות · כל הזכויות שמורות</span><span>תשלום מאובטח בנדרים פלוס · עד 12 תשלומים</span></div>
+  </footer>`;
+}
+
+function mobile(){
+  return `
+  <div class="topbar" style="padding:6px 16px;justify-content:center"><span><b>עד 12 תשלומים</b> · אולם תצוגה בלי תיאום</span></div>
+  <div class="mhdr">
+    <div class="row"><button type="button" aria-label="תפריט">${ico("i-menu")}</button>${logo}<a class="cart" href="#">${ico("i-cart")}<span class="badge">2</span></a></div>
+    <div class="search">${ico("i-search")}חיפוש דגם או מק"ט…</div>
+  </div>
+  <div class="drawer">
+    <div class="acc"><span>חדר השינה</span>${ico("i-down")}</div>
+    <div class="sub"><span>חדרי שינה קומפלט</span><span>מיטות בהפרדה</span><span>מיטות מרופדות</span><span>שידות וקומודות</span><b style="color:var(--link)">כל חדר השינה</b></div>
+    <div class="acc"><span>מערכות ישיבה</span>${ico("i-down")}</div>
+    <div class="acc"><span>ספריות קודש</span>${ico("i-down")}</div>
+    <div class="acc" style="color:var(--nav-sale)"><span>מבצעים</span></div>
+  </div>`;
+}
+
+// Tokens and WCAG contrast per direction (computed, not hand-written).
+const THEMES = {
+  A:{cls:"ta", tokens:[["טורקיז עמוק","#0B3B3E","פס עליון, פוטר"],["טורקיז","#0F5E62","קישורים, כפתור משני"],["זהב","#C29A44","כפתור ראשי, תוויות"],["זהב כהה","#8C6A22","טקסט זהוב קטן"],["שמנת","#FBF8F1","רקע אזורים"],["לבן","#FFFFFF","רקע עמוד"]],
+     pairs:[["טקסט רגיל","#1B2A2B","#FFFFFF"],["טקסט משני","#5E6F6E","#FFFFFF"],["כפתור ראשי","#0B3B3E","#C29A44"],["פס עליון","#E5CB8A","#0B3B3E"],["\"החל מ\" בזהב","#8C6A22","#FFFFFF"],["פוטר","#C9DADA","#0B3B3E"],["ההשראה: לבן על זהב","#FFFFFF","#C29A44"]]},
+  B:{cls:"tb", tokens:[["שמנת","#FBF8F1","רקע עמוד"],["טורקיז","#0F5E62","כפתור ראשי, קישורים"],["טורקיז רך","#DDF0EE","פס עליון"],["טורקיז רך מאוד","#F0F8F7","פוטר"],["זהב","#C29A44","קווים דקים"],["זהב חום","#6F5418","טקסט תווית מבצע"]],
+     pairs:[["טקסט רגיל","#1B2A2B","#FBF8F1"],["טקסט משני","#5E6F6E","#FBF8F1"],["כפתור ראשי","#FFFFFF","#0F5E62"],["פס עליון","#0B3B3E","#DDF0EE"],["תווית מבצע","#6F5418","#F7EDD6"],["\"החל מ\" בזהב","#7A5C1C","#FFFFFF"],["פוטר","#1B2A2B","#F0F8F7"]]},
+  C:{cls:"tc", tokens:[["טורקיז עמוק","#0B3B3E","כותרת, פוטר"],["טורקיז כהה","#0D4B4F","תפריט"],["זהב כהה","#8C6A22","כפתור ראשי"],["זהב","#C29A44","פס מתחת לתפריט"],["זהב בהיר","#E5CB8A","טקסט על כהה"],["זהב רך","#F7EDD6","פס עליון"]],
+     pairs:[["טקסט רגיל","#1B2A2B","#FBF8F1"],["כפתור ראשי","#FFFFFF","#8C6A22"],["תפריט","#F0F8F7","#0D4B4F"],["חיפוש בכותרת","#CFE3E1","#0B3B3E"],["פס עליון","#5C4512","#F7EDD6"],["תווית מבצע","#E5CB8A","#0B3B3E"],["פוטר","#C9DADA","#0B3B3E"]]}
+};
+function lum(hex){const c=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255).map(v=>v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4));return .2126*c[0]+.7152*c[1]+.0722*c[2];}
+function ratio(a,b){const x=lum(a),y=lum(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05);}
+
+for (const [k,th] of Object.entries(THEMES)){
+  document.querySelector(`[data-site="${k}"]`).innerHTML = site();
+  document.querySelector(`[data-mobile="${k}"]`).innerHTML = mobile();
+  document.querySelector(`[data-tokens="${k}"]`).innerHTML = th.tokens.map(([n,h,u])=>`<div class="tok"><div style="background:${h}"></div><span><b>${n}</b>${h} · ${u}</span></div>`).join("");
+  document.querySelector(`[data-a11y="${k}"]`).innerHTML = `<b>ניגודיות צבעים (WCAG AA: 4.5 לטקסט רגיל)</b><table>${th.pairs.map(([n,fg,bg])=>{const r=ratio(fg,bg);return `<tr><td>${n}</td><td><span class="swatch-pair" style="color:${fg};background:${bg}">אבג 123</span></td><td>${r.toFixed(1)}:1</td><td class="${r>=4.5?"ok":"bad"}">${r>=4.5?"עובר":"לא עובר"}</td></tr>`;}).join("")}</table>`;
+}
+
+// Mega menu: opens on hover, on keyboard focus and on click (touch).
+document.querySelectorAll(".mega-it").forEach(it=>{
+  const btn = it.querySelector("button");
+  const set = open => { it.classList.toggle("open", open); btn.setAttribute("aria-expanded", open); };
+  it.addEventListener("mouseenter", ()=>set(true));
+  it.addEventListener("mouseleave", ()=>set(false));
+  it.addEventListener("focusin", ()=>set(true));
+  it.addEventListener("focusout", e=>{ if(!it.contains(e.relatedTarget)) set(false); });
+  btn.addEventListener("click", ()=>set(!it.classList.contains("open")));
+});
+</script>
+</body>
+</html>
