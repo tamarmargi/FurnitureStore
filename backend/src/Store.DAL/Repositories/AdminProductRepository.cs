@@ -169,7 +169,9 @@ public sealed class AdminProductRepository(AppDbContext db) : IAdminProductRepos
         if (filter.Statuses.Count > 0)
         {
             var statuses = filter.Statuses;
-            query = query.Where(p => statuses.Contains(p.Status));
+            // כקבועים, כמו ברשימת ההזמנות (T-52): שלושה סטטוסים בלבד, ולכן מעט תוכניות ב-Cache.
+            var ordered = statuses.Distinct().Order().ToList();
+            query = query.Where(p => EF.Constant(ordered).Contains(p.Status));
         }
 
         query = filter.Stock switch

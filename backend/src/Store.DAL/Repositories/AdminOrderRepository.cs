@@ -132,7 +132,10 @@ public sealed class AdminOrderRepository(AppDbContext db) : IAdminOrderRepositor
 
         if (filter.Statuses.Count > 0)
         {
-            query = query.Where(o => filter.Statuses.Contains(o.Status));
+            // הסטטוסים כקבועים בשאילתה ולא כפרמטר JSON: כך SQL Server יודע אילו ערכים, ובוחר Seek על (Status, CreatedAt)
+            // במקום סריקה (T-52: ברשימת "לטיפול" 5,231 → 514 קריאות). יש מעט צירופים של סטטוסים, ולכן מעט תוכניות ב-Cache.
+            var statuses = filter.Statuses.Distinct().Order().ToList();
+            query = query.Where(o => EF.Constant(statuses).Contains(o.Status));
         }
 
         if (filter.CreatedFromUtc is { } from)
