@@ -12,6 +12,7 @@ internal sealed class AppUserConfiguration : IEntityTypeConfiguration<AppUser>
         builder.ToTable("Users");
         builder.Property(u => u.FullName).HasMaxLength(FieldLengths.Name).IsRequired();
         builder.Property(u => u.PhoneNumber).HasMaxLength(FieldLengths.Phone);
+        builder.Property(u => u.PendingEmail).HasMaxLength(FieldLengths.Email);
         builder.HasIndex(u => u.NormalizedEmail).IsUnique();
 
         builder.HasOne(u => u.Address)

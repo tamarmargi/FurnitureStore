@@ -32,7 +32,7 @@ Same structure as the owner's earlier project `tamarmargi/RequestsSystem` (see w
 - Prices, discounts and delivery fees are always computed on the server. Only the Nedarim Plus callback marks an order as paid; the callback is idempotent.
 - Categories have dynamic attributes (Attributes, AttributeOptions, CategoryAttributes, ProductAttributeValues); never add per-category columns to Products.
 - Delivery fee is a fixed price per product (`Products.DeliveryFee`), summed in the cart; no delivery zones. Up to 12 installments on every order. Sales are permanent (no end dates).
-- No WhatsApp or SMS anywhere. Customer email = order confirmation and password reset only.
+- No WhatsApp or SMS anywhere. Customer email = order confirmation, password reset, and the email-change confirmation and notice (D44) only.
 - Database portability (keep a future move to PostgreSQL cheap):
   1. Store dates in UTC (`DateTime.UtcNow`); convert to Israel time only for display.
   2. Raw SQL only inside DAL repositories.

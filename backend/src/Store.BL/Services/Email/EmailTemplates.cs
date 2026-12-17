@@ -9,6 +9,8 @@ public static class EmailTemplateNames
     public const string PasswordReset = "PasswordReset";
     public const string TwoFactorCode = "TwoFactorCode";
     public const string AdminInvite = "AdminInvite";
+    public const string EmailChange = "EmailChange";
+    public const string EmailChanged = "EmailChanged";
     public const string OrderConfirmation = "OrderConfirmation";
     public const string StoreNewOrder = "StoreNewOrder";
     public const string StoreNewLead = "StoreNewLead";
@@ -54,6 +56,21 @@ public static class EmailTemplates
                     <p>קיבלנו בקשה לאיפוס הסיסמה שלך. כדי לבחור סיסמה חדשה, לחצו על הקישור:</p>
                     <p><a href="{Value("url")}">לבחירת סיסמה חדשה</a></p>
                     <p>הקישור תקף לזמן מוגבל. אם לא ביקשת איפוס סיסמה, אפשר להתעלם מהמייל הזה.</p>
+                    """)),
+            EmailTemplateNames.EmailChange => (
+                $"אישור כתובת מייל חדשה – {storeName}",
+                Layout(store, $"""
+                    <p>שלום,</p>
+                    <p>ביקשת להחליף את כתובת המייל בחשבון שלך ב{store} לכתובת הזו. כדי לאשר, לחצו על הקישור:</p>
+                    <p><a href="{Value("url")}">לאישור הכתובת החדשה</a></p>
+                    <p>הקישור תקף לזמן מוגבל. אם לא ביקשת את השינוי, אפשר להתעלם מהמייל, והכתובת לא תשתנה.</p>
+                    """)),
+            EmailTemplateNames.EmailChanged => (
+                $"כתובת המייל בחשבון הוחלפה – {storeName}",
+                Layout(store, $"""
+                    <p>שלום,</p>
+                    <p>כתובת המייל בחשבון שלך ב{store} הוחלפה לכתובת אחרת, ומעכשיו נכנסים לחשבון עם הכתובת החדשה.</p>
+                    <p>אם לא ביקשת את השינוי, פנו אלינו בטלפון החנות בהקדם, כדי שנחזיר את החשבון אליך.</p>
                     """)),
             EmailTemplateNames.AdminInvite => (
                 $"הוספת לממשק הניהול – {storeName}",

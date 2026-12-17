@@ -100,3 +100,56 @@ public sealed class AddAdminUserRequestValidator : AbstractValidator<AddAdminUse
         RuleFor(r => r.Email!).ValidEmail();
     }
 }
+
+/// <summary>בדיקת עדכון הפרטים באזור האישי: שם חובה, טלפון ישראלי אם הוזן.</summary>
+public sealed class UpdateProfileRequestValidator : AbstractValidator<UpdateProfileRequest>
+{
+    /// <summary>שם עד 200 תווים; טלפון תקין או ריק.</summary>
+    public UpdateProfileRequestValidator()
+    {
+        RuleFor(r => r.FullName)
+            .Must(n => !string.IsNullOrWhiteSpace(n)).WithMessage("יש להזין שם מלא.")
+            .MaximumLength(200).WithMessage("השם ארוך מדי.");
+        RuleFor(r => r.Phone)
+            .Must(p => PhoneNumbers.Normalize(p) is not null)
+            .When(r => !string.IsNullOrWhiteSpace(r.Phone))
+            .WithMessage("מספר הטלפון אינו תקין.");
+    }
+}
+
+/// <summary>בדיקת הכתובת השמורה: אותם כללים כמו בטופס הקופה.</summary>
+public sealed class SaveAddressRequestValidator : AbstractValidator<SaveAddressRequest>
+{
+    /// <summary>עיר ורחוב חובה; אורכים כמו בעמודות.</summary>
+    public SaveAddressRequestValidator()
+    {
+        RuleFor(r => r.City)
+            .Must(c => !string.IsNullOrWhiteSpace(c)).WithMessage("יש להזין עיר.")
+            .MaximumLength(100).WithMessage("שם העיר ארוך מדי.");
+        RuleFor(r => r.Street)
+            .Must(s => !string.IsNullOrWhiteSpace(s)).WithMessage("יש להזין רחוב ומספר בית.")
+            .MaximumLength(200).WithMessage("הכתובת ארוכה מדי.");
+        RuleFor(r => r.Floor).MaximumLength(20).WithMessage("הקומה ארוכה מדי.");
+        RuleFor(r => r.Notes).MaximumLength(500).WithMessage("ההערות ארוכות מדי (עד 500 תווים).");
+    }
+}
+
+/// <summary>בדיקת בקשה להחלפת מייל.</summary>
+public sealed class RequestEmailChangeRequestValidator : AbstractValidator<RequestEmailChangeRequest>
+{
+    /// <summary>מייל חדש תקין.</summary>
+    public RequestEmailChangeRequestValidator() => RuleFor(r => r.NewEmail!).ValidEmail();
+}
+
+/// <summary>בדיקת אישור החלפת מייל.</summary>
+public sealed class ConfirmEmailChangeRequestValidator : AbstractValidator<ConfirmEmailChangeRequest>
+{
+    /// <summary>משתמש, מייל תקין וטוקן.</summary>
+    public ConfirmEmailChangeRequestValidator()
+    {
+        RuleFor(r => r.UserId).GreaterThan(0).WithMessage("הקישור אינו תקין.");
+        RuleFor(r => r.NewEmail!).ValidEmail();
+        RuleFor(r => r.Token).Must(t => !string.IsNullOrWhiteSpace(t)).WithMessage("הקישור אינו תקין.")
+            .MaximumLength(2048).WithMessage("הקישור אינו תקין.");
+    }
+}

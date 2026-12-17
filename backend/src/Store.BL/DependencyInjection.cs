@@ -59,6 +59,8 @@ public static class DependencyInjection
 
         services.AddScoped<IAccountService, AccountService>();
         services.AddScoped<IAdminUserService, AdminUserService>();
+        services.AddScoped<IAccountProfileService, AccountProfileService>();
+        services.AddSingleton<IEmailChangeThrottle>(_ => new EmailChangeThrottle(TimeProvider.System));
         services.AddSingleton<ILoginAttemptTracker>(_ => new LoginAttemptTracker(TimeProvider.System));
         services.AddScoped<IdentitySeeder>();
         services.AddScoped<IEmailOutbox, EmailOutbox>();
