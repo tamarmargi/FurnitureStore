@@ -9,6 +9,7 @@ using Store.BL.Results;
 using Store.BL.Services.Email;
 using Store.BL.Validation;
 using Store.DAL.Entities;
+using Store.DAL.External.Turnstile;
 using Store.DAL.Repositories;
 using ValidationException = Store.BL.Exceptions.ValidationException;
 
@@ -17,11 +18,14 @@ namespace Store.BL.Services.Account;
 /// <summary>הרשמה, התחברות (כולל קוד אימות למנהלת), התנתקות ואיפוס סיסמה (F19, F35, R11).</summary>
 public interface IAccountService
 {
-    /// <summary>רושם לקוח חדש ומחבר אותו.</summary>
-    Task<RegisterResult> RegisterAsync(RegisterRequest request, CancellationToken ct);
+    /// <summary>רושם לקוח חדש ומחבר אותו, אחרי בדיקת בוטים (Turnstile). remoteIp = כתובת הלקוח, לבדיקה.</summary>
+    Task<RegisterResult> RegisterAsync(RegisterRequest request, string? remoteIp, CancellationToken ct);
 
-    /// <summary>בודק מייל וסיסמה. למנהלת שולח קוד אימות במייל ומחזיר RequiresTwoFactor.</summary>
-    Task<LoginResult> LoginAsync(LoginRequest request, CancellationToken ct);
+    /// <summary>
+    /// בודק מייל וסיסמה; אחרי 3 ניסיונות שגויים לחשבון גם בדיקת בוטים. למנהלת שולח קוד אימות במייל ומחזיר
+    /// RequiresTwoFactor.
+    /// </summary>
+    Task<LoginResult> LoginAsync(LoginRequest request, string? remoteIp, CancellationToken ct);
 
     /// <summary>משלים התחברות שממתינה לקוד אימות.</summary>
     Task<TwoFactorResult> VerifyTwoFactorAsync(TwoFactorRequest request, CancellationToken ct);
@@ -48,6 +52,8 @@ public sealed class AccountService(
     SignInManager<AppUser> signInManager,
     IEmailOutbox emailOutbox,
     ITransactionRunner transactions,
+    ITurnstileVerifier turnstile,
+    ILoginAttemptTracker loginAttempts,
     IOptions<StoreOptions> storeOptions,
     IValidator<RegisterRequest> registerValidator,
     IValidator<LoginRequest> loginValidator,
@@ -60,10 +66,17 @@ public sealed class AccountService(
     /// יוצר לקוח בתפקיד Customer ומחבר אותו לעוגייה עד סגירת הדפדפן. היצירה והתפקיד נשמרים בטרנזקציה אחת.
     /// מייל קיים מחזיר EmailTaken, והודעה ברורה ללקוח (D20).
     /// </summary>
-    public async Task<RegisterResult> RegisterAsync(RegisterRequest request, CancellationToken ct)
+    public async Task<RegisterResult> RegisterAsync(RegisterRequest request, string? remoteIp, CancellationToken ct)
     {
         await registerValidator.EnsureValidAsync(request, ct);
         var email = request.Email.Trim();
+
+        // בוט שנכשל לא יוצר חשבון. Cloudflare לא זמין, או אין מפתח (פיתוח): לא חוסמים לקוח אמיתי (כמו בפניות, D33).
+        if (await turnstile.VerifyAsync(request.TurnstileToken, remoteIp, ct) == TurnstileOutcome.Failed)
+        {
+            logger.LogInformation("Registration rejected by the bot check");
+            return new RegisterResult.BotCheckFailed();
+        }
 
         if (await userManager.FindByEmailAsync(email) is not null)
         {
@@ -115,21 +128,35 @@ public sealed class AccountService(
     /// בודק סיסמה עם נעילה אחרי כישלונות. כשנדרש קוד אימות, Identity שומר עוגייה זמנית עם מזהה המשתמש,
     /// וכאן נוצר הקוד ונכנס לתור המיילים.
     /// </summary>
-    public async Task<LoginResult> LoginAsync(LoginRequest request, CancellationToken ct)
+    public async Task<LoginResult> LoginAsync(LoginRequest request, string? remoteIp, CancellationToken ct)
     {
         await loginValidator.EnsureValidAsync(request, ct);
         var email = request.Email.Trim();
+
+        // כל ניסיון נספר לפי המייל, עוד לפני בדיקת הסיסמה ובלי קשר לשאלה אם יש חשבון כזה (D43): מהניסיון הרביעי הסיסמה
+        // נבדקת רק עם בדיקת בוטים, כך שבוט שמנחש סיסמאות או מנסה לנעול את המנהלת נעצר לפני שהניסיון נספר בנעילה, ומייל
+        // רשום ולא רשום מקבלים בדיוק אותה תשובה. הספירה אטומית, ולכן גם בקשות במקביל לא עוקפות את הסף. Cloudflare לא
+        // זמין: לא חוסמים.
+        var normalizedEmail = email.ToUpperInvariant();
+        var attempt = loginAttempts.Register(normalizedEmail);
+        if (attempt > BotCheckAfterFailures
+            && await turnstile.VerifyAsync(request.TurnstileToken, remoteIp, ct) == TurnstileOutcome.Failed)
+        {
+            return new LoginResult.BotCheckRequired();
+        }
 
         var result = await signInManager.PasswordSignInAsync(email, request.Password, request.RememberMe, lockoutOnFailure: true);
 
         if (result.Succeeded)
         {
+            loginAttempts.Reset(normalizedEmail);
             var user = await userManager.FindByNameAsync(email);
             return new LoginResult.Success(ToDto(user!, isAdmin: false));
         }
 
         if (result.RequiresTwoFactor)
         {
+            loginAttempts.Reset(normalizedEmail);
             var user = await userManager.FindByNameAsync(email);
             await SendTwoFactorCodeAsync(user!, ct);
             return new LoginResult.RequiresTwoFactor();
@@ -141,8 +168,11 @@ public sealed class AccountService(
             return new LoginResult.LockedOut();
         }
 
-        return new LoginResult.InvalidCredentials();
+        return new LoginResult.InvalidCredentials(attempt >= BotCheckAfterFailures);
     }
+
+    /// <summary>מספר הניסיונות למייל (בלי הצלחה, ב-15 דקות) שאחריו ההתחברות דורשת בדיקת בוטים.</summary>
+    public const int BotCheckAfterFailures = 3;
 
     /// <summary>בודק את הקוד מול המשתמש שבעוגייה הזמנית. קוד שגוי נספר לנעילה, כמו סיסמה שגויה.</summary>
     public async Task<TwoFactorResult> VerifyTwoFactorAsync(TwoFactorRequest request, CancellationToken ct)

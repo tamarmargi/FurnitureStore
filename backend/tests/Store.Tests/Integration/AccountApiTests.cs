@@ -32,7 +32,7 @@ public sealed class AccountApiTests(ApiFixture fixture)
         var email = UniqueEmail();
 
         var register = await browser.PostAsJsonAsync("/api/account/register",
-            new RegisterRequest("ישראל ישראלי", email, Password, "050-123-4567"));
+            new RegisterRequest("ישראל ישראלי", email, Password, "050-123-4567", FakeTurnstileVerifier.PassToken));
         var me = await browser.GetFromJsonAsync<CurrentUserDto>("/api/account/me");
 
         Assert.Equal(HttpStatusCode.OK, register.StatusCode);
@@ -48,10 +48,10 @@ public sealed class AccountApiTests(ApiFixture fixture)
     {
         using var browser = NewBrowser();
         var email = UniqueEmail();
-        await browser.PostAsJsonAsync("/api/account/register", new RegisterRequest("א", email, Password, null));
+        await browser.PostAsJsonAsync("/api/account/register", new RegisterRequest("א", email, Password, null, FakeTurnstileVerifier.PassToken));
 
         var second = await NewBrowser().PostAsJsonAsync("/api/account/register",
-            new RegisterRequest("ב", email.ToUpperInvariant(), Password, null));
+            new RegisterRequest("ב", email.ToUpperInvariant(), Password, null, FakeTurnstileVerifier.PassToken));
 
         Assert.Equal(HttpStatusCode.Conflict, second.StatusCode);
     }
@@ -61,7 +61,7 @@ public sealed class AccountApiTests(ApiFixture fixture)
     public async Task Register_WeakPassword_Returns400()
     {
         var response = await NewBrowser().PostAsJsonAsync("/api/account/register",
-            new RegisterRequest("א", UniqueEmail(), "short", null));
+            new RegisterRequest("א", UniqueEmail(), "short", null, FakeTurnstileVerifier.PassToken));
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
@@ -93,12 +93,92 @@ public sealed class AccountApiTests(ApiFixture fixture)
 
         for (var i = 0; i < 5; i++)
         {
+            await browser.PostAsJsonAsync("/api/account/login",
+                new LoginRequest(email, "Wrong1234", false, FakeTurnstileVerifier.PassToken));
+        }
+
+        var right = await browser.PostAsJsonAsync("/api/account/login",
+            new LoginRequest(email, Password, false, FakeTurnstileVerifier.PassToken));
+
+        Assert.Equal(HttpStatusCode.Unauthorized, right.StatusCode);
+    }
+
+    /// <summary>
+    /// בדיקת בוטים בהתחברות (D43): אחרי 3 סיסמאות שגויות התשובה מסמנת requiresBotCheck; בלי טוקן, גם הסיסמה הנכונה נדחית,
+    /// והניסיון לא נספר לנעילה; מייל שלא רשום מקבל בדיוק אותה תשובה. Cloudflare לא זמין: לא חוסמים.
+    /// </summary>
+    [Fact]
+    public async Task Login_AfterThreeFailures_RequiresBotCheck()
+    {
+        var email = await RegisterAsync();
+        using var browser = NewBrowser();
+
+        HttpResponseMessage last = null!;
+        for (var i = 0; i < 3; i++)
+        {
+            last = await browser.PostAsJsonAsync("/api/account/login", new LoginRequest(email, "Wrong1234", false));
+        }
+
+        Assert.Equal(HttpStatusCode.Unauthorized, last.StatusCode);
+        Assert.True(await RequiresBotCheckAsync(last));
+
+        var withoutToken = await browser.PostAsJsonAsync("/api/account/login", new LoginRequest(email, Password, false));
+        Assert.Equal(HttpStatusCode.Unauthorized, withoutToken.StatusCode);
+        Assert.True(await RequiresBotCheckAsync(withoutToken));
+        for (var i = 0; i < 3; i++)
+        {
             await browser.PostAsJsonAsync("/api/account/login", new LoginRequest(email, "Wrong1234", false));
         }
 
-        var right = await browser.PostAsJsonAsync("/api/account/login", new LoginRequest(email, Password, false));
+        await using (var db = fixture.CreateDbContext())
+        {
+            var user = await db.Users.SingleAsync(u => u.NormalizedEmail == email.ToUpperInvariant());
+            Assert.Equal(3, user.AccessFailedCount);
+            Assert.Null(user.LockoutEnd);
+        }
 
-        Assert.Equal(HttpStatusCode.Unauthorized, right.StatusCode);
+        var unknown = UniqueEmail();
+        HttpResponseMessage unknownLast = null!;
+        for (var i = 0; i < 4; i++)
+        {
+            unknownLast = await browser.PostAsJsonAsync("/api/account/login", new LoginRequest(unknown, "Wrong1234", false));
+        }
+
+        Assert.Equal(withoutToken.StatusCode, unknownLast.StatusCode);
+        Assert.Equal(await TitleAsync(withoutToken), await TitleAsync(unknownLast));
+        Assert.True(await RequiresBotCheckAsync(unknownLast));
+
+        var unavailable = await browser.PostAsJsonAsync("/api/account/login",
+            new LoginRequest(email, Password, false, FakeTurnstileVerifier.UnavailableToken));
+        Assert.Equal(HttpStatusCode.OK, unavailable.StatusCode);
+    }
+
+    /// <summary>הרשמה בלי טוקן תקין של Turnstile = 400 על השדה, ולא נוצר חשבון; Cloudflare לא זמין: ההרשמה עוברת.</summary>
+    [Fact]
+    public async Task Register_RequiresBotCheck()
+    {
+        var email = UniqueEmail();
+        var rejected = await NewBrowser().PostAsJsonAsync("/api/account/register", new RegisterRequest("א", email, Password, null));
+        Assert.Equal(HttpStatusCode.BadRequest, rejected.StatusCode);
+        Assert.Contains("TurnstileToken", await rejected.Content.ReadAsStringAsync());
+
+        var down = await NewBrowser().PostAsJsonAsync("/api/account/register",
+            new RegisterRequest("א", email, Password, null, FakeTurnstileVerifier.UnavailableToken));
+        Assert.Equal(HttpStatusCode.OK, down.StatusCode);
+    }
+
+    /// <summary>הכותרת (title) של תשובת שגיאה.</summary>
+    private static async Task<string?> TitleAsync(HttpResponseMessage response)
+    {
+        using var doc = System.Text.Json.JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        return doc.RootElement.GetProperty("title").GetString();
+    }
+
+    /// <summary>הסימון requiresBotCheck בתשובת 401.</summary>
+    private static async Task<bool> RequiresBotCheckAsync(HttpResponseMessage response)
+    {
+        using var doc = System.Text.Json.JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        return doc.RootElement.GetProperty("requiresBotCheck").GetBoolean();
     }
 
     /// <summary>בלי התחברות me מחזיר 401, ואחרי התנתקות שוב 401.</summary>
@@ -108,7 +188,7 @@ public sealed class AccountApiTests(ApiFixture fixture)
         using var browser = NewBrowser();
         Assert.Equal(HttpStatusCode.Unauthorized, (await browser.GetAsync("/api/account/me")).StatusCode);
 
-        await browser.PostAsJsonAsync("/api/account/register", new RegisterRequest("א", UniqueEmail(), Password, null));
+        await browser.PostAsJsonAsync("/api/account/register", new RegisterRequest("א", UniqueEmail(), Password, null, FakeTurnstileVerifier.PassToken));
         Assert.Equal(HttpStatusCode.OK, (await browser.GetAsync("/api/account/me")).StatusCode);
 
         await browser.PostAsync("/api/account/logout", null);
@@ -120,7 +200,7 @@ public sealed class AccountApiTests(ApiFixture fixture)
     public async Task AdminEndpoint_CustomerGets403_AnonymousGets401()
     {
         using var customer = NewBrowser();
-        await customer.PostAsJsonAsync("/api/account/register", new RegisterRequest("א", UniqueEmail(), Password, null));
+        await customer.PostAsJsonAsync("/api/account/register", new RegisterRequest("א", UniqueEmail(), Password, null, FakeTurnstileVerifier.PassToken));
 
         Assert.Equal(HttpStatusCode.Forbidden, (await customer.GetAsync("/test-admin")).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await NewBrowser().GetAsync("/test-admin")).StatusCode);
@@ -225,7 +305,7 @@ public sealed class AccountApiTests(ApiFixture fixture)
     {
         var email = $"o'brien-{Guid.NewGuid():N}@example.com";
 
-        var response = await NewBrowser().PostAsJsonAsync("/api/account/register", new RegisterRequest("א", email, Password, null));
+        var response = await NewBrowser().PostAsJsonAsync("/api/account/register", new RegisterRequest("א", email, Password, null, FakeTurnstileVerifier.PassToken));
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
@@ -235,7 +315,7 @@ public sealed class AccountApiTests(ApiFixture fixture)
     {
         var email = UniqueEmail();
         using var browser = NewBrowser();
-        var response = await browser.PostAsJsonAsync("/api/account/register", new RegisterRequest("לקוח", email, Password, null));
+        var response = await browser.PostAsJsonAsync("/api/account/register", new RegisterRequest("לקוח", email, Password, null, FakeTurnstileVerifier.PassToken));
         response.EnsureSuccessStatusCode();
         return email;
     }

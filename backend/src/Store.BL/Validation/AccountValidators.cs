@@ -38,6 +38,7 @@ public sealed class RegisterRequestValidator : AbstractValidator<RegisterRequest
             .Must(p => PhoneNumbers.Normalize(p) is not null)
             .When(r => !string.IsNullOrWhiteSpace(r.Phone))
             .WithMessage("מספר הטלפון אינו תקין.");
+        RuleFor(r => r.TurnstileToken).MaximumLength(2048).WithMessage("טוקן לא תקין.");
     }
 }
 
@@ -49,6 +50,7 @@ public sealed class LoginRequestValidator : AbstractValidator<LoginRequest>
     {
         RuleFor(r => r.Email).ValidEmail();
         RuleFor(r => r.Password).NotEmpty().WithMessage("יש להזין סיסמה.").MaximumLength(100);
+        RuleFor(r => r.TurnstileToken).MaximumLength(2048).WithMessage("טוקן לא תקין.");
     }
 }
 

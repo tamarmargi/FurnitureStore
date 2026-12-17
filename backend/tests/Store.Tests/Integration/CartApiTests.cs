@@ -238,7 +238,7 @@ public sealed class CartApiTests(ApiFixture fixture) : IAsyncLifetime
         using var laptop = NewBrowser();
         await AddAsync(laptop, first.Id, 1);
         await AddAsync(laptop, second.Id, 1);
-        await laptop.PostAsJsonAsync("/api/account/register", new RegisterRequest("לקוחה", email, Password, null));
+        await laptop.PostAsJsonAsync("/api/account/register", new RegisterRequest("לקוחה", email, Password, null, FakeTurnstileVerifier.PassToken));
         var afterRegister = await GetCartAsync(laptop);
         Assert.Equal([first.Id, second.Id], afterRegister.Lines.Select(l => l.VariantId));
 
@@ -267,7 +267,7 @@ public sealed class CartApiTests(ApiFixture fixture) : IAsyncLifetime
         var oldToken = GuestToken(await AddAsync(old, variant.Id));
         await AddAsync(recent, variant.Id);
         var email = $"cart-{Guid.NewGuid():N}@example.com";
-        await member.PostAsJsonAsync("/api/account/register", new RegisterRequest("לקוחה", email, Password, null));
+        await member.PostAsJsonAsync("/api/account/register", new RegisterRequest("לקוחה", email, Password, null, FakeTurnstileVerifier.PassToken));
         await AddAsync(member, variant.Id);
 
         await using var db = fixture.CreateDbContext();
@@ -296,7 +296,7 @@ public sealed class CartApiTests(ApiFixture fixture) : IAsyncLifetime
         var variant = await SimpleVariantAsync();
         using var browser = NewBrowser();
         await browser.PostAsJsonAsync("/api/account/register",
-            new RegisterRequest("לקוחה", $"cart-{Guid.NewGuid():N}@example.com", Password, null));
+            new RegisterRequest("לקוחה", $"cart-{Guid.NewGuid():N}@example.com", Password, null, FakeTurnstileVerifier.PassToken));
 
         var responses = await Task.WhenAll(AddAsync(browser, variant.Id), AddAsync(browser, variant.Id));
 
@@ -316,7 +316,7 @@ public sealed class CartApiTests(ApiFixture fixture) : IAsyncLifetime
         var email = $"cart-{Guid.NewGuid():N}@example.com";
         using (var setup = NewBrowser())
         {
-            await setup.PostAsJsonAsync("/api/account/register", new RegisterRequest("לקוחה", email, Password, null));
+            await setup.PostAsJsonAsync("/api/account/register", new RegisterRequest("לקוחה", email, Password, null, FakeTurnstileVerifier.PassToken));
             await AddAsync(setup, first.Id);
         }
 

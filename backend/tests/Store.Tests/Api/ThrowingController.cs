@@ -20,4 +20,8 @@ public sealed class ThrowingController : ControllerBase
     public IActionResult Crash() => throw new InvalidOperationException(
         $"Cannot insert duplicate key. The duplicate key value is ({Email}).",
         new InvalidOperationException($"Inner detail for {Phone}"));
+
+    /// <summary>חריגה לא צפויה בנתיב עם טוקן סודי, כמו עמוד ההזמנה: הטוקן לא אמור להגיע ללוג.</summary>
+    [HttpGet("orders/{token:guid}/status")]
+    public IActionResult CrashWithToken(Guid token) => throw new InvalidOperationException("Database unavailable.");
 }

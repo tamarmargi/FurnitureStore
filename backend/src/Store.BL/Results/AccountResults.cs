@@ -13,6 +13,9 @@ public abstract record RegisterResult
 
     /// <summary>כבר קיים חשבון עם המייל הזה.</summary>
     public sealed record EmailTaken : RegisterResult;
+
+    /// <summary>בדיקת הבוטים (Turnstile) נכשלה או שהטוקן חסר.</summary>
+    public sealed record BotCheckFailed : RegisterResult;
 }
 
 /// <summary>תוצאת התחברות עם מייל וסיסמה.</summary>
@@ -27,8 +30,11 @@ public abstract record LoginResult
     /// <summary>הסיסמה נכונה, ונשלח קוד אימות במייל (מנהלת).</summary>
     public sealed record RequiresTwoFactor : LoginResult;
 
-    /// <summary>מייל או סיסמה שגויים.</summary>
-    public sealed record InvalidCredentials : LoginResult;
+    /// <summary>מייל או סיסמה שגויים. RequiresBotCheck = מעכשיו ההתחברות לחשבון הזה דורשת בדיקת בוטים (Turnstile).</summary>
+    public sealed record InvalidCredentials(bool RequiresBotCheck = false) : LoginResult;
+
+    /// <summary>היו כבר 3 ניסיונות למייל הזה, ובדיקת הבוטים חסרה או נכשלה. הסיסמה לא נבדקה ולא נספרה לנעילה.</summary>
+    public sealed record BotCheckRequired : LoginResult;
 
     /// <summary>החשבון ננעל זמנית אחרי ניסיונות כושלים.</summary>
     public sealed record LockedOut : LoginResult;

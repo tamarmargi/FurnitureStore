@@ -27,22 +27,46 @@ public static class LoggingStartup
     }
 
     /// <summary>
-    /// שורת לוג אחת לכל בקשה. נכתב רק הנתיב, בלי Query String, כי שם יכולים להיות חיפוש לפי טלפון או שם.
-    /// נרשם לפני UseExceptionHandler, כך שהוא רואה את קוד התשובה הסופי ולא את החריגה.
+    /// שורת לוג אחת לכל בקשה. נכתבת תבנית הנתיב (api/orders/{token}/status), לא הנתיב עצמו ולא ה-Query String: בנתיב
+    /// יכול להיות טוקן סודי (עמוד ההזמנה, D15) או Slug, וב-Query חיפוש לפי טלפון או שם (T-54). בקשה בלי Endpoint (404,
+    /// קובץ תמונה) נרשמת בלי נתיב. נרשם לפני UseExceptionHandler, כך שהוא רואה את קוד התשובה הסופי ולא את החריגה.
     /// </summary>
     public static WebApplication UseStoreRequestLogging(this WebApplication app)
     {
         app.UseSerilogRequestLogging(options =>
         {
-            options.MessageTemplate = "HTTP {RequestMethod} {RequestPath} responded {StatusCode} in {Elapsed:0} ms";
+            options.MessageTemplate = "HTTP {RequestMethod} {RequestRoute} responded {StatusCode} in {Elapsed:0} ms";
+            // בלי RequestPath (הנתיב המלא) גם כמאפיין נסתר של האירוע: רק השיטה, התבנית, הקוד והזמן.
+            options.GetMessageTemplateProperties = (context, _, elapsed, statusCode) =>
+            [
+                new LogEventProperty("RequestMethod", new ScalarValue(context.Request.Method)),
+                new LogEventProperty("RequestRoute", new ScalarValue(RouteOf(context))),
+                new LogEventProperty("StatusCode", new ScalarValue(statusCode)),
+                new LogEventProperty("Elapsed", new ScalarValue(elapsed)),
+            ];
             options.GetLevel = (context, _, exception) =>
                 context.RequestAborted.IsCancellationRequested ? LogEventLevel.Information
                 : exception is not null || context.Response.StatusCode >= 500 ? LogEventLevel.Error
                 : LogEventLevel.Information;
         });
 
+        // התבנית נשמרת כבר עכשיו (הניתוב כבר בחר Endpoint), כי טיפול השגיאות מנקה את ה-Endpoint לפני שהלוג נכתב.
+        app.Use((context, next) =>
+        {
+            context.Items[RouteItem] = (context.GetEndpoint() as Microsoft.AspNetCore.Routing.RouteEndpoint)?.RoutePattern.RawText;
+            return next(context);
+        });
+
         return app;
     }
+
+    private const string RouteItem = "store.requestRoute";
+
+    /// <summary>תבנית הנתיב של הבקשה (api/orders/{token}/status), או "(no endpoint)". לשימוש בכל לוג שמזכיר בקשה.</summary>
+    public static string RouteOf(HttpContext context) =>
+        context.Items[RouteItem] as string
+        ?? (context.GetEndpoint() as Microsoft.AspNetCore.Routing.RouteEndpoint)?.RoutePattern.RawText
+        ?? "(no endpoint)";
 
     /// <summary>ה-Sinks שאליהם נכתב הלוג: Console, וכל ILogEventSink שנרשם ב-DI (למשל בבדיקות או בפריסה).</summary>
     private static ILogEventSink CreateSinks(IServiceProvider services)

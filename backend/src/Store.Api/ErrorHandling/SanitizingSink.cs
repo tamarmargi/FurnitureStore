@@ -5,11 +5,17 @@ namespace Store.Api.ErrorHandling;
 
 /// <summary>
 /// עוטף כל Sink של Serilog ומנקה כל אירוע לפני הכתיבה: החריגה המקורית לא נשלחת הלאה (רק SafeException אחרי ניקוי),
-/// וכל ערך טקסט עובר דרך LogSanitizer. כך גם לוגים של ASP.NET, EF Core או קוד עתידי לא יכתבו מידע אישי.
+/// וכל ערך טקסט עובר דרך LogSanitizer; הנתיב המלא של הבקשה (RequestPath) לא נכתב. כך גם לוגים של ASP.NET, EF Core או קוד עתידי לא יכתבו מידע אישי.
 /// </summary>
 public sealed class SanitizingSink(ILogEventSink inner) : ILogEventSink, IDisposable
 {
     public const string SafeExceptionProperty = "SafeException";
+
+    /// <summary>
+    /// מאפיין שמתווסף לכל אירוע מה-Scope של הבקשה ב-ASP.NET: הנתיב המלא, שיכול לכלול טוקן סודי (עמוד ההזמנה, D15) או
+    /// Slug. לא נכתב בכלל (T-54); שורת הבקשה כותבת במקומו את תבנית הנתיב.
+    /// </summary>
+    public const string RequestPathProperty = "RequestPath";
 
     /// <summary>סוגר את ה-Sink הפנימי בסיום האפליקציה, כדי שהודעות אחרונות ייכתבו.</summary>
     public void Dispose() => (inner as IDisposable)?.Dispose();
@@ -18,6 +24,7 @@ public sealed class SanitizingSink(ILogEventSink inner) : ILogEventSink, IDispos
     public void Emit(LogEvent logEvent)
     {
         var properties = logEvent.Properties
+            .Where(p => p.Key != RequestPathProperty)
             .Select(p => new LogEventProperty(p.Key, SanitizeValue(p.Value)))
             .ToList();
 

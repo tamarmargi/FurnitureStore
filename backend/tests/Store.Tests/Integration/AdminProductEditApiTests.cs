@@ -523,7 +523,7 @@ public sealed class AdminProductEditApiTests(ApiFixture fixture) : IAsyncLifetim
         using var guest = fixture.Factory.CreateClient();
         using var customer = fixture.Factory.CreateClient(new WebApplicationFactoryClientOptions { HandleCookies = true });
         (await customer.PostAsJsonAsync("/api/account/register", new Store.BL.Dtos.Account.RegisterRequest(
-            "לקוח", $"user-{Guid.NewGuid():N}@example.com", "Secret123", null))).EnsureSuccessStatusCode();
+            "לקוח", $"user-{Guid.NewGuid():N}@example.com", "Secret123", null, FakeTurnstileVerifier.PassToken))).EnsureSuccessStatusCode();
 
         Assert.Equal(HttpStatusCode.Unauthorized, (await guest.GetAsync("/api/admin/products/1")).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await customer.GetAsync("/api/admin/products/1")).StatusCode);

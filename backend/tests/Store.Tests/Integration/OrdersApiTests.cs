@@ -132,7 +132,7 @@ public sealed class OrdersApiTests(ApiFixture fixture) : IAsyncLifetime
     {
         using var browser = NewBrowser();
         var email = $"order-{Guid.NewGuid():N}@example.com";
-        await browser.PostAsJsonAsync("/api/account/register", new RegisterRequest("שרה כהן", email, "Secret123", null));
+        await browser.PostAsJsonAsync("/api/account/register", new RegisterRequest("שרה כהן", email, "Secret123", null, FakeTurnstileVerifier.PassToken));
         await browser.PostAsJsonAsync("/api/cart/items", new AddCartItemRequest { VariantId = (await SimpleVariantAsync(2)).Id });
 
         var response = await browser.PostAsJsonAsync("/api/orders", ValidForm());
@@ -264,7 +264,7 @@ public sealed class OrdersApiTests(ApiFixture fixture) : IAsyncLifetime
         var email = $"order-{Guid.NewGuid():N}@example.com";
         using (var setup = NewBrowser())
         {
-            await setup.PostAsJsonAsync("/api/account/register", new RegisterRequest("שרה כהן", email, "Secret123", null));
+            await setup.PostAsJsonAsync("/api/account/register", new RegisterRequest("שרה כהן", email, "Secret123", null, FakeTurnstileVerifier.PassToken));
             await setup.PostAsJsonAsync("/api/cart/items", new AddCartItemRequest { VariantId = (await SimpleVariantAsync(14)).Id });
         }
 

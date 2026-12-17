@@ -11,6 +11,7 @@ using Store.Api.ErrorHandling;
 namespace Store.Tests.Api;
 
 /// <summary>בדיקות של טיפול השגיאות דרך כל ה-Pipeline: קודי תשובה, ProblemDetails, ושאין מידע אישי בלוג.</summary>
+[Collection(LoggingCollection.Name)]
 public sealed class GlobalExceptionHandlerTests(StoreApiFactory factory)
     : IClassFixture<StoreApiFactory>
 {

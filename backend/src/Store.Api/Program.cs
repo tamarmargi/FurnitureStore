@@ -14,6 +14,10 @@ var builder = WebApplication.CreateBuilder(DatabaseStartup.WithoutDatabaseComman
 
 builder.AddStoreLogging();
 
+// בלי כותרת Server: לא מפרסמים איזה שרת ואיזו גרסה רצים (T-54).
+builder.WebHost.ConfigureKestrel(options => options.AddServerHeader = false);
+builder.Services.AddStoreSecurity(builder.Configuration);
+
 builder.Services.AddControllers();
 builder.Services.AddOpenApi();
 
@@ -88,7 +92,14 @@ if (DatabaseStartup.IsDatabaseCommand(args))
 if (!app.Environment.IsDevelopment() && !app.Environment.IsEnvironment("Testing")
     && string.IsNullOrWhiteSpace(app.Configuration["Turnstile:SecretKey"]))
 {
-    app.Logger.LogWarning("Turnstile:SecretKey is not set; lead forms are not checked for spam");
+    app.Logger.LogWarning("Turnstile:SecretKey is not set; registration, login and lead forms are not checked for bots");
+}
+
+// בלי רשימת Proxies מוכרים, X-Forwarded-For לא מתקבל. מאחורי Load Balancer זה אומר שכל הלקוחות נראים כמו כתובת אחת.
+if (!app.Environment.IsDevelopment() && !app.Environment.IsEnvironment("Testing")
+    && SecurityStartup.KnownNetworks(app.Configuration).Count == 0)
+{
+    app.Logger.LogWarning("ReverseProxy:KnownNetworks is empty; behind a proxy every client shares the proxy's address");
 }
 
 if (app.Services.GetRequiredService<IOptions<StoreOptions>>().Value.SeedIdentityOnStartup)
@@ -96,10 +107,16 @@ if (app.Services.GetRequiredService<IOptions<StoreOptions>>().Value.SeedIdentity
     await app.SeedIdentityAsync();
 }
 
+// קודם הכתובת האמיתית של הלקוח (מה-Proxy) וכותרות האבטחה, כך שהן חלות על כל תשובה, גם על שגיאות.
+app.UseStoreSecurity();
+
 // הלוג של הבקשה עוטף את טיפול השגיאות, כך שהוא רושם את קוד התשובה הסופי ולא את החריגה עצמה.
 app.UseStoreRequestLogging();
 app.UseExceptionHandler();
 app.UseStatusCodePages();
+
+// המגבלות לפני הקבצים וההתחברות, כך שגם בקשות שנדחות (401/403) נספרות, ובדיקת העוגייה לא רצה לפני ההגבלה.
+app.UseRateLimiter();
 
 if (app.Environment.IsDevelopment())
 {
@@ -122,7 +139,6 @@ if (!string.Equals(images.Provider, "S3", StringComparison.OrdinalIgnoreCase) &&
 }
 app.UseAuthentication();
 app.UseAuthorization();
-app.UseRateLimiter();
 app.MapControllers();
 
 app.Run();

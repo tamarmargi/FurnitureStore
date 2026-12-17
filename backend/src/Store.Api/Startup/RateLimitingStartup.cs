@@ -1,3 +1,5 @@
+using System.Net;
+using System.Net.Sockets;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.RateLimiting;
 
@@ -45,6 +47,7 @@ public static class RateLimitingStartup
         var paymentCallbackPermitPerMinute = configuration.GetValue("RateLimiting:PaymentCallbackPermitPerMinute", 120);
         var orderStatusPermitPerMinute = configuration.GetValue("RateLimiting:OrderStatusPermitPerMinute", 60);
         var leadsPermitPerMinute = configuration.GetValue("RateLimiting:LeadsPermitPerMinute", 5);
+        var globalPermitPerMinute = configuration.GetValue("RateLimiting:GlobalPermitPerMinute", 300);
 
         services.AddRateLimiter(options =>
         {
@@ -63,8 +66,20 @@ public static class RateLimitingStartup
                 });
             };
 
+            // מגבלה כללית לכל ה-API (D43), מעבר למגבלות של כל פעולה: עוצרת סריקה אוטומטית של הקטלוג. ה-callback של נדרים
+            // פלוס (מגבלה משלו) ובדיקת הבריאות לא נספרים, כדי שעומס של לקוחות לא יחסום תשלום או ניטור.
+            options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(context =>
+                IsExemptFromGlobalLimit(context.Request.Path)
+                    ? RateLimitPartition.GetNoLimiter("exempt")
+                    : RateLimitPartition.GetFixedWindowLimiter(ClientKey(context), _ => new FixedWindowRateLimiterOptions
+                    {
+                        PermitLimit = globalPermitPerMinute,
+                        Window = TimeSpan.FromMinutes(1),
+                        QueueLimit = 0,
+                    }));
+
             options.AddPolicy(AuthPolicy, context => RateLimitPartition.GetFixedWindowLimiter(
-                context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                ClientKey(context),
                 _ => new FixedWindowRateLimiterOptions
                 {
                     PermitLimit = permitPerMinute,
@@ -73,7 +88,7 @@ public static class RateLimitingStartup
                 }));
 
             options.AddPolicy(SearchPolicy, context => RateLimitPartition.GetFixedWindowLimiter(
-                context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                ClientKey(context),
                 _ => new FixedWindowRateLimiterOptions
                 {
                     PermitLimit = searchPermitPerMinute,
@@ -82,7 +97,7 @@ public static class RateLimitingStartup
                 }));
 
             options.AddPolicy(CartPolicy, context => RateLimitPartition.GetFixedWindowLimiter(
-                context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                ClientKey(context),
                 _ => new FixedWindowRateLimiterOptions
                 {
                     PermitLimit = cartPermitPerMinute,
@@ -91,7 +106,7 @@ public static class RateLimitingStartup
                 }));
 
             options.AddPolicy(CouponPolicy, context => RateLimitPartition.GetFixedWindowLimiter(
-                context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                ClientKey(context),
                 _ => new FixedWindowRateLimiterOptions
                 {
                     PermitLimit = couponPermitPerMinute,
@@ -100,7 +115,7 @@ public static class RateLimitingStartup
                 }));
 
             options.AddPolicy(CheckoutPolicy, context => RateLimitPartition.GetFixedWindowLimiter(
-                context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                ClientKey(context),
                 _ => new FixedWindowRateLimiterOptions
                 {
                     PermitLimit = checkoutPermitPerMinute,
@@ -109,7 +124,7 @@ public static class RateLimitingStartup
                 }));
 
             options.AddPolicy(PaymentCallbackPolicy, context => RateLimitPartition.GetFixedWindowLimiter(
-                context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                ClientKey(context),
                 _ => new FixedWindowRateLimiterOptions
                 {
                     PermitLimit = paymentCallbackPermitPerMinute,
@@ -118,7 +133,7 @@ public static class RateLimitingStartup
                 }));
 
             options.AddPolicy(OrderStatusPolicy, context => RateLimitPartition.GetFixedWindowLimiter(
-                context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                ClientKey(context),
                 _ => new FixedWindowRateLimiterOptions
                 {
                     PermitLimit = orderStatusPermitPerMinute,
@@ -127,7 +142,7 @@ public static class RateLimitingStartup
                 }));
 
             options.AddPolicy(LeadsPolicy, context => RateLimitPartition.GetFixedWindowLimiter(
-                context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                ClientKey(context),
                 _ => new FixedWindowRateLimiterOptions
                 {
                     PermitLimit = leadsPermitPerMinute,
@@ -138,4 +153,40 @@ public static class RateLimitingStartup
 
         return services;
     }
+
+    /// <summary>
+    /// המפתח של הלקוח למגבלות (D43): כתובת IPv4 כמו שהיא; ב-IPv6 הרשת (64 הביטים הראשונים), כי ספק נותן ללקוח אחד רשת
+    /// שלמה, ומי שמחליף כתובת בתוכה היה עוקף את המגבלה. מאחורי Proxy זו הכתובת מ-X-Forwarded-For (ForwardedHeaders).
+    /// </summary>
+    public static string ClientKey(HttpContext context)
+    {
+        var address = context.Connection.RemoteIpAddress;
+        if (address is null)
+        {
+            return "unknown";
+        }
+
+        if (address.IsIPv4MappedToIPv6)
+        {
+            address = address.MapToIPv4();
+        }
+
+        if (address.AddressFamily != AddressFamily.InterNetworkV6)
+        {
+            return address.ToString();
+        }
+
+        var bytes = address.GetAddressBytes();
+        Array.Clear(bytes, 8, 8);
+        return new IPAddress(bytes) + "/64";
+    }
+
+    /// <summary>
+    /// נתיבים שלא נספרים במגבלה הכללית: ה-callback של התשלום, בדיקת הבריאות, והתמונות ב-/media (עמוד קטגוריה אחד טוען
+    /// עשרות תמונות; בשרת האמיתי הן מגיעות מה-CDN ולא מה-API).
+    /// </summary>
+    private static bool IsExemptFromGlobalLimit(PathString path) =>
+        path.StartsWithSegments("/api/payments/nedarim/callback", StringComparison.OrdinalIgnoreCase)
+        || path.StartsWithSegments("/api/health", StringComparison.OrdinalIgnoreCase)
+        || path.StartsWithSegments("/media", StringComparison.OrdinalIgnoreCase);
 }

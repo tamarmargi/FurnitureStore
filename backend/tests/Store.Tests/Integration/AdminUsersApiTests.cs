@@ -80,7 +80,7 @@ public sealed class AdminUsersApiTests(ApiFixture fixture) : IAsyncLifetime
         var email = NewEmail();
         using var customer = Browser();
         (await customer.PostAsJsonAsync("/api/account/register",
-            new RegisterRequest("לקוחה", email, "Customer1", null))).EnsureSuccessStatusCode();
+            new RegisterRequest("לקוחה", email, "Customer1", null, FakeTurnstileVerifier.PassToken))).EnsureSuccessStatusCode();
 
         string stamp;
         await using (var db = fixture.CreateDbContext())
@@ -218,7 +218,7 @@ public sealed class AdminUsersApiTests(ApiFixture fixture) : IAsyncLifetime
         using var guest = fixture.Factory.CreateClient();
         using var customer = Browser();
         (await customer.PostAsJsonAsync("/api/account/register",
-            new RegisterRequest("לקוח", NewEmail(), "Secret123", null))).EnsureSuccessStatusCode();
+            new RegisterRequest("לקוח", NewEmail(), "Secret123", null, FakeTurnstileVerifier.PassToken))).EnsureSuccessStatusCode();
 
         Assert.Equal(HttpStatusCode.Unauthorized, (await guest.GetAsync("/api/admin/users")).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden,

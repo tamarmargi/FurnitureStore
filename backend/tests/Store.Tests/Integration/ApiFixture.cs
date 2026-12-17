@@ -103,6 +103,7 @@ public sealed class ApiFixture : IAsyncLifetime
             builder.UseSetting("Cart:CleanupJobEnabled", "false");
             builder.UseSetting("Orders:ExpiryJobEnabled", "false");
             builder.UseSetting("Admin:ChangeLogCleanupJobEnabled", "false");
+            builder.UseSetting("RateLimiting:GlobalPermitPerMinute", "100000");
             // תמונות שמועלות בבדיקות נשמרות בתיקייה זמנית, לא בתיקיית הפרויקט.
             builder.UseSetting("Images:LocalPath", ImagesPath);
             builder.UseSetting("Store:NotificationEmail", StoreNotificationEmail);

@@ -14,17 +14,33 @@ namespace Store.Api.Controllers;
 public sealed class AccountController(IAccountService accountService) : ControllerBase
 {
     private const string InvalidLoginTitle = "המייל או הסיסמה שגויים, או שהחשבון ננעל זמנית.";
+    private const string BotCheckMessage = "יש לאשר שאינך רובוט ולנסות שוב.";
+
+    /// <summary>
+    /// 401 להתחברות שנכשלה. requiresBotCheck = true: מעכשיו צריך להציג את הווידג'ט של Turnstile ולשלוח את הטוקן (D43).
+    /// </summary>
+    private ObjectResult LoginProblem(string title, bool requiresBotCheck)
+    {
+        var problem = ProblemDetailsFactory.CreateProblemDetails(HttpContext, StatusCodes.Status401Unauthorized, title);
+        problem.Extensions["requiresBotCheck"] = requiresBotCheck;
+        return new ObjectResult(problem) { StatusCode = StatusCodes.Status401Unauthorized, ContentTypes = { "application/problem+json" } };
+    }
+
+    /// <summary>כתובת ה-IP של הלקוח, לבדיקת Turnstile.</summary>
+    private string? RemoteIp() => HttpContext.Connection.RemoteIpAddress?.ToString();
 
     /// <summary>הרשמת לקוח חדש. 200 עם המשתמש, 409 כשהמייל כבר רשום, 400 לקלט לא תקין.</summary>
     [HttpPost("register")]
     [EnableRateLimiting(RateLimitingStartup.AuthPolicy)]
     public async Task<ActionResult<CurrentUserDto>> Register(RegisterRequest request, CancellationToken ct)
     {
-        return await accountService.RegisterAsync(request, ct) switch
+        return await accountService.RegisterAsync(request, RemoteIp(), ct) switch
         {
             RegisterResult.Success s => Ok(s.User),
             RegisterResult.EmailTaken => Problem(statusCode: StatusCodes.Status409Conflict,
                 title: "כבר קיים חשבון עם כתובת המייל הזו."),
+            RegisterResult.BotCheckFailed => ValidationProblem(new ValidationProblemDetails(
+                new Dictionary<string, string[]> { [nameof(RegisterRequest.TurnstileToken)] = [BotCheckMessage] })),
             _ => throw new InvalidOperationException("Unhandled register result."),
         };
     }
@@ -37,12 +53,13 @@ public sealed class AccountController(IAccountService accountService) : Controll
     [EnableRateLimiting(RateLimitingStartup.AuthPolicy)]
     public async Task<ActionResult<LoginResponse>> Login(LoginRequest request, CancellationToken ct)
     {
-        return await accountService.LoginAsync(request, ct) switch
+        return await accountService.LoginAsync(request, RemoteIp(), ct) switch
         {
             LoginResult.Success s => Ok(new LoginResponse(false, s.User)),
             LoginResult.RequiresTwoFactor => Ok(new LoginResponse(true, null)),
-            LoginResult.InvalidCredentials or LoginResult.LockedOut =>
-                Problem(statusCode: StatusCodes.Status401Unauthorized, title: InvalidLoginTitle),
+            LoginResult.InvalidCredentials { RequiresBotCheck: true } or LoginResult.BotCheckRequired =>
+                LoginProblem(InvalidLoginTitle, requiresBotCheck: true),
+            LoginResult.InvalidCredentials or LoginResult.LockedOut => LoginProblem(InvalidLoginTitle, requiresBotCheck: false),
             _ => throw new InvalidOperationException("Unhandled login result."),
         };
     }

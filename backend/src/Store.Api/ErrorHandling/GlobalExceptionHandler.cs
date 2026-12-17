@@ -29,8 +29,9 @@ public sealed class GlobalExceptionHandler(
         else
         {
             // SanitizingSink מחליף את החריגה בגרסה נקייה ממידע אישי לפני הכתיבה.
-            logger.LogError(exception, "Unhandled exception for {Method} {Path}",
-                httpContext.Request.Method, httpContext.Request.Path);
+            // תבנית הנתיב ולא הנתיב עצמו: בנתיב יכול להיות טוקן סודי של הזמנה (D43).
+            logger.LogError(exception, "Unhandled exception for {Method} {Route}",
+                httpContext.Request.Method, Startup.LoggingStartup.RouteOf(httpContext));
             httpContext.Response.StatusCode = StatusCodes.Status500InternalServerError;
             problem = new ProblemDetails
             {
