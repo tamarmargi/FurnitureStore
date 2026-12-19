@@ -1,0 +1,32 @@
+<div class="bar container">
+  <p class="msg">
+    @if (current(); as message) {
+      @if (message.linkUrl) {
+        @if (isInternal(message.linkUrl)) {
+          <a [routerLink]="message.linkUrl">{{ message.text }}</a>
+        } @else {
+          <a [href]="message.linkUrl" rel="noopener">{{ message.text }}</a>
+        }
+      } @else {
+        {{ message.text }}
+      }
+    }
+  </p>
+  @if (canRotate()) {
+    <button
+      type="button"
+      class="pause"
+      (click)="togglePause()"
+      [attr.aria-label]="paused() ? 'הפעלת החלפת ההודעות' : 'עצירת החלפת ההודעות'"
+    >
+      <app-icon [name]="paused() ? 'play' : 'pause'" />
+    </button>
+  }
+  <nav class="side" aria-label="קישורים מהירים">
+    <a [routerLink]="links.showroom">אולם התצוגה</a>
+    <a [routerLink]="links.contact">צור קשר</a>
+    @if (phone()) {
+      <a [href]="phoneLink()" dir="ltr">{{ phone() }}</a>
+    }
+  </nav>
+</div>

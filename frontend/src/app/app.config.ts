@@ -1,0 +1,37 @@
+import { provideHttpClient, withFetch, withInterceptors } from '@angular/common/http';
+import { ApplicationConfig, provideBrowserGlobalErrorListeners } from '@angular/core';
+import {
+  provideClientHydration,
+  withEventReplay,
+  withNoHttpTransferCache,
+} from '@angular/platform-browser';
+import { provideRouter, withComponentInputBinding, withInMemoryScrolling } from '@angular/router';
+import { routes } from './app.routes';
+import { apiBaseUrlInterceptor } from './core/api-base-url.interceptor';
+import { authInterceptor } from './core/auth.interceptor';
+import { errorInterceptor } from './core/error.interceptor';
+import { loadingInterceptor } from './core/loading.interceptor';
+
+export const appConfig: ApplicationConfig = {
+  providers: [
+    provideBrowserGlobalErrorListeners(),
+    provideRouter(
+      routes,
+      withComponentInputBinding(),
+      withInMemoryScrolling({ scrollPositionRestoration: 'enabled', anchorScrolling: 'enabled' }),
+    ),
+    // Data for hydration goes through transferCached (core/transfer-cached.ts), not the automatic HTTP cache.
+    provideClientHydration(withEventReplay(), withNoHttpTransferCache()),
+    // Order matters: the first interceptor is the outermost. errorInterceptor sees every failure (including the
+    // SSR timeout) and turns it into an ApiError; apiBaseUrlInterceptor runs last, right before the request leaves.
+    provideHttpClient(
+      withFetch(),
+      withInterceptors([
+        errorInterceptor,
+        authInterceptor,
+        loadingInterceptor,
+        apiBaseUrlInterceptor,
+      ]),
+    ),
+  ],
+};

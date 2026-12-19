@@ -1,0 +1,64 @@
+@use 'styles/breakpoints' as bp;
+
+:host {
+  display: block;
+  background: var(--g9);
+  color: var(--au2);
+  font-size: 13px;
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 34px;
+}
+
+.msg {
+  margin: 0;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  a {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+
+.pause {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+}
+
+:host ::ng-deep .pause .ico {
+  width: 14px;
+  height: 14px;
+}
+
+.side {
+  display: none;
+  gap: 14px;
+  a:hover {
+    color: var(--white);
+  }
+}
+
+@media (min-width: bp.$desktop) {
+  .side {
+    display: flex;
+  }
+}
+
+@media (max-width: bp.$below-desktop) {
+  // On small screens the strip holds only the message; with no message it is not shown at all.
+  :host(.empty) {
+    display: none;
+  }
+  .msg {
+    text-align: center;
+  }
+}

@@ -1,0 +1,28 @@
+.hero {
+  background: var(--mocha);
+  color: var(--g8);
+}
+
+.inner {
+  display: grid;
+  gap: 14px;
+  justify-items: start;
+  padding-block: 64px;
+}
+
+.eyebrow {
+  color: var(--au7);
+  font-weight: 800;
+  font-size: 13px;
+  letter-spacing: 0.14em;
+}
+
+h1 {
+  font-size: clamp(2.2rem, 6vw, 3.4rem);
+}
+
+p {
+  margin: 0;
+  max-width: 52ch;
+  font-size: 17px;
+}

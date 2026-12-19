@@ -1,0 +1,77 @@
+@use 'styles/breakpoints' as bp;
+
+:host {
+  display: block;
+  background: var(--g9);
+  color: #c9d6d2;
+  font-size: 14px;
+}
+
+footer {
+  padding-block: 36px 20px;
+}
+
+.cols {
+  display: grid;
+  gap: 28px;
+}
+
+.brand img {
+  height: 96px;
+  width: auto;
+}
+
+h2 {
+  color: var(--au2);
+  font-size: 18px;
+  margin-bottom: 10px;
+}
+
+ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+
+a:hover {
+  color: var(--white);
+}
+
+.contact p {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  margin: 0 0 8px;
+}
+
+:host ::ng-deep .contact .ico {
+  color: var(--au2);
+  width: 18px;
+  height: 18px;
+  margin-top: 3px;
+}
+
+.hours {
+  white-space: pre-line;
+}
+
+.legal {
+  border-top: 1px solid rgba(226, 211, 180, 0.22);
+  margin-top: 26px;
+  padding-top: 14px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  justify-content: space-between;
+  font-size: 12.5px;
+  color: #9fb5af;
+}
+
+@media (min-width: bp.$desktop) {
+  .cols {
+    grid-template-columns: 1.3fr 1fr 1fr 1.2fr;
+    gap: 30px;
+  }
+}

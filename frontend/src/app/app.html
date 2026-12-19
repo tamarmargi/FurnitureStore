@@ -1,0 +1,22 @@
+<a class="skip" href="#main" (click)="skipToMain($event)">דלג לתוכן הראשי</a>
+<app-loading-bar [active]="loading.isLoading()" />
+<app-top-bar [messages]="layout.site()?.topBar ?? []" [phone]="layout.site()?.phone ?? ''" />
+<app-site-header
+  [storeName]="storeName()"
+  [cartCount]="cart.summary()?.itemCount ?? null"
+  [cartTotal]="cart.summary()?.total ?? null"
+  [signedIn]="auth.isSignedIn()"
+  [menuOpen]="mobileMenuOpen()"
+  (openMenu)="mobileMenuOpen.set(true)"
+/>
+<app-main-nav [menu]="layout.menu()" />
+<main #main id="main" tabindex="-1">
+  <router-outlet />
+</main>
+<app-site-footer [storeName]="storeName()" [site]="layout.site()" [menu]="layout.menu()" />
+<app-mobile-menu
+  [open]="mobileMenuOpen()"
+  [menu]="layout.menu()"
+  [signedIn]="auth.isSignedIn()"
+  (closed)="mobileMenuOpen.set(false)"
+/>

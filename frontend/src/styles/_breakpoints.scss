@@ -1,0 +1,4 @@
+// Breakpoints only (no CSS output), safe to @use from component styles.
+// Below $desktop the main menu moves to the drawer and the header shows the compact logo.
+$desktop: 1024px;
+$below-desktop: 1023.98px;

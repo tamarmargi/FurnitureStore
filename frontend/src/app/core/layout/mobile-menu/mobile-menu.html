@@ -1,0 +1,58 @@
+<dialog
+  #dialog
+  id="mobile-menu"
+  aria-label="תפריט"
+  (close)="requestClose()"
+  (click)="onDialogClick($event)"
+>
+  <div class="panel">
+    <div class="head">
+      <span class="title">תפריט</span>
+      <button type="button" class="close" aria-label="סגירת התפריט" (click)="requestClose()">
+        <app-icon name="close" />
+      </button>
+    </div>
+
+    <nav aria-label="תפריט ראשי">
+      <ul class="rooms">
+        @for (top of menu(); track top.id) {
+          <li>
+            @if (top.children.length) {
+              <button
+                type="button"
+                class="acc"
+                [attr.aria-expanded]="expandedId() === top.id"
+                [attr.aria-controls]="'mm-' + top.id"
+                (click)="toggle(top.id)"
+              >
+                <span>{{ top.name }}</span>
+                <app-icon name="down" />
+              </button>
+              <ul class="sub" [id]="'mm-' + top.id" [hidden]="expandedId() !== top.id">
+                @for (sub of top.children; track sub.id) {
+                  <li>
+                    <a [routerLink]="categoryLink(sub.path)">{{ sub.name }}</a>
+                  </li>
+                }
+                <li>
+                  <a class="all" [routerLink]="categoryLink(top.path)">כל {{ top.name }}</a>
+                </li>
+              </ul>
+            } @else {
+              <a class="acc" [routerLink]="categoryLink(top.path)">{{ top.name }}</a>
+            }
+          </li>
+        }
+        <li><a class="acc sale" [routerLink]="links.sale">מבצעים</a></li>
+      </ul>
+    </nav>
+
+    <div class="more">
+      <a [routerLink]="signedIn() ? links.account : links.login">{{
+        signedIn() ? 'החשבון שלי' : 'התחברות'
+      }}</a>
+      <a [routerLink]="links.showroom">אולם התצוגה</a>
+      <a [routerLink]="links.contact">צור קשר</a>
+    </div>
+  </div>
+</dialog>

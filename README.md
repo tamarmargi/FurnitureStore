@@ -45,3 +45,29 @@ dotnet test
 ```
 
 כל הרצה יוצרת מסד זמני ומוחקת אותו בסוף. מחרוזת החיבור המקומית נמצאת ב-`appsettings.Development.json`. בשרת היא מגיעה ממשתני סביבה (ראו `.env.example`).
+
+## הרצה מקומית (צד לקוח)
+דרישות: Node.js 24.15 ומעלה (Angular 22).
+
+```
+cd frontend
+npm install
+npm start
+```
+
+האתר עולה ב-`http://localhost:4200` עם SSR. קריאות `/api` ו-`/media` עוברות דרך `proxy.conf.json` ל-API שרץ ב-`http://localhost:5281` (ההרצה שלמעלה), וגם שרת ה-SSR פונה לשם (`API_BASE_URL` משנה את הכתובת).
+
+בדיקות ובנייה:
+
+```
+npx ng test --watch=false
+npx ng build
+```
+
+הבנייה יוצרת את `dist/frontend`. בשרת מריצים `node dist/frontend/server/server.mjs` עם המשתנים:
+- `PORT`: הפורט (ברירת מחדל 4000).
+- `API_BASE_URL`: כתובת ה-API מהשרת.
+- `NG_ALLOWED_HOSTS`: הדומיין של האתר. Angular דוחה בקשה עם שם שרת שלא ברשימה (400), ומקומית מותר רק `localhost`.
+- `NODE_ENV=production`.
+
+ב-API צריך לכלול ב-`ReverseProxy:KnownNetworks` גם את שרת ה-SSR, ולקבוע `ReverseProxy:ForwardLimit` = מספר ה-proxies שלפני שרת ה-SSR ועוד 1, כדי שמגבלות הקצב יישארו לפי לקוח (D47).

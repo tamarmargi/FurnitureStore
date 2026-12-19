@@ -1,0 +1,40 @@
+// Brand tokens (D46): colours sampled from the store logo, reference page docs/design/brand-style.html.
+// Every text/background pair used on the site passes WCAG AA; white on gold and the logo gold as small text do not.
+:root {
+  --g9: #0b3332; // deep green: top bar, footer, admin sidebar
+  --g8: #0f3d38; // logo green: logo, headings
+  --g7: #1a5a50; // links, secondary buttons, active menu item
+  --g5: #3f7d70; // "in stock", small highlights
+  --g1: #e4eeea; // soft green: search field, info boxes
+  --g0: #f2f7f5;
+  --au7: #7e6639; // gold text on light backgrounds (small text)
+  --au5: #a4885a; // logo gold: lines, borders, decoration only
+  --au4: #b9a27a; // light gold (the bed in the logo): buy button and sale tag, with deep-green text
+  --au2: #e2d3b4; // gold text on deep green
+  --au1: #f3ecdf; // soft gold: savings, notes
+  --mocha: #e9cfb7; // logo background
+  --cream: #faf6f0;
+  --white: #fff;
+  --ink: #1b2a28;
+  --mut: #5f6b68;
+  --line: #e8dfd2;
+  --danger: #a34a26;
+  --danger-bg: #fce9e2;
+
+  --serif: 'Frank Ruhl Libre', 'David', Georgia, serif;
+  --sans: 'Assistant', 'Arial Hebrew', Arial, sans-serif;
+
+  --radius: 14px;
+  --radius-sm: 10px;
+  --shadow: 0 22px 40px -18px rgba(11, 51, 50, 0.35);
+  --container: 1280px;
+  --gutter: 36px;
+  --header-row: 104px;
+}
+
+@media (max-width: 1023.98px) {
+  :root {
+    --gutter: 16px;
+    --header-row: 60px;
+  }
+}

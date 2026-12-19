@@ -1,0 +1,35 @@
+/** Site addresses used by the header, menu and footer (D47). The pages themselves come in their own tasks. */
+export const SITE_LINKS = {
+  home: '/',
+  sale: '/sale',
+  search: '/search',
+  cart: '/cart',
+  account: '/account',
+  login: '/account/login',
+  showroom: '/store',
+  contact: '/contact',
+} as const;
+
+/** מחזיר את כתובת עמוד הקטגוריה לפי שרשרת ה-Slugs שלה. */
+export function categoryLink(path: string): string {
+  return `/category/${path}`;
+}
+
+/** The five fixed content pages (D35), in footer order. */
+export const CONTENT_PAGES = [
+  { slug: 'about', title: 'אודות' },
+  { slug: 'terms', title: 'תקנון' },
+  { slug: 'privacy', title: 'מדיניות פרטיות' },
+  { slug: 'shipping-returns', title: 'משלוחים והחזרות' },
+  { slug: 'accessibility', title: 'הצהרת נגישות' },
+] as const;
+
+/** מחזיר את כתובת עמוד התוכן לפי ה-Slug שלו. */
+export function contentPageLink(slug: string): string {
+  return `/page/${slug}`;
+}
+
+/** בונה קישור חיוג מטלפון: משאיר רק ספרות ו-+. */
+export function telLink(phone: string): string {
+  return `tel:${phone.replace(/[^\d+]/g, '')}`;
+}

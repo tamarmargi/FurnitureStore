@@ -1,0 +1,55 @@
+<nav class="container" aria-label="תפריט ראשי">
+  <ul class="items">
+    @for (top of menu(); track top.id) {
+      @if (top.children.length) {
+        <li
+          #item
+          class="item"
+          [class.open]="openId() === top.id"
+          (pointerenter)="onPointer($event, top.id)"
+          (pointerleave)="onPointer($event, null)"
+          (focusout)="onFocusOut($event, item)"
+        >
+          <button
+            type="button"
+            class="top"
+            [attr.aria-expanded]="openId() === top.id"
+            [attr.aria-controls]="'mega-' + top.id"
+            (pointerdown)="lastPointer = $event.pointerType"
+            (click)="onClick($event, top.id)"
+          >
+            {{ top.name }}
+          </button>
+          <div class="mega" [id]="'mega-' + top.id">
+            <div class="container cols">
+              @for (sub of top.children; track sub.id) {
+                <div class="col">
+                  <a class="sub" [routerLink]="categoryLink(sub.path)">{{ sub.name }}</a>
+                  @if (sub.children.length) {
+                    <ul>
+                      @for (leaf of sub.children; track leaf.id) {
+                        <li>
+                          <a [routerLink]="categoryLink(leaf.path)">{{ leaf.name }}</a>
+                        </li>
+                      }
+                    </ul>
+                  }
+                </div>
+              }
+              <a class="all" [routerLink]="categoryLink(top.path)">כל {{ top.name }} ←</a>
+            </div>
+          </div>
+        </li>
+      } @else {
+        <li class="item">
+          <a class="top" [routerLink]="categoryLink(top.path)" routerLinkActive="active">{{
+            top.name
+          }}</a>
+        </li>
+      }
+    }
+    <li class="item">
+      <a class="top sale" [routerLink]="links.sale" routerLinkActive="active">מבצעים</a>
+    </li>
+  </ul>
+</nav>

@@ -1,0 +1,47 @@
+<div class="row container">
+  <button
+    type="button"
+    class="burger"
+    aria-label="פתיחת התפריט"
+    aria-controls="mobile-menu"
+    [attr.aria-expanded]="menuOpen()"
+    (click)="openMenu.emit()"
+  >
+    <app-icon name="menu" />
+  </button>
+
+  <a class="logo" [routerLink]="links.home" [attr.aria-label]="storeName() + ', דף הבית'">
+    <picture>
+      <source media="(min-width: 1024px)" srcset="brand/logo-full.webp" width="180" height="88" />
+      <img src="brand/logo-mark.webp" alt="" width="136" height="36" />
+    </picture>
+  </a>
+
+  <form class="search" role="search" (ngSubmit)="search()">
+    <label for="site-search" class="visually-hidden">חיפוש באתר</label>
+    <app-icon name="search" />
+    <input
+      id="site-search"
+      name="q"
+      type="search"
+      autocomplete="off"
+      maxlength="100"
+      placeholder='חיפוש דגם, קטגוריה או מק"ט…'
+      [(ngModel)]="query"
+    />
+  </form>
+
+  <div class="actions">
+    <a class="account" [routerLink]="signedIn() ? links.account : links.login">
+      <app-icon name="user" />
+      <span class="label">{{ signedIn() ? 'החשבון שלי' : 'התחברות' }}</span>
+    </a>
+    <a class="cart" [routerLink]="links.cart" [attr.aria-label]="cartLabel()">
+      <app-icon name="cart" />
+      @if (cartCount()) {
+        <span class="badge" aria-hidden="true">{{ cartCount() }}</span>
+        <span class="total" aria-hidden="true">{{ cartTotal() | shekel }}</span>
+      }
+    </a>
+  </div>
+</div>

@@ -1,0 +1,63 @@
+<footer class="container">
+  <div class="cols">
+    <div class="brand">
+      <img
+        src="brand/logo-full-light.webp"
+        width="197"
+        height="96"
+        loading="lazy"
+        [alt]="storeName() + ' · ריהוט ומזרנים · גימור מושלם לבית'"
+      />
+    </div>
+
+    @if (menu().length) {
+      <nav aria-labelledby="footer-collection">
+        <h2 id="footer-collection">הקולקציה</h2>
+        <ul>
+          @for (top of menu(); track top.id) {
+            <li>
+              <a [routerLink]="categoryLink(top.path)">{{ top.name }}</a>
+            </li>
+          }
+          <li><a [routerLink]="links.sale">מבצעים</a></li>
+        </ul>
+      </nav>
+    }
+
+    <nav aria-labelledby="footer-info">
+      <h2 id="footer-info">מידע</h2>
+      <ul>
+        @for (page of pages; track page.slug) {
+          <li>
+            <a [routerLink]="contentPageLink(page.slug)">{{ page.title }}</a>
+          </li>
+        }
+        <li><a [routerLink]="links.contact">צור קשר</a></li>
+      </ul>
+    </nav>
+
+    <div class="contact">
+      <h2><a [routerLink]="links.showroom">אולם התצוגה</a></h2>
+      @if (site()?.address; as address) {
+        <p>
+          <app-icon name="pin" /><span>{{ address }}</span>
+        </p>
+      }
+      @if (site()?.openingHours; as hours) {
+        <p>
+          <app-icon name="clock" /><span class="hours">{{ hours }}</span>
+        </p>
+      }
+      @if (site()?.phone; as phone) {
+        <p>
+          <app-icon name="phone" /><a [href]="phoneLink()" dir="ltr">{{ phone }}</a>
+        </p>
+      }
+    </div>
+  </div>
+
+  <div class="legal">
+    <span>© {{ year }} {{ storeName() }} · ריהוט ומזרנים</span>
+    <span>תשלום מאובטח בנדרים פלוס · עד 12 תשלומים</span>
+  </div>
+</footer>

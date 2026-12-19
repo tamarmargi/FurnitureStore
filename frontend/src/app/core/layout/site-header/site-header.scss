@@ -1,0 +1,140 @@
+@use 'styles/breakpoints' as bp;
+
+:host {
+  display: block;
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  background: var(--white);
+  box-shadow: 0 1px 0 var(--line);
+}
+
+.row {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  grid-template-areas:
+    'burger logo actions'
+    'search search search';
+  align-items: center;
+  gap: 8px 12px;
+  padding-block: 8px;
+  color: var(--g8);
+}
+
+.burger {
+  grid-area: burger;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+}
+
+.logo {
+  grid-area: logo;
+  justify-self: center;
+  img {
+    height: 36px;
+    width: auto;
+  }
+}
+
+.search {
+  grid-area: search;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--g0);
+  border: 1px solid var(--g1);
+  border-radius: 99px;
+  padding: 0 16px;
+  color: var(--mut);
+  &:focus-within {
+    border-color: var(--g7);
+  }
+  input {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    background: transparent;
+    padding: 9px 0;
+    font-size: 15px;
+    color: var(--ink);
+    outline: none;
+    &::placeholder {
+      color: var(--mut);
+    }
+  }
+}
+
+.actions {
+  grid-area: actions;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.account {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+  font-size: 14px;
+  .label {
+    display: none;
+  }
+}
+
+.cart {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 800;
+  .total {
+    display: none;
+  }
+}
+
+.badge {
+  position: absolute;
+  top: -8px;
+  right: -9px;
+  background: var(--au4);
+  color: var(--g9);
+  font-size: 11px;
+  border-radius: 99px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+}
+
+@media (min-width: bp.$desktop) {
+  .row {
+    grid-template-columns: auto 1fr auto;
+    grid-template-areas: 'logo search actions';
+    gap: 28px;
+    min-height: var(--header-row);
+  }
+  .burger {
+    display: none;
+  }
+  .logo {
+    justify-self: start;
+    img {
+      height: 88px;
+    }
+  }
+  .search {
+    justify-self: center;
+    width: 100%;
+    max-width: 520px;
+    padding: 1px 18px;
+  }
+  .account .label,
+  .cart .total {
+    display: inline;
+  }
+}

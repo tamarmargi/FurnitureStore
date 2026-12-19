@@ -75,7 +75,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .topbar{background:var(--g9);color:var(--au2);font-size:13px;padding:7px 36px;display:flex;justify-content:space-between}
 .topbar b{color:var(--white);font-weight:700}
 .hdr{display:grid;grid-template-columns:auto 1fr auto;gap:28px;align-items:center;padding:12px 36px;background:var(--white)}
-.hdr .logo img{height:58px;display:block}
+.hdr .logo img{height:88px;display:block}
 .search{display:flex;align-items:center;gap:10px;background:var(--g0);border:1px solid var(--g1);border-radius:99px;padding:10px 18px;color:var(--mut);max-width:520px;width:100%;justify-self:center;font-size:14.5px}
 .icons{display:flex;gap:20px;align-items:center;color:var(--g8)}
 .icons .lnk{display:flex;align-items:center;gap:6px;font-weight:600;font-size:14px}
@@ -191,11 +191,11 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
   <h2>הלוגו ואיפה הוא מופיע</h2>
   <p class="cap">הוכנו מהקובץ "לוגו לבן" גרסאות עם רקע שקוף. לרקע הירוק הכהה (פוטר, ממשק הניהול) יש גרסה בהירה. האייקון של הדפדפן הוא ה-"פ" עם המיטה.</p>
   <div class="logos">
-    <div class="lg"><div class="v" style="background:#fff"><img src="brand/logo-header.png" alt=""></div><span>כותרת האתר במחשב<b>brand/logo-header.png</b></span></div>
+    <div class="lg"><div class="v" style="background:#fff"><img src="brand/logo-header.png" alt=""></div><span>גרסה בלי הסלוגן (לשימוש עתידי)<b>brand/logo-header.png</b></span></div>
     <div class="lg"><div class="v" style="background:#fff"><img src="brand/logo-mark.png" alt="" style="max-height:60px"></div><span>כותרת במובייל (בלי שורת המשנה)<b>brand/logo-mark.png</b></span></div>
     <div class="lg"><div class="v" style="background:var(--g9)"><img src="brand/logo-full-light.png" alt=""></div><span>פוטר, עם הסלוגן<b>brand/logo-full-light.png</b></span></div>
     <div class="lg"><div class="v" style="background:var(--g9)"><img src="brand/logo-header-light.png" alt=""></div><span>תפריט הצד בממשק הניהול<b>brand/logo-header-light.png</b></span></div>
-    <div class="lg"><div class="v" style="background:var(--mocha)"><img src="brand/logo-full.png" alt=""></div><span>מייל אישור הזמנה ועמוד "אודות"<b>brand/logo-full.png</b></span></div>
+    <div class="lg"><div class="v" style="background:var(--mocha)"><img src="brand/logo-full.png" alt=""></div><span>כותרת האתר במחשב, מייל אישור הזמנה ועמוד "אודות"<b>brand/logo-full.png</b></span></div>
     <div class="lg"><div class="v" style="background:#fff"><img src="brand/icon-256.png" alt="" style="max-height:90px"></div><span>אייקון בלשונית הדפדפן<b>brand/icon-256.png</b></span></div>
   </div>
 </section>
@@ -260,7 +260,7 @@ const nav = MENU.map(m=>m==="חדר השינה"?`<div class="it on mega-it"><but
 
 document.getElementById("desk").innerHTML = `
   <div class="topbar"><span><b>עד 12 תשלומים</b> בכרטיס אשראי · אולם התצוגה פתוח בלי תיאום מראש</span><span>אולם התצוגה · צור קשר · 03-0000000</span></div>
-  <div class="hdr"><a class="logo" href="#"><img src="brand/logo-header.png" alt="פיניש · ריהוט ומזרנים"></a>
+  <div class="hdr"><a class="logo" href="#"><img src="brand/logo-full.png" alt="פיניש · ריהוט ומזרנים · גימור מושלם לבית"></a>
     <div class="search">${ico("i-search")}חיפוש דגם, קטגוריה או מק"ט…</div>
     <div class="icons"><a class="lnk" href="#">${ico("i-user")}התחברות</a><a class="cart" href="#">${ico("i-cart")}<span class="badge">2</span>11,460 ₪</a></div></div>
   <nav class="nav">${nav}</nav>

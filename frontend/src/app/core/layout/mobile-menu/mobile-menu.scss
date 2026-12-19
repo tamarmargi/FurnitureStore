@@ -1,0 +1,97 @@
+dialog {
+  margin: 0;
+  margin-inline-start: 0;
+  inset-inline-start: 0;
+  inset-inline-end: auto;
+  width: min(360px, 88vw);
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  padding: 0;
+  border: 0;
+  background: var(--white);
+  color: var(--ink);
+  &::backdrop {
+    background: rgba(11, 51, 50, 0.45);
+  }
+}
+
+.panel {
+  // Fills the dialog, so a click on empty space inside the drawer is not taken as a click on the backdrop.
+  min-height: 100%;
+  padding: 8px 16px 24px;
+}
+
+.head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 0 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+.title {
+  font-family: var(--serif);
+  font-weight: 700;
+  font-size: 20px;
+  color: var(--g8);
+}
+
+.close {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+}
+
+.rooms,
+.sub {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.acc {
+  display: flex;
+  width: 100%;
+  justify-content: space-between;
+  align-items: center;
+  padding: 13px 2px;
+  border-bottom: 1px solid var(--line);
+  font-weight: 700;
+  color: var(--g8);
+  text-align: start;
+}
+
+// The icon's svg belongs to the Icon component, so the rotation has to reach into it.
+:host ::ng-deep .acc[aria-expanded='true'] .ico {
+  transform: rotate(180deg);
+}
+
+.sub {
+  display: grid;
+  gap: 10px;
+  padding: 12px 14px 14px;
+  border-bottom: 1px solid var(--line);
+  font-size: 15px;
+  &[hidden] {
+    display: none;
+  }
+}
+
+.all {
+  color: var(--g7);
+  font-weight: 700;
+}
+
+.sale {
+  color: var(--au7);
+}
+
+.more {
+  display: grid;
+  gap: 12px;
+  padding-top: 18px;
+  font-weight: 600;
+  color: var(--g7);
+}
