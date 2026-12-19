@@ -1,8 +1,16 @@
 <section class="hero">
+  <!-- Temporary stock images from the inspiration file (public/demo); real store photos and admin banners in T-26. -->
+  <picture>
+    <source media="(min-width: 1024px)" srcset="demo/hero-desktop.webp" width="700" height="700" />
+    <img src="demo/hero-mobile.webp" alt="" width="700" height="1050" fetchpriority="high" />
+  </picture>
   <div class="container inner">
     <span class="eyebrow">ריהוט ומזרנים</span>
     <h1>גימור מושלם לבית</h1>
     <p>חדרי שינה, מערכות ישיבה, ספריות קודש ומזרנים, עם הובלה והרכבה עד הבית ועד 12 תשלומים.</p>
-    <a class="btn btn-buy" [routerLink]="links.sale">למבצעים</a>
+    <div class="actions">
+      <a class="btn btn-buy" [routerLink]="links.sale">למבצעים</a>
+      <a class="btn btn-light" [routerLink]="links.showroom">לאולם התצוגה</a>
+    </div>
   </div>
 </section>
