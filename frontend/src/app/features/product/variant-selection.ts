@@ -129,3 +129,68 @@ export function unitPrice(
     .reduce((sum, a) => sum + (a.priceDelta ?? 0), 0);
   return variant.price + options + extras;
 }
+
+/**
+ * The server keeps up to 10 choices on a lead, each name and value up to 100 characters and 2,000 in all as JSON
+ * (CreateLeadRequestValidator). Shorter here, so the choices can never be the reason a customer cannot send.
+ */
+const MAX_LEAD_OPTIONS = 10;
+const MAX_LEAD_NAME_LENGTH = 60;
+const MAX_LEAD_VALUE_LENGTH = 80;
+const MAX_LEAD_JSON_LENGTH = 2000;
+
+/** אורך הטקסט כפי שהשרת שומר אותו ב-JSON: תווים כמו " < > & ' + ` \ נשמרים כ-\u00XX (6 תווים). */
+function jsonLength(text: string): number {
+  return text.length + 5 * (text.match(/["<>&'+`\\]/g)?.length ?? 0);
+}
+
+/** מקצר טקסט בלי לחתוך תו לשניים (למשל אימוג'י). */
+function clip(text: string, max: number): string {
+  return Array.from(text.trim()).slice(0, max).join('').trim();
+}
+
+/**
+ * הבחירות הנוכחיות בעמוד המוצר לצירוף לפנייה ("צבע": "אפור", "ידיות": "זהב", "תוספות": "פינוי רהיט ישן"), כדי שבעלת
+ * החנות תדע על מה שואלים. עד 10 בחירות, מקוצרות לאורך שהשרת מקבל, בלי שמות כפולים.
+ */
+export function leadOptionsOf(
+  attributes: readonly VariantAttribute[],
+  selection: Selection,
+  priceGroups: readonly PriceOptionGroup[],
+  priceSelection: Selection,
+  addons: readonly ProductAddon[],
+  addonIds: readonly number[],
+): Record<string, string> {
+  const pairs: [string, string | undefined][] = [
+    ...attributes.map(
+      (a): [string, string | undefined] => [a.name, a.options.find((o) => o.id === selection[a.id])?.label],
+    ),
+    ...priceGroups.map(
+      (g): [string, string | undefined] => [
+        g.name,
+        g.options.find((o) => o.id === priceSelection[g.attributeId])?.label,
+      ],
+    ),
+    [
+      'תוספות',
+      addons
+        .filter((a) => addonIds.includes(a.id))
+        .map((a) => a.name)
+        .join(', ') || undefined,
+    ],
+  ];
+  const result: Record<string, string> = {};
+  // {} plus, per choice, the quotes around the name and the value, a colon and a comma.
+  let length = 2;
+  for (const [name, value] of pairs) {
+    const key = clip(name, MAX_LEAD_NAME_LENGTH);
+    const text = clip(value ?? '', MAX_LEAD_VALUE_LENGTH);
+    if (!key || !text || key in result) continue;
+    if (Object.keys(result).length === MAX_LEAD_OPTIONS) break;
+    const added = jsonLength(key) + jsonLength(text) + 6;
+    if (length + added > MAX_LEAD_JSON_LENGTH) break;
+    result[key] = text;
+    length += added;
+  }
+  return result;
+}

@@ -1,0 +1,157 @@
+<form class="form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+  <div class="row">
+    <div class="field">
+      <label [for]="id + '-name'">שם</label>
+      <input
+        [id]="id + '-name'"
+        formControlName="name"
+        aria-required="true"
+        autocomplete="name"
+        [maxLength]="limits.name"
+        [attr.aria-invalid]="errorOf('name') ? 'true' : null"
+        [attr.aria-describedby]="errorOf('name') ? id + '-name-error' : null"
+        (input)="edited('name')"
+      />
+      @if (errorOf('name'); as e) {
+        <p class="error" [id]="id + '-name-error'">{{ e }}</p>
+      }
+    </div>
+
+    <div class="field">
+      <label [for]="id + '-phone'">טלפון</label>
+      <input
+        [id]="id + '-phone'"
+        formControlName="phone"
+        aria-required="true"
+        type="tel"
+        inputmode="tel"
+        autocomplete="tel"
+        dir="ltr"
+        maxlength="20"
+        [attr.aria-invalid]="errorOf('phone') ? 'true' : null"
+        [attr.aria-describedby]="errorOf('phone') ? id + '-phone-error' : null"
+        (input)="edited('phone')"
+      />
+      @if (errorOf('phone'); as e) {
+        <p class="error" [id]="id + '-phone-error'">{{ e }}</p>
+      }
+    </div>
+  </div>
+
+  @if (isQuote()) {
+    <div class="row">
+      <div class="field">
+        <label [for]="id + '-city'">עיר</label>
+        <input
+          [id]="id + '-city'"
+          formControlName="city"
+          aria-required="true"
+          autocomplete="address-level2"
+          [maxLength]="limits.city"
+          [attr.aria-invalid]="errorOf('city') ? 'true' : null"
+          [attr.aria-describedby]="errorOf('city') ? id + '-city-error' : null"
+          (input)="edited('city')"
+        />
+        @if (errorOf('city'); as e) {
+          <p class="error" [id]="id + '-city-error'">{{ e }}</p>
+        }
+      </div>
+
+      <div class="field">
+        <label [for]="id + '-dims'">מידות רצויות <span class="optional">(לא חובה)</span></label>
+        <input
+          [id]="id + '-dims'"
+          formControlName="desiredDimensions"
+          placeholder="למשל 160×200"
+          [maxLength]="limits.dimensions"
+          [attr.aria-invalid]="errorOf('desiredDimensions') ? 'true' : null"
+          [attr.aria-describedby]="errorOf('desiredDimensions') ? id + '-dims-error' : null"
+          (input)="edited('desiredDimensions')"
+        />
+        @if (errorOf('desiredDimensions'); as e) {
+          <p class="error" [id]="id + '-dims-error'">{{ e }}</p>
+        }
+      </div>
+    </div>
+  } @else {
+    <div class="field">
+      <label [for]="id + '-email'">מייל <span class="optional">(לא חובה)</span></label>
+      <input
+        [id]="id + '-email'"
+        formControlName="email"
+        type="email"
+        autocomplete="email"
+        dir="ltr"
+        [maxLength]="limits.email"
+        [attr.aria-invalid]="errorOf('email') ? 'true' : null"
+        [attr.aria-describedby]="errorOf('email') ? id + '-email-error' : null"
+        (input)="edited('email')"
+      />
+      @if (errorOf('email'); as e) {
+        <p class="error" [id]="id + '-email-error'">{{ e }}</p>
+      }
+    </div>
+  }
+
+  <div class="field">
+    <label [for]="id + '-message'">
+      @if (isQuote()) {
+        הערות <span class="optional">(לא חובה)</span>
+      } @else {
+        השאלה שלך
+      }
+    </label>
+    <textarea
+      [id]="id + '-message'"
+      formControlName="message"
+      [attr.aria-required]="isQuote() ? null : 'true'"
+      rows="3"
+      [maxLength]="limits.message"
+      [attr.aria-invalid]="errorOf('message') ? 'true' : null"
+      [attr.aria-describedby]="errorOf('message') ? id + '-message-error' : null"
+      (input)="edited('message')"
+    ></textarea>
+    @if (errorOf('message'); as e) {
+      <p class="error" [id]="id + '-message-error'">{{ e }}</p>
+    }
+  </div>
+
+  <div class="field consent">
+    <label class="check">
+      <input
+        type="checkbox"
+        aria-required="true"
+        formControlName="consent"
+        [attr.aria-invalid]="errorOf('consent') ? 'true' : null"
+        [attr.aria-describedby]="errorOf('consent') ? id + '-consent-error' : null"
+        (change)="edited('consent')"
+      />
+      <span
+        >אני מאשר/ת שימוש בפרטים לצורך יצירת קשר, בהתאם
+        <a [href]="privacyLink" target="_blank" rel="noopener">למדיניות הפרטיות</a></span
+      >
+    </label>
+    @if (errorOf('consent'); as e) {
+      <p class="error" [id]="id + '-consent-error'">{{ e }}</p>
+    }
+  </div>
+
+  <app-turnstile (status)="onTurnstileStatus($event)" (token)="onTurnstileToken($event)" />
+
+  @if (formError(); as e) {
+    <p class="error form-error" role="alert">{{ e }}</p>
+  }
+
+  <div class="actions">
+    <button
+      type="submit"
+      class="btn btn-primary"
+      [disabled]="sending() || turnstileStatus() === 'waiting'"
+    >
+      {{ submitLabel() }}
+    </button>
+    <button type="button" class="cancel" [disabled]="sending()" (click)="cancelled.emit()">
+      ביטול
+    </button>
+  </div>
+</form>

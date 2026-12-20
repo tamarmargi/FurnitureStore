@@ -1,0 +1,250 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
+import { Observable, of, Subject, throwError } from 'rxjs';
+import { ApiError } from '../../../../core/api-error';
+import { ToastService } from '../../../../core/toast/toast.service';
+import { Turnstile } from '../../../../core/turnstile/turnstile';
+import { CreateLeadRequest } from '../../../../models/lead.model';
+import { LeadsApiService } from '../../../../services/leads-api.service';
+import { LEAD_SENT_MESSAGE, LeadForm, ProductLeadType } from './lead-form';
+
+describe('LeadForm', () => {
+  let fixture: ComponentFixture<LeadForm>;
+  let requests: CreateLeadRequest[];
+  let respond: () => Observable<void>;
+  let sent: number;
+  const el = () => fixture.nativeElement as HTMLElement;
+  const field = (name: string) =>
+    el().querySelector<HTMLInputElement>(`[formcontrolname="${name}"]`)!;
+  const errors = () => [...el().querySelectorAll('.error')].map((e) => e.textContent?.trim());
+  const submitButton = () => el().querySelector<HTMLButtonElement>('button[type="submit"]')!;
+
+  /** פותח טופס מהסוג שניתן. */
+  async function open(type: ProductLeadType): Promise<void> {
+    fixture = TestBed.createComponent(LeadForm);
+    fixture.componentRef.setInput('type', type);
+    fixture.componentRef.setInput('productId', 42);
+    fixture.componentRef.setInput('options', { צבע: 'אפור' });
+    fixture.componentInstance.sent.subscribe(() => sent++);
+    await fixture.whenStable();
+  }
+
+  /** ממלא שדה טקסט כמו הקלדה. */
+  function type(name: string, value: string): void {
+    field(name).value = value;
+    field(name).dispatchEvent(new Event('input'));
+  }
+
+  /** שולח את הטופס ומחכה לעדכון המסך. */
+  async function submit(): Promise<void> {
+    el().querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true }));
+    await fixture.whenStable();
+  }
+
+  /** ממלא את השדות שחובה בשאלה. */
+  function fillQuestion(): void {
+    type('name', '  ישראל  ');
+    type('phone', '050-1234567');
+    type('message', 'מה זמן האספקה?');
+    field('consent').click();
+  }
+
+  beforeEach(() => {
+    requests = [];
+    sent = 0;
+    respond = () => of(undefined);
+    TestBed.configureTestingModule({
+      imports: [LeadForm],
+      providers: [
+        {
+          provide: LeadsApiService,
+          useValue: {
+            create: (r: CreateLeadRequest) => {
+              requests.push(r);
+              return respond();
+            },
+          },
+        },
+      ],
+    });
+  });
+
+  it('shows what is missing and sends nothing', async () => {
+    await open('question');
+
+    await submit();
+
+    expect(errors()).toEqual([
+      'יש להזין שם.',
+      'יש להזין טלפון.',
+      'יש לכתוב את השאלה.',
+      'יש לאשר שימוש בפרטים לצורך יצירת קשר.',
+    ]);
+    expect(field('name').getAttribute('aria-invalid')).toBe('true');
+    expect(requests).toEqual([]);
+  });
+
+  it('refuses a phone that is not Israeli, like the server', async () => {
+    await open('question');
+    fillQuestion();
+    type('phone', '12345');
+
+    await submit();
+
+    expect(errors()).toEqual(['יש להזין מספר טלפון תקין.']);
+    expect(requests).toEqual([]);
+  });
+
+  it('sends a question with the product choices, then says so and closes', async () => {
+    await open('question');
+    fillQuestion();
+
+    await submit();
+
+    expect(requests).toEqual([
+      {
+        type: 'question',
+        productId: 42,
+        options: { צבע: 'אפור' },
+        name: 'ישראל',
+        phone: '050-1234567',
+        email: null,
+        message: 'מה זמן האספקה?',
+        city: null,
+        desiredDimensions: null,
+        consent: true,
+        turnstileToken: null,
+      },
+    ]);
+    expect(TestBed.inject(ToastService).message()).toBe(LEAD_SENT_MESSAGE.question);
+    expect(sent).toBe(1);
+  });
+
+  it('asks for the city on a quote request and sends the dimensions', async () => {
+    await open('quote');
+    type('name', 'ישראל');
+    type('phone', '0501234567');
+    field('consent').click();
+
+    await submit();
+    expect(errors()).toEqual(['יש להזין עיר.']);
+
+    type('city', 'בית שמש');
+    type('desiredDimensions', '160×200');
+    await submit();
+
+    expect(requests[0]).toMatchObject({
+      type: 'quote',
+      city: 'בית שמש',
+      desiredDimensions: '160×200',
+      message: null,
+      email: null,
+    });
+    expect(TestBed.inject(ToastService).message()).toBe(LEAD_SENT_MESSAGE.quote);
+  });
+
+  it('shows the server message next to its field', async () => {
+    await open('question');
+    fillQuestion();
+    respond = () =>
+      throwError(
+        () => new ApiError(400, 'שגיאה', null, { Phone: ['יש להזין מספר טלפון תקין.'] }, null, null),
+      );
+
+    await submit();
+
+    expect(errors()).toContain('יש להזין מספר טלפון תקין.');
+    expect(field('phone').getAttribute('aria-invalid')).toBe('true');
+    expect(sent).toBe(0);
+  });
+
+  it('shows a general refusal such as too many requests', async () => {
+    await open('question');
+    fillQuestion();
+    respond = () => throwError(() => new ApiError(429, 'יותר מדי פניות. נסו שוב בעוד דקה.', null, {}, null, null));
+
+    await submit();
+
+    expect(el().querySelector('[role="alert"]')?.textContent).toContain('יותר מדי פניות');
+  });
+
+  it('waits for the spam check, then sends its token', async () => {
+    await open('question');
+    fillQuestion();
+    const turnstile = fixture.debugElement.query(By.directive(Turnstile)).componentInstance as Turnstile;
+
+    turnstile.status.emit('waiting');
+    await fixture.whenStable();
+    expect(submitButton().disabled).toBe(true);
+    await submit();
+    expect(requests).toEqual([]);
+
+    turnstile.token.emit('token-1');
+    turnstile.status.emit('ready');
+    await fixture.whenStable();
+    await submit();
+
+    expect(requests[0].turnstileToken).toBe('token-1');
+  });
+
+  it('does not accept a name or city of spaces only, like the server', async () => {
+    await open('quote');
+    type('name', '   ');
+    type('phone', '0501234567');
+    type('city', '  ');
+    field('consent').click();
+
+    await submit();
+
+    expect(errors()).toEqual(['יש להזין שם.', 'יש להזין עיר.']);
+    expect(requests).toEqual([]);
+  });
+
+  it('shows a missing question as soon as the field is left', async () => {
+    await open('question');
+
+    field('message').dispatchEvent(new Event('blur'));
+    await fixture.whenStable();
+
+    expect(errors()).toEqual(['יש לכתוב את השאלה.']);
+  });
+
+  it('starts a new spam check after a refusal, since a token works once', async () => {
+    await open('question');
+    fillQuestion();
+    const turnstile = fixture.debugElement.query(By.directive(Turnstile)).componentInstance as Turnstile;
+    const reset = vi.spyOn(turnstile, 'reset');
+    respond = () => throwError(() => new ApiError(429, 'יותר מדי פניות.', null, {}, null, null));
+
+    await submit();
+
+    expect(reset).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows the general message when the server refuses something that has no field', async () => {
+    await open('question');
+    fillQuestion();
+    respond = () =>
+      throwError(() => new ApiError(400, 'הקלט אינו תקין.', null, { Options: ['הבחירות ארוכות מדי.'] }, null, null));
+
+    await submit();
+
+    expect(el().querySelector('[role="alert"]')?.textContent).toContain('הקלט אינו תקין.');
+  });
+
+  it('cannot be cancelled while sending, and tells the page', async () => {
+    await open('question');
+    fillQuestion();
+    const states: boolean[] = [];
+    fixture.componentInstance.sendingChange.subscribe((s) => states.push(s));
+    const pending = new Subject<void>();
+    respond = () => pending;
+
+    await submit();
+    expect(el().querySelector<HTMLButtonElement>('.cancel')!.disabled).toBe(true);
+
+    pending.next();
+    pending.complete();
+    expect(states).toEqual([true, false]);
+  });
+});

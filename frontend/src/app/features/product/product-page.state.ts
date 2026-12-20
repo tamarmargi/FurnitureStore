@@ -21,6 +21,7 @@ import {
   cheapestVariant,
   defaultPriceOptions,
   findVariant,
+  leadOptionsOf,
   Selection,
   selectionOf,
   selectOption,
@@ -93,6 +94,21 @@ export class ProductPageState {
     const min = v?.leadTimeMinDays ?? p?.leadTimeMinDays ?? null;
     const max = v?.leadTimeMaxDays ?? p?.leadTimeMaxDays ?? null;
     return min === null && max === null ? null : { min, max };
+  });
+
+  /** The current choices, sent with a question or a quote request so the store knows what it is about (T-25). */
+  readonly leadOptions = computed(() => {
+    const p = this.product();
+    return p
+      ? leadOptionsOf(
+          p.variantAttributes,
+          this.selection(),
+          p.priceOptions,
+          this.priceOptions(),
+          p.addons,
+          this.addonIds(),
+        )
+      : {};
   });
 
   /** The colour chosen (the first variant attribute with images of its own), so the gallery can show its photo. */

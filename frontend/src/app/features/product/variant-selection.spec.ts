@@ -8,6 +8,7 @@ import {
   defaultPriceOptions,
   findVariant,
   isCombinable,
+  leadOptionsOf,
   selectionOf,
   selectOption,
   unitPrice,
@@ -148,5 +149,83 @@ describe('price options and the shown price', () => {
     expect(unitPrice(VARIANTS[0], GROUPS, { 7: 70 }, addons, [5])).toBe(1400);
     expect(unitPrice(VARIANTS[0], GROUPS, { 7: 71 }, addons, [])).toBe(1000);
     expect(unitPrice(null, GROUPS, {}, addons, [])).toBeNull();
+  });
+});
+
+describe('leadOptionsOf', () => {
+  const handles: PriceOptionGroup[] = [
+    {
+      attributeId: 7,
+      code: 'handles',
+      name: 'ידיות',
+      options: [
+        { id: 70, label: 'זהב', hexColor: null, swatchUrl: null, priceDelta: 200, isAvailable: true },
+      ],
+    },
+  ];
+  const addons = [
+    { id: 5, name: 'פינוי רהיט ישן', priceDelta: 250 },
+    { id: 6, name: 'הרכבה', priceDelta: 100 },
+  ];
+
+  it('names every choice: variant values, price options and the add-ons together', () => {
+    expect(leadOptionsOf(ATTRS, { [COLOR]: 2, [SIZE]: 11 }, handles, { 7: 70 }, addons, [5, 6])).toEqual({
+      צבע: 'c2',
+      מידה: 's11',
+      ידיות: 'זהב',
+      תוספות: 'פינוי רהיט ישן, הרכבה',
+    });
+  });
+
+  it('leaves out what was not chosen', () => {
+    expect(leadOptionsOf(ATTRS, { [COLOR]: 1 }, handles, {}, addons, [])).toEqual({ צבע: 'c1' });
+  });
+
+  it('keeps at most 10 choices, short enough for the server', () => {
+    const many: VariantAttribute[] = Array.from({ length: 12 }, (_, i) => ({
+      id: 100 + i,
+      code: `a${i}`,
+      name: `מאפיין ${i}`,
+      options: [{ id: 1, label: 'x'.repeat(150), hexColor: null, swatchUrl: null, isAvailable: true }],
+    }));
+    const selection = Object.fromEntries(many.map((a) => [a.id, 1]));
+
+    const result = leadOptionsOf(many, selection, [], {}, [], []);
+
+    expect(Object.keys(result)).toHaveLength(10);
+    expect(Object.values(result).every((v) => v.length <= 80)).toBe(true);
+  });
+
+  it('stops before the choices are too long for the server once quotes are encoded', () => {
+    const quoted: VariantAttribute[] = Array.from({ length: 10 }, (_, i) => ({
+      id: 200 + i,
+      code: `q${i}`,
+      name: `"מידה" ${i} `.padEnd(60, '"'),
+      options: [{ id: 1, label: '"'.repeat(80), hexColor: null, swatchUrl: null, isAvailable: true }],
+    }));
+    const selection = Object.fromEntries(quoted.map((a) => [a.id, 1]));
+
+    const result = leadOptionsOf(quoted, selection, [], {}, [], []);
+
+    // As the server stores it: {"name":"value",...} with every " inside a text written as 6 characters.
+    const inner = (t: string) => t.length + 5 * (t.split('"').length - 1);
+    const entries = Object.entries(result);
+    const stored = 2 + entries.reduce((sum, [k, v]) => sum + inner(k) + inner(v) + 6, 0) - 1;
+    expect(entries.length).toBeGreaterThan(0);
+    expect(entries.length).toBeLessThan(10);
+    expect(stored).toBeLessThanOrEqual(2000);
+  });
+
+  it('never cuts a character in two', () => {
+    const emoji: VariantAttribute[] = [
+      {
+        id: 300,
+        code: 'e',
+        name: 'צבע',
+        options: [{ id: 1, label: 'א'.repeat(79) + '😀', hexColor: null, swatchUrl: null, isAvailable: true }],
+      },
+    ];
+
+    expect(leadOptionsOf(emoji, { 300: 1 }, [], {}, [], [])['צבע']).toBe('א'.repeat(79) + '😀');
   });
 });

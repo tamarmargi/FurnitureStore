@@ -1,0 +1,36 @@
+.region {
+  position: fixed;
+  inset-inline: 0;
+  bottom: 20px;
+  z-index: 60;
+  display: flex;
+  justify-content: center;
+  padding-inline: var(--gutter);
+  pointer-events: none;
+}
+
+.toast {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  max-width: 480px;
+  padding: 12px 18px;
+  border-radius: var(--radius-sm);
+  background: var(--g9);
+  color: var(--white);
+  font-size: 15px;
+  box-shadow: var(--shadow);
+  animation: rise 0.2s ease-out;
+  button {
+    color: var(--au2);
+    font-size: 14px;
+  }
+}
+
+@keyframes rise {
+  from {
+    transform: translateY(12px);
+    opacity: 0;
+  }
+}

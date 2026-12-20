@@ -94,7 +94,26 @@
           @if (p.isPriceOnRequest) {
             <div class="quote">
               <p>הדגם מיוצר לפי הזמנה, והמחיר נקבע לפי המידות והבחירות.</p>
-              <a class="btn btn-buy" [routerLink]="links.contact">לקבלת הצעת מחיר</a>
+              @if (openForm() === 'quote') {
+                <app-lead-form
+                  id="quote-form"
+                  type="quote"
+                  [productId]="p.id"
+                  [options]="state.leadOptions()"
+                  (sent)="closeForm()"
+                  (cancelled)="closeForm()"
+                  (sendingChange)="formSending.set($event)"
+                />
+              } @else {
+                <button
+                  #quoteButton
+                  type="button"
+                  class="btn btn-buy"
+                  (click)="open('quote')"
+                >
+                  לקבלת הצעת מחיר
+                </button>
+              }
             </div>
           } @else {
             <app-add-to-cart
@@ -108,6 +127,32 @@
               (add)="state.addToCart()"
             />
           }
+
+          <div class="ask">
+            <button
+              #questionButton
+              type="button"
+              class="ask-toggle"
+              [attr.aria-controls]="openForm() === 'question' ? 'question-form' : null"
+              [attr.aria-expanded]="openForm() === 'question'"
+              [disabled]="formSending()"
+              (click)="openForm() === 'question' ? closeForm() : open('question')"
+            >
+              ✉ יש לך שאלה על הדגם?
+            </button>
+            @if (openForm() === 'question') {
+              <app-lead-form
+                id="question-form"
+                class="ask-form"
+                type="question"
+                [productId]="p.id"
+                [options]="state.leadOptions()"
+                (sent)="closeForm()"
+                (cancelled)="closeForm()"
+                (sendingChange)="formSending.set($event)"
+              />
+            }
+          </div>
 
           @if (p.videoUrl) {
             <a class="video" [href]="p.videoUrl" target="_blank" rel="noopener"

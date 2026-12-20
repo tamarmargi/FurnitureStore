@@ -21,6 +21,7 @@ import { SiteFooter } from './core/layout/site-footer/site-footer';
 import { SiteHeader } from './core/layout/site-header/site-header';
 import { TopBar } from './core/layout/top-bar/top-bar';
 import { LoadingService } from './core/loading.service';
+import { Toast } from './core/toast/toast';
 import { CartState } from './features/cart/cart.state';
 import { MiniCart } from './features/cart/components/mini-cart/mini-cart';
 
@@ -39,6 +40,7 @@ import { MiniCart } from './features/cart/components/mini-cart/mini-cart';
     SiteFooter,
     LoadingBar,
     MiniCart,
+    Toast,
   ],
   templateUrl: './app.html',
   styleUrl: './app.scss',

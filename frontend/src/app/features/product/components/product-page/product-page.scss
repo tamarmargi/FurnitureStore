@@ -105,6 +105,26 @@ hr {
   }
 }
 
+.ask {
+  display: grid;
+  gap: 12px;
+}
+
+.ask-toggle {
+  justify-self: start;
+  color: var(--g7);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.ask-form {
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--white);
+}
+
 .video {
   justify-self: start;
   color: var(--g7);
