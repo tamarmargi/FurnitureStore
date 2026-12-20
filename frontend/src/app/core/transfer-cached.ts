@@ -8,7 +8,7 @@ type Transferred<T> =
   | { ok: true; value: T }
   | {
       ok: false;
-      error: Pick<ApiError, 'status' | 'title' | 'detail' | 'errors' | 'traceId'>;
+      error: Pick<ApiError, 'status' | 'title' | 'detail' | 'errors' | 'traceId' | 'body'>;
     };
 
 /**
@@ -38,20 +38,22 @@ export class TransferCache {
     if (saved) {
       this.state.remove(stateKey);
       if (saved.ok) return of(saved.value);
-      const { status, title, detail, errors, traceId } = saved.error;
-      return throwError(() => new ApiError(status, title, detail, errors, traceId, null));
+      const { status, title, detail, errors, traceId, body } = saved.error;
+      return throwError(() => new ApiError(status, title, detail, errors, traceId, body ?? null));
     }
     return source;
   }
 }
 
-/** שומר מהשגיאה רק את מה שאפשר להעביר לדפדפן (בלי גוף התשובה). שגיאה שאינה ApiError נשמרת כשגיאת רשת. */
+/** שומר מהשגיאה את מה שעובר לדפדפן, כולל גוף ה-ProblemDetails; שגיאה שאינה ApiError נשמרת כשגיאת רשת. */
 function describeError(
   error: unknown,
-): Pick<ApiError, 'status' | 'title' | 'detail' | 'errors' | 'traceId'> {
+): Pick<ApiError, 'status' | 'title' | 'detail' | 'errors' | 'traceId' | 'body'> {
   if (error instanceof ApiError) {
-    const { status, title, detail, errors, traceId } = error;
-    return { status, title, detail, errors, traceId };
+    // The body is the API's JSON (ProblemDetails), so it can travel in the page; extensions such as similarProducts
+    // on a 404 must reach the browser too, or the page would change after hydration.
+    const { status, title, detail, errors, traceId, body } = error;
+    return { status, title, detail, errors, traceId, body };
   }
   return {
     status: 0,
@@ -59,6 +61,7 @@ function describeError(
     detail: null,
     errors: {},
     traceId: null,
+    body: null,
   };
 }
 

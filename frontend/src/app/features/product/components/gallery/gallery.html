@@ -1,0 +1,88 @@
+@let image = current();
+<div class="gallery">
+  <button
+    type="button"
+    class="main"
+    [class.zooming]="zoom() !== null"
+    [attr.aria-label]="'הגדלת התמונה: ' + name()"
+    (pointermove)="onPointerMove($event)"
+    (pointerleave)="zoom.set(null)"
+    (pointerdown)="onPointerDown($event)"
+    (pointerup)="onPointerUp($event)"
+    (pointercancel)="cancelSwipe()"
+    (click)="open()"
+  >
+    @if (image && !failed().has(image.url)) {
+      <img
+        [src]="image.url"
+        [attr.srcset]="srcsetOf(image.url)"
+        sizes="(min-width: 1024px) 640px, 100vw"
+        [alt]="image.alt ?? name()"
+        width="800"
+        height="600"
+        fetchpriority="high"
+        [style.transform-origin]="zoom() ? zoom()!.x + '% ' + zoom()!.y + '%' : null"
+        (error)="markFailed(image.url)"
+      />
+    } @else {
+      <span class="empty" aria-hidden="true"></span>
+    }
+  </button>
+
+  @if (images().length > 1) {
+    <ul class="thumbs" aria-label="תמונות המוצר">
+      @for (img of images(); track img.url; let i = $index) {
+        <li>
+          <button
+            type="button"
+            class="thumb"
+            [class.on]="i === index()"
+            [attr.aria-label]="'תמונה ' + (i + 1) + ' מתוך ' + images().length"
+            [attr.aria-current]="i === index() ? 'true' : null"
+            (click)="show(i)"
+          >
+            @if (!failed().has(img.url)) {
+              <img
+                [src]="img.url"
+                alt=""
+                width="96"
+                height="72"
+                loading="lazy"
+                (error)="markFailed(img.url)"
+              />
+            }
+          </button>
+        </li>
+      }
+    </ul>
+  }
+</div>
+
+<dialog
+  #lightbox
+  class="lightbox"
+  [attr.aria-label]="'תמונות: ' + name()"
+  (click)="onLightboxClick($event)"
+  (keydown)="onLightboxKey($event)"
+  (close)="onLightboxClosed()"
+>
+  <button type="button" class="close" aria-label="סגירה" (click)="close()">✕</button>
+  @if (image && !failed().has(image.url)) {
+    <img
+      class="big"
+      [src]="image.url"
+      [alt]="image.alt ?? name()"
+      (pointerdown)="onPointerDown($event)"
+      (pointerup)="onPointerUp($event)"
+    />
+  }
+  @if (images().length > 1) {
+    <button type="button" class="nav prev" aria-label="התמונה הקודמת" (click)="show(index() - 1)">
+      ›
+    </button>
+    <button type="button" class="nav next" aria-label="התמונה הבאה" (click)="show(index() + 1)">
+      ‹
+    </button>
+    <p class="counter" aria-live="polite">{{ index() + 1 }} / {{ images().length }}</p>
+  }
+</dialog>

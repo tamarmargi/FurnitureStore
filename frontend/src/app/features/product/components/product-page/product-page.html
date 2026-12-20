@@ -1,0 +1,124 @@
+@switch (state.status()) {
+  @case ('notFound') {
+    <app-not-found-page />
+    @if (state.similar().length) {
+      <section class="container similar" aria-labelledby="similar-title">
+        <h2 id="similar-title">מוצרים דומים</h2>
+        <ul class="grid">
+          @for (item of state.similar(); track item.id) {
+            <li><app-product-card [product]="item" /></li>
+          }
+        </ul>
+      </section>
+    }
+  }
+  @case ('error') {
+    <div class="container message" role="alert">
+      <p>לא הצלחנו לטעון את המוצר. בדקו את החיבור ונסו שוב.</p>
+      <a class="btn btn-primary" [routerLink]="links.home">לדף הבית</a>
+    </div>
+  }
+  @case ('loading') {
+    <div class="container page" aria-busy="true">
+      <div class="skeleton pic"></div>
+      <div class="skeleton-lines">
+        <span class="skeleton line wide"></span>
+        <span class="skeleton line"></span>
+        <span class="skeleton line short"></span>
+      </div>
+    </div>
+  }
+  @case ('ready') {
+    @let p = state.product()!;
+    <div class="container">
+      <nav aria-label="פירורי לחם">
+        <ol class="crumbs">
+          <li><a [routerLink]="links.home">עמוד הבית</a></li>
+          @for (crumb of p.breadcrumbs; track crumb.id) {
+            <li>
+              <a [routerLink]="categoryLink(crumb.path)">{{ crumb.name }}</a>
+            </li>
+          }
+          <li aria-current="page">{{ p.name }}</li>
+        </ol>
+      </nav>
+
+      <div class="page">
+        <div class="media">
+          <app-gallery [images]="p.images" [name]="p.name" [optionId]="state.imageOptionId()" />
+          @if (label(); as l) {
+            <span class="tag" [class]="'tag tag-' + l.key">{{ l.text }}</span>
+          }
+        </div>
+
+        <div class="info">
+          <h1>{{ p.name }}</h1>
+          <p class="meta">
+            מק"ט <span dir="ltr">{{ state.variant()?.sku ?? p.sku }}</span>
+            @if (!p.isPriceOnRequest) {
+              ·
+              @if (soldOut()) {
+                <span class="stock out">אזל מהמלאי</span>
+              } @else if (state.variant()?.isMadeToOrder) {
+                <span class="stock">בייצור לפי הזמנה</span>
+              } @else {
+                <span class="stock">במלאי</span>
+              }
+            }
+          </p>
+
+          <app-price-box
+            [priceOnRequest]="p.isPriceOnRequest"
+            [price]="state.price()"
+            [regularPrice]="state.regularPrice()"
+            [minPrice]="p.price"
+            [maxPrice]="p.maxPrice"
+          />
+
+          <hr />
+
+          <app-variant-picker
+            [attributes]="p.variantAttributes"
+            [variants]="p.variants"
+            [selection]="state.selection()"
+            [priceGroups]="p.priceOptions"
+            [priceSelection]="state.priceOptions()"
+            [addons]="p.addons"
+            [addonIds]="state.addonIds()"
+            [showPrices]="!p.isPriceOnRequest"
+            (chosen)="state.choose($event.attributeId, $event.optionId)"
+            (priceChosen)="state.choosePriceOption($event.attributeId, $event.optionId)"
+            (addonToggled)="state.toggleAddon($event)"
+          />
+
+          @if (p.isPriceOnRequest) {
+            <div class="quote">
+              <p>הדגם מיוצר לפי הזמנה, והמחיר נקבע לפי המידות והבחירות.</p>
+              <a class="btn btn-buy" [routerLink]="links.contact">לקבלת הצעת מחיר</a>
+            </div>
+          } @else {
+            <app-add-to-cart
+              [canBuy]="state.canBuy()"
+              [soldOut]="soldOut()"
+              [price]="state.price()"
+              [quantity]="state.quantity()"
+              [status]="state.addStatus()"
+              [error]="state.addError()"
+              (quantityChanged)="state.setQuantity($event)"
+              (add)="state.addToCart()"
+              (continueShopping)="state.dismissAdded()"
+            />
+          }
+
+          @if (p.videoUrl) {
+            <a class="video" [href]="p.videoUrl" target="_blank" rel="noopener"
+              >▶ צפייה בסרטון של המוצר</a
+            >
+          }
+        </div>
+      </div>
+
+      <app-product-tabs class="tabs" [product]="p" [leadTime]="state.leadTime()" />
+    </div>
+  }
+}

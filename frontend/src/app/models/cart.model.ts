@@ -3,3 +3,11 @@ export interface CartSummary {
   itemCount: number;
   total: number;
 }
+
+/** POST /api/cart/items: the variant, quantity, chosen price options (one per group) and add-ons. */
+export interface AddCartItemRequest {
+  variantId: number;
+  quantity: number;
+  priceOptionIds: number[];
+  addonIds: number[];
+}

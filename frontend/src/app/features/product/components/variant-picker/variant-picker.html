@@ -1,0 +1,88 @@
+@for (attribute of attributes(); track attribute.id) {
+  <fieldset class="group">
+    <legend class="title">
+      {{ attribute.name }}:
+      <span class="value">{{ chosenLabels()[attribute.id] }}</span>
+    </legend>
+    <div class="options" [class.swatches]="isSwatch(attribute.options)">
+      @for (option of attribute.options; track option.id) {
+        <button
+          type="button"
+          [class]="isSwatch(attribute.options) ? 'swatch' : 'chip'"
+          [class.on]="selection()[attribute.id] === option.id"
+          [class.soldout]="!option.isAvailable"
+          [class.faded]="option.isAvailable && !combinable(attribute, option)"
+          [attr.aria-disabled]="!option.isAvailable ? 'true' : null"
+          [attr.aria-pressed]="selection()[attribute.id] === option.id"
+          [attr.aria-label]="optionLabel(attribute, option)"
+          [title]="option.isAvailable ? option.label : option.label + ' · אזל מהמלאי'"
+          [style.background-color]="isSwatch(attribute.options) ? option.hexColor : null"
+          [style.background-image]="option.swatchUrl ? 'url(' + option.swatchUrl + ')' : null"
+          (click)="
+            option.isAvailable && chosen.emit({ attributeId: attribute.id, optionId: option.id })
+          "
+        >
+          @if (!isSwatch(attribute.options)) {
+            {{ option.label }}
+          }
+        </button>
+      }
+    </div>
+  </fieldset>
+}
+
+@for (group of priceGroups(); track group.attributeId) {
+  <fieldset class="group">
+    <legend class="title">
+      {{ group.name }}:
+      <span class="value">{{ chosenLabels()[group.attributeId] }}</span>
+    </legend>
+    <div class="options">
+      @for (option of group.options; track option.id) {
+        <button
+          type="button"
+          class="chip"
+          [class.on]="priceSelection()[group.attributeId] === option.id"
+          [class.soldout]="!option.isAvailable"
+          [disabled]="!option.isAvailable"
+          [attr.aria-pressed]="priceSelection()[group.attributeId] === option.id"
+          (click)="priceChosen.emit({ attributeId: group.attributeId, optionId: option.id })"
+        >
+          @if (option.hexColor || option.swatchUrl) {
+            <span
+              class="dot"
+              aria-hidden="true"
+              [style.background-color]="option.hexColor"
+              [style.background-image]="option.swatchUrl ? 'url(' + option.swatchUrl + ')' : null"
+            ></span>
+          }
+          {{ option.label }}
+          @if (showPrices() && option.priceDelta) {
+            <span class="delta">+{{ option.priceDelta | shekel }}</span>
+          }
+        </button>
+      }
+    </div>
+  </fieldset>
+}
+
+@if (addons().length) {
+  <fieldset class="group">
+    <legend class="title">תוספות</legend>
+    <div class="addons">
+      @for (addon of addons(); track addon.id) {
+        <label class="addon">
+          <input
+            type="checkbox"
+            [checked]="addonIds().includes(addon.id)"
+            (change)="addonToggled.emit(addon.id)"
+          />
+          <span class="name">{{ addon.name }}</span>
+          @if (showPrices() && addon.priceDelta) {
+            <span class="delta">+{{ addon.priceDelta | shekel }}</span>
+          }
+        </label>
+      }
+    </div>
+  </fieldset>
+}

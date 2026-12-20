@@ -1,0 +1,189 @@
+@use 'styles/breakpoints' as bp;
+
+.crumbs {
+  list-style: none;
+  margin: 0;
+  padding: 16px 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  font-size: 13px;
+  color: var(--mut);
+  li + li::before {
+    content: '›';
+    margin-inline: 6px;
+  }
+  li[aria-current] {
+    color: var(--ink);
+    font-weight: 600;
+  }
+  a:hover {
+    color: var(--g7);
+  }
+}
+
+.page {
+  display: grid;
+  gap: 24px;
+  padding-block: 18px 28px;
+}
+
+.media {
+  position: relative;
+  min-width: 0;
+}
+
+.tag {
+  position: absolute;
+  top: 12px;
+  inset-inline-start: 12px;
+  font-size: 13px;
+  font-weight: 800;
+  padding: 5px 14px;
+  border-radius: 99px;
+  background: var(--g7);
+  color: var(--white);
+  pointer-events: none;
+}
+
+.tag-Sale {
+  background: var(--au4);
+  color: var(--g9);
+}
+
+.tag-BestSeller {
+  background: var(--g9);
+  color: var(--au2);
+}
+
+.tag-OutOfStock {
+  background: #5e6b6b;
+}
+
+.info {
+  display: grid;
+  gap: 14px;
+  align-content: start;
+  min-width: 0;
+}
+
+h1 {
+  font-size: clamp(1.7rem, 4vw, 2.3rem);
+}
+
+.meta {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--mut);
+}
+
+.stock {
+  color: var(--g5);
+  font-weight: 700;
+  &.out {
+    color: var(--danger);
+  }
+}
+
+hr {
+  border: 0;
+  border-top: 1px solid var(--line);
+  margin: 2px 0;
+}
+
+.quote {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  border-radius: var(--radius-sm);
+  background: var(--au1);
+  p {
+    margin: 0;
+    color: var(--ink);
+  }
+  .btn {
+    justify-self: start;
+  }
+}
+
+.video {
+  justify-self: start;
+  color: var(--g7);
+  font-weight: 700;
+}
+
+.tabs {
+  display: block;
+  padding-bottom: 48px;
+}
+
+.similar {
+  display: grid;
+  gap: 18px;
+  padding-bottom: 56px;
+}
+
+.grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px 14px;
+}
+
+.message {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding-block: 64px;
+  text-align: center;
+  color: var(--mut);
+}
+
+.skeleton {
+  display: block;
+  border-radius: 8px;
+  background: linear-gradient(90deg, var(--g0) 25%, var(--g1) 50%, var(--g0) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s infinite linear;
+  &.pic {
+    aspect-ratio: 4 / 3;
+    border-radius: 18px;
+  }
+}
+
+.skeleton-lines {
+  display: grid;
+  gap: 12px;
+  align-content: start;
+}
+
+.line {
+  height: 18px;
+  &.wide {
+    height: 34px;
+    width: 80%;
+  }
+  &.short {
+    width: 40%;
+  }
+}
+
+@keyframes shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@media (min-width: 640px) {
+  .grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: bp.$desktop) {
+  .page {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    gap: 40px;
+  }
+}

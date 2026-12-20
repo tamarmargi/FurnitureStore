@@ -1,0 +1,107 @@
+@let p = product();
+
+<div class="tabs" role="tablist" aria-label="מידע על המוצר">
+  @for (section of sections(); track section.id; let i = $index) {
+    <button
+      type="button"
+      role="tab"
+      class="tab"
+      [id]="'tab-' + section.id"
+      [attr.aria-selected]="current() === section.id"
+      [attr.aria-controls]="'panel-' + section.id"
+      [tabindex]="current() === section.id ? 0 : -1"
+      (click)="active.set(section.id)"
+      (keydown)="onTabKey($event, i)"
+    >
+      {{ section.title }}
+    </button>
+  }
+</div>
+@for (section of sections(); track section.id) {
+  <div
+    class="panel desktop"
+    role="tabpanel"
+    [id]="'panel-' + section.id"
+    [attr.aria-labelledby]="'tab-' + section.id"
+    [hidden]="current() !== section.id"
+  >
+    <ng-container
+      [ngTemplateOutlet]="content"
+      [ngTemplateOutletContext]="{ $implicit: section.id }"
+    />
+  </div>
+}
+
+<div class="accordion">
+  @for (section of sections(); track section.id; let first = $first) {
+    <details [open]="first">
+      <summary>{{ section.title }}</summary>
+      <div class="panel">
+        <ng-container
+          [ngTemplateOutlet]="content"
+          [ngTemplateOutletContext]="{ $implicit: section.id }"
+        />
+      </div>
+    </details>
+  }
+</div>
+
+<ng-template #content let-id>
+  @switch (id) {
+    @case ('description') {
+      @if (p.shortLine) {
+        <p class="lead">{{ p.shortLine }}</p>
+      }
+      @if (p.description) {
+        <p class="text">{{ p.description }}</p>
+      }
+    }
+    @case ('specs') {
+      <dl class="specs">
+        @if (dimensions(); as dims) {
+          <div>
+            <dt>מידות (רוחב × עומק × גובה)</dt>
+            <dd>{{ dims }}</dd>
+          </div>
+        }
+        @for (spec of p.specs; track spec.code) {
+          <div>
+            <dt>{{ spec.name }}</dt>
+            <dd>{{ spec.value }}</dd>
+          </div>
+        }
+        @if (p.brand) {
+          <div>
+            <dt>מותג</dt>
+            <dd>{{ p.brand.name }}</dd>
+          </div>
+        }
+        <div>
+          <dt>מק"ט</dt>
+          <dd dir="ltr">{{ p.sku }}</dd>
+        </div>
+      </dl>
+    }
+    @case ('care') {
+      <p class="text">{{ p.careInstructions }}</p>
+    }
+    @case ('lead') {
+      <p class="text">
+        זמן אספקה משוער: {{ leadTimeText() }}. נציג החנות יתקשר לתאם את יום ההובלה.
+      </p>
+    }
+    @case ('delivery') {
+      <p class="text">
+        @if (p.deliveryFee > 0) {
+          מחיר ההובלה למוצר הזה: {{ p.deliveryFee | shekel }} לכל יחידה. הסכום מחושב בסל.
+        } @else {
+          ההובלה למוצר הזה ללא תשלום.
+        }
+        מועד ההובלה מתואם בטלפון אחרי ההזמנה.
+      </p>
+    }
+    @case ('warranty') {
+      <p class="text">אחריות {{ p.warrantyYears }} שנים.</p>
+    }
+  }
+</ng-template>

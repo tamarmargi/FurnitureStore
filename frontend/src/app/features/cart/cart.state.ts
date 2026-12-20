@@ -10,6 +10,11 @@ export class CartState {
 
   readonly summary = this.current.asReadonly();
 
+  /** מעדכן את התג בכותרת מתשובה שכבר הגיעה מהשרת (למשל אחרי הוספה לסל), בלי קריאה נוספת. */
+  update(cart: CartSummary): void {
+    this.current.set({ itemCount: cart.itemCount, total: cart.total });
+  }
+
   /** טוען מחדש את סיכום הסל. בכישלון התג פשוט לא מוצג. */
   refresh(): void {
     this.cartApi.getSummary().subscribe({

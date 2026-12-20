@@ -325,8 +325,9 @@ public sealed class AdminProductsApiTests(ApiFixture fixture) : IAsyncLifetime
         foreach (var slug in new[] { $"{_tag}-X".ToLowerInvariant(), oldSlug })
         {
             var page = await site.GetAsync($"/api/products/{slug}");
-            Assert.Equal(HttpStatusCode.MovedPermanently, page.StatusCode);
-            Assert.Equal($"/category/{category.Path}", page.Headers.Location!.OriginalString);
+            Assert.Equal(HttpStatusCode.NotFound, page.StatusCode);
+            var body = await page.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>();
+            Assert.Equal($"/category/{category.Path}", body.GetProperty("movedTo").GetString());
         }
     }
 

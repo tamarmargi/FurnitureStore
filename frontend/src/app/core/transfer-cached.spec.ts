@@ -28,7 +28,7 @@ describe('TransferCache', () => {
     expect(await firstValueFrom(browser.wrap('k', of({ n: 2 })))).toEqual({ n: 2 });
   });
 
-  it('passes a server failure on, so the browser shows the same error page', async () => {
+  it('passes a server failure on with its body, so the browser shows the same error page', async () => {
     const state = new TransferState();
     const failure = new ApiError(400, 'הקלט אינו תקין.', null, { Category: ['x'] }, 't1', {
       raw: true,
@@ -49,7 +49,7 @@ describe('TransferCache', () => {
       status: 400,
       errors: { Category: ['x'] },
       traceId: 't1',
-      body: null,
+      body: { raw: true },
     });
   });
 });

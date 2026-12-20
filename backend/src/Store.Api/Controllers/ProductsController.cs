@@ -33,7 +33,8 @@ public sealed class ProductsController(ICatalogQueryService catalog) : Controlle
     /// <summary>
     /// עמוד מוצר לפי Slug (R3, F06–F09). 200 עם המוצר ומטריצת הווריאציות המלאה. 301 ל-Slug הנוכחי כשהכתובת השתנתה,
     /// או לעמוד הקטגוריה כשהמוצר נמחק (D38).
-    /// 404 עם ProblemDetails "המוצר אינו זמין" ו-similarProducts כשהמוצר לא קיים או לא מוצג.
+    /// 404 עם ProblemDetails "המוצר אינו זמין" ו-similarProducts כשהמוצר לא קיים או לא מוצג, ועם movedTo (כתובת
+    /// הקטגוריה באתר) כשהמוצר נמחק (D38, D51).
     /// </summary>
     [HttpGet("{slug}")]
     [ProducesResponseType(StatusCodes.Status301MovedPermanently)]
@@ -44,18 +45,23 @@ public sealed class ProductsController(ICatalogQueryService catalog) : Controlle
         {
             ProductPageResult.Found f => Ok(f.Product),
             ProductPageResult.Moved m => RedirectPermanent($"/api/products/{Uri.EscapeDataString(m.Slug)}"),
-            // כתובת של האתר (לא של ה-API), למשל הקטגוריה של מוצר שנמחק. ה-SSR מעביר את ההפניה לדפדפן (T-50).
-            ProductPageResult.MovedTo t => RedirectPermanent(t.Path),
+            // כתובת של האתר (לא של ה-API), למשל הקטגוריה של מוצר שנמחק: 404 עם movedTo, ולא 301, כי fetch היה עוקב
+            // אחרי הפניה לנתיב שאינו API בעצמו (D51). האתר עונה ללקוח 301 לכתובת הזו.
+            ProductPageResult.MovedTo t => ProductNotFound([], t.Path),
             ProductPageResult.NotFound n => ProductNotFound(n.SimilarProducts),
             _ => throw new InvalidOperationException("Unhandled product page result."),
         };
     }
 
-    /// <summary>404 בפורמט ProblemDetails, עם המוצרים הדומים כשדה נוסף.</summary>
-    private ObjectResult ProductNotFound(IReadOnlyList<ProductCardDto> similarProducts)
+    /// <summary>404 בפורמט ProblemDetails, עם המוצרים הדומים, ו-movedTo (כתובת באתר) כשהמוצר נמחק ויש לאן להפנות.</summary>
+    private ObjectResult ProductNotFound(IReadOnlyList<ProductCardDto> similarProducts, string? movedTo = null)
     {
         var problem = ProblemDetailsFactory.CreateProblemDetails(HttpContext, StatusCodes.Status404NotFound, "המוצר אינו זמין.");
         problem.Extensions["similarProducts"] = similarProducts;
+        if (movedTo is not null)
+        {
+            problem.Extensions["movedTo"] = movedTo;
+        }
         return new ObjectResult(problem)
         {
             StatusCode = StatusCodes.Status404NotFound,

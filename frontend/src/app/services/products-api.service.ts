@@ -3,6 +3,7 @@ import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { ProductList } from '../models/facets.model';
 import { ProductQuery, SORT_OPTIONS } from '../models/product-query.model';
+import { ProductDetails } from '../models/product-details.model';
 import { Suggestions } from '../models/suggestion.model';
 import { SKIP_LOADING } from '../core/loading.interceptor';
 
@@ -19,6 +20,11 @@ export class ProductsApiService {
     return this.http.get<ProductList>('/api/products', {
       params: toApiParams(query, page, pageSize),
     });
+  }
+
+  /** מחזיר עמוד מוצר לפי ה-Slug, עם מטריצת הווריאציות המלאה. 404 כשהמוצר לא קיים או מוסתר. */
+  getProduct(slug: string): Observable<ProductDetails> {
+    return this.http.get<ProductDetails>(`/api/products/${encodeURIComponent(slug)}`);
   }
 
   /** הצעות לחיפוש בזמן הקלדה (לפחות 2 תווים), כקריאת רקע בלי פס הטעינה העליון. */
