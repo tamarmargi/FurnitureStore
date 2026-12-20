@@ -11,7 +11,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
-import { filter, skip } from 'rxjs';
+import { filter, map, skip } from 'rxjs';
 import { AuthService } from './core/auth.service';
 import { LoadingBar } from './core/layout/loading-bar/loading-bar';
 import { DEFAULT_STORE_NAME, LayoutState } from './core/layout/layout.state';
@@ -46,7 +46,7 @@ export class App {
   protected readonly mobileMenuOpen = signal(false);
   private readonly main = viewChild.required<ElementRef<HTMLElement>>('main');
 
-  /** אחרי ה-hydration טוען את הסל ואת המשתמש, ובכל מעבר עמוד מעביר את הפוקוס לתוכן הראשי. */
+  /** אחרי ה-hydration טוען את הסל ואת המשתמש, ובמעבר לעמוד חדש (לא בשינוי סינון) מעביר את הפוקוס לתוכן הראשי. */
   constructor() {
     afterNextRender(() => {
       this.cart.refresh();
@@ -55,10 +55,15 @@ export class App {
 
     // After moving to another page (not the first load), focus goes to the content so a screen reader announces
     // the new page instead of staying on the link that was pressed.
-    inject(Router)
-      .events.pipe(
+    const router = inject(Router);
+    router.events
+      .pipe(
         filter((e) => e instanceof NavigationEnd),
+        // A filter, sort or "טען עוד" change (scroll: 'manual', D49) stays on the same page, and focus stays on the
+        // control that was used, so several filters can be picked one after another.
+        map(() => router.currentNavigation()?.extras.scroll !== 'manual'),
         skip(1),
+        filter((newPage) => newPage),
         takeUntilDestroyed(inject(DestroyRef)),
       )
       .subscribe(() => this.main().nativeElement.focus({ preventScroll: true }));

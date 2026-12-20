@@ -18,6 +18,8 @@ export const appConfig: ApplicationConfig = {
     provideRouter(
       routes,
       withComponentInputBinding(),
+      // A new page starts at the top and Back returns to the saved position. Filter, sort and "טען עוד"
+      // navigations opt out with scroll: 'manual' (CatalogListState), so the page stays where it is (D49).
       withInMemoryScrolling({ scrollPositionRestoration: 'enabled', anchorScrolling: 'enabled' }),
     ),
     // Data for hydration goes through transferCached (core/transfer-cached.ts), not the automatic HTTP cache.

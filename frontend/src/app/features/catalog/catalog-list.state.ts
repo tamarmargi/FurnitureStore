@@ -266,12 +266,14 @@ export class CatalogListState {
     this.status.set(unknownCategory && !this.context().saleMode ? 'notFound' : 'error');
   }
 
-  /** מעדכן את הכתובת לפי השאילתה; הרשימה נטענת מחדש כשהכתובת משתנה. */
+  /** מעדכן את הכתובת לפי השאילתה בלי לגלול את העמוד; הרשימה נטענת מחדש כשהכתובת משתנה. */
   private navigate(query: ProductQuery, replaceUrl = false): void {
     this.router.navigate([], {
       relativeTo: this.route,
       queryParams: toQueryParams(query, this.context()),
       replaceUrl,
+      // Stay where the visitor is: picking several filters, sorting or loading more must not jump to the top (D49).
+      scroll: 'manual',
     });
   }
 

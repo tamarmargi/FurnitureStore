@@ -15,7 +15,8 @@ const SKELETONS = 8;
 
 /**
  * The product grid: skeleton cards while the first page loads, then the cards. After "טען עוד" the keyboard focus
- * moves to the first new card, so keyboard and screen-reader users continue from where the new products start.
+ * moves to the first new card (D49), scrolling only if that card is off screen, so keyboard and screen-reader users
+ * continue from where the new products start and the page otherwise stays where it was.
  */
 @Component({
   selector: 'app-product-grid',
@@ -36,15 +37,17 @@ export class ProductGrid {
   protected readonly eagerCards = EAGER_CARDS;
   protected readonly skeletons = Array.from({ length: SKELETONS }, (_, i) => i);
 
-  /** אחרי "טען עוד" מעביר את הפוקוס לקישור של הכרטיס החדש הראשון. */
+  /** אחרי "טען עוד" מעביר את הפוקוס לכרטיס החדש הראשון, וגולל רק אם הכרטיס מחוץ למסך. */
   constructor() {
     afterRenderEffect(() => {
       const index = this.firstNewIndex();
       if (index === null) return;
-      this.host.nativeElement
+      const link = this.host.nativeElement
         .querySelectorAll<HTMLAnchorElement>('app-product-card a.link')
-        .item(index)
-        ?.focus({ preventScroll: false });
+        .item(index);
+      link?.focus({ preventScroll: true });
+      // Scrolls only if the card is off screen, and then just enough to show it, so focus is never hidden.
+      link?.scrollIntoView({ block: 'nearest' });
     });
   }
 }

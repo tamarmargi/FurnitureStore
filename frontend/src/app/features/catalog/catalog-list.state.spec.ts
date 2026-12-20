@@ -150,7 +150,7 @@ describe('CatalogListState', () => {
     expect(state.firstNewIndex()).toBe(16);
     expect(navigate).toHaveBeenCalledWith(
       [],
-      expect.objectContaining({ queryParams: { page: 2 }, replaceUrl: true }),
+      expect.objectContaining({ queryParams: { page: 2 }, replaceUrl: true, scroll: 'manual' }),
     );
 
     // The router then reports the new address: the products are already there, so nothing is fetched again.
