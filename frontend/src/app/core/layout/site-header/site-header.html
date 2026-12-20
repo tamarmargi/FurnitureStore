@@ -17,19 +17,7 @@
     </picture>
   </a>
 
-  <form class="search" role="search" (ngSubmit)="search()">
-    <label for="site-search" class="visually-hidden">חיפוש באתר</label>
-    <app-icon name="search" />
-    <input
-      id="site-search"
-      name="q"
-      type="search"
-      autocomplete="off"
-      maxlength="100"
-      placeholder='חיפוש דגם, קטגוריה או מק"ט…'
-      [(ngModel)]="query"
-    />
-  </form>
+  <app-search-box class="search" />
 
   <div class="actions">
     <a class="account" [routerLink]="signedIn() ? links.account : links.login">

@@ -11,20 +11,38 @@ const ATTR_TOKEN =
 const MAX_PRICE = 99_999_999.99;
 const CATEGORY_PATH = /^[a-z0-9-]+(\/[a-z0-9-]+){0,2}$/;
 
-/** Where the list is shown: a category page (category from the address path) or the sale page (F05). */
+/**
+ * Where the list is shown: a category page (category from the address path), the sale page (F05) or the search
+ * results (T-22). On the sale and search pages the category is a filter in the query string.
+ */
 export interface CatalogContext {
   category: string | null;
   saleMode: boolean;
+  searchMode?: boolean;
+}
+
+/** בעמוד המבצעים ובחיפוש הקטגוריה היא מסנן בכתובת (?category=), ולא חלק מהנתיב. */
+export function categoryIsFilter(context: CatalogContext): boolean {
+  return context.saleMode || context.searchMode === true;
+}
+
+/** מיון ברירת המחדל: "הכי מתאים" בחיפוש, "מומלץ" בכל השאר. */
+export function defaultSort(context: CatalogContext): SortKey {
+  return context.searchMode ? 'relevance' : 'recommended';
 }
 
 /** קורא את השאילתה מכתובת העמוד, ומתעלם בשקט מערכים לא תקינים (כתובת שנערכה ידנית לא שוברת את העמוד). */
 export function parseQuery(params: ParamMap, context: CatalogContext): ProductQuery {
   const q = params.get('q')?.trim().slice(0, 100) || null;
-  const category = context.saleMode ? validCategory(params.get('category')) : context.category;
+  const category = categoryIsFilter(context)
+    ? validCategory(params.get('category'))
+    : context.category;
   const sortParam = params.get('sort');
-  const sort: SortKey = SORT_OPTIONS.some((o) => o.key === sortParam)
-    ? (sortParam as SortKey)
-    : 'recommended';
+  // "הכי מתאים" needs a search text; elsewhere it falls back to the page's default.
+  const allowed =
+    SORT_OPTIONS.some((o) => o.key === sortParam) &&
+    (sortParam !== 'relevance' || !!context.searchMode);
+  const sort: SortKey = allowed ? (sortParam as SortKey) : defaultSort(context);
   const page = Number.parseInt(params.get('page') ?? '1', 10);
   return {
     category,
@@ -49,7 +67,7 @@ export function parseQuery(params: ParamMap, context: CatalogContext): ProductQu
 /** הופך את השאילתה לפרמטרים של הכתובת, רק מה שלא ברירת מחדל, כדי שהקישור יהיה קצר וניתן לשיתוף. */
 export function toQueryParams(query: ProductQuery, context: CatalogContext): Params {
   const params: Params = {};
-  if (context.saleMode && query.category) params['category'] = query.category;
+  if (categoryIsFilter(context) && query.category) params['category'] = query.category;
   if (query.q) params['q'] = query.q;
   if (query.priceMin !== null) params['priceMin'] = query.priceMin;
   if (query.priceMax !== null) params['priceMax'] = query.priceMax;
@@ -57,7 +75,7 @@ export function toQueryParams(query: ProductQuery, context: CatalogContext): Par
   if (query.brand.length) params['brand'] = query.brand;
   if (query.inStock) params['inStock'] = 'true';
   if (query.onSale && !context.saleMode) params['onSale'] = 'true';
-  if (query.sort !== 'recommended') params['sort'] = query.sort;
+  if (query.sort !== defaultSort(context)) params['sort'] = query.sort;
   if (query.page > 1) params['page'] = query.page;
   return params;
 }
@@ -108,11 +126,11 @@ export function rangeOf(
   return { min: price(min ?? null), max: price(max ?? null) };
 }
 
-/** מנקה את כל המסננים ומשאיר רק את הקטגוריה (בעמוד קטגוריה), החיפוש והמיון. */
+/** מנקה את כל המסננים ומשאיר רק את הקטגוריה (בעמוד קטגוריה), טקסט החיפוש והמיון. */
 export function clearFilters(query: ProductQuery, context: CatalogContext): ProductQuery {
   return {
     ...query,
-    category: context.saleMode ? null : query.category,
+    category: categoryIsFilter(context) ? null : query.category,
     priceMin: null,
     priceMax: null,
     attr: [],
@@ -131,7 +149,7 @@ export function activeFilterCount(query: ProductQuery, context: CatalogContext):
     (query.priceMin !== null || query.priceMax !== null ? 1 : 0) +
     (query.inStock ? 1 : 0) +
     (query.onSale && !context.saleMode ? 1 : 0) +
-    (context.saleMode && query.category ? 1 : 0)
+    (categoryIsFilter(context) && query.category ? 1 : 0)
   );
 }
 

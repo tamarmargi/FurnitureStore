@@ -11,26 +11,34 @@
   />
 
   <div class="container body">
-    <aside class="side" aria-label="סינון מוצרים">
-      <ng-container [ngTemplateOutlet]="filters" />
-    </aside>
+    @if (!emptySearch()) {
+      <aside class="side" aria-label="סינון מוצרים">
+        <ng-container [ngTemplateOutlet]="filters" />
+      </aside>
+    }
 
     <div class="main">
-      <div class="toolbar">
-        <button
-          type="button"
-          class="btn btn-outline btn-sm filters-btn"
-          aria-haspopup="dialog"
-          [attr.aria-expanded]="filtersOpen()"
-          (click)="openFilters()"
-        >
-          סינון
-          @if (list.activeCount()) {
-            <span class="badge">{{ list.activeCount() }}</span>
-          }
-        </button>
-        <app-sort-select [value]="list.query().sort" (changed)="list.setSort($event)" />
-      </div>
+      @if (!emptySearch()) {
+        <div class="toolbar">
+          <button
+            type="button"
+            class="btn btn-outline btn-sm filters-btn"
+            aria-haspopup="dialog"
+            [attr.aria-expanded]="filtersOpen()"
+            (click)="openFilters()"
+          >
+            סינון
+            @if (list.activeCount()) {
+              <span class="badge">{{ list.activeCount() }}</span>
+            }
+          </button>
+          <app-sort-select
+            [value]="list.query().sort"
+            [searchMode]="searchMode()"
+            (changed)="list.setSort($event)"
+          />
+        </div>
+      }
 
       <app-active-filters [chips]="list.chips()" (clearAll)="list.clearAll()" />
 
@@ -49,15 +57,36 @@
           </div>
         }
         @default {
-          @if (list.status() === 'ready' && !list.items().length) {
+          @if (emptySearch()) {
             <div class="message">
-              <p>לא נמצאו מוצרים שמתאימים לסינון.</p>
-              @if (list.activeCount()) {
-                <button type="button" class="btn btn-primary" (click)="list.clearAll()">
-                  ניקוי הסינון
-                </button>
-              }
+              <p>הקלידו בשורת החיפוש שם של דגם, סוג רהיט או מק"ט.</p>
             </div>
+          } @else if (list.status() === 'ready' && !list.items().length) {
+            @if (searchMode() && !list.activeCount()) {
+              <div class="message no-results">
+                <p>
+                  לא מצאנו מוצרים עבור <strong>"{{ list.query().q }}"</strong>. כדאי לבדוק את הכתיב,
+                  לנסות מילה אחרת, או לעבור לאחד החדרים:
+                </p>
+                <ul class="rooms">
+                  @for (room of rooms(); track room.link) {
+                    <li>
+                      <a class="room" [routerLink]="room.link">{{ room.label }}</a>
+                    </li>
+                  }
+                </ul>
+                <p>לא מצאתם? <a class="contact" [routerLink]="links.contact">שאלו אותנו</a></p>
+              </div>
+            } @else {
+              <div class="message">
+                <p>לא נמצאו מוצרים שמתאימים לסינון.</p>
+                @if (list.activeCount()) {
+                  <button type="button" class="btn btn-primary" (click)="list.clearAll()">
+                    ניקוי הסינון
+                  </button>
+                }
+              </div>
+            }
           } @else {
             <div
               class="results"

@@ -15,13 +15,22 @@ export function categoryMatcher(segments: UrlSegment[]): UrlMatchResult | null {
 const loadCatalogPage = () =>
   import('./components/catalog-page/catalog-page').then((m) => m.CatalogPage);
 
-/** Category pages and the sale page share one component (T-21); data.saleMode switches to the sale list. */
+/**
+ * Category pages, the sale page and the search results share one component (T-21, T-22); data.saleMode and
+ * data.searchMode switch the list.
+ */
 export const catalogRoutes: Routes = [
   { matcher: categoryMatcher, loadComponent: loadCatalogPage },
   {
     path: 'sale',
     title: 'מבצעים · פיניש',
     data: { saleMode: true },
+    loadComponent: loadCatalogPage,
+  },
+  {
+    path: 'search',
+    title: 'חיפוש · פיניש',
+    data: { searchMode: true },
     loadComponent: loadCatalogPage,
   },
 ];

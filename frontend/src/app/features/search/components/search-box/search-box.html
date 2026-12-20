@@ -1,0 +1,81 @@
+<form class="search" role="search" (submit)="$event.preventDefault(); search()">
+  <label for="site-search" class="visually-hidden">חיפוש באתר</label>
+  <app-icon name="search" />
+  <input
+    #field
+    id="site-search"
+    name="q"
+    type="search"
+    role="combobox"
+    autocomplete="off"
+    maxlength="100"
+    placeholder='חיפוש דגם, קטגוריה או מק"ט…'
+    aria-autocomplete="list"
+    aria-controls="site-search-list"
+    [attr.aria-expanded]="expanded()"
+    [attr.aria-activedescendant]="expanded() ? activeId() : null"
+    [value]="text()"
+    (input)="onInput($any($event.target).value)"
+    (keydown)="onKeydown($event)"
+    (focus)="onFocus()"
+  />
+  @if (state.loading()) {
+    <span class="spinner" aria-hidden="true"></span>
+  }
+</form>
+
+<ul
+  id="site-search-list"
+  class="panel"
+  role="listbox"
+  aria-label="הצעות לחיפוש"
+  [hidden]="!expanded()"
+  (pointerdown)="$event.preventDefault()"
+>
+  @for (option of options(); track option.id; let i = $index) {
+    <li
+      [id]="option.id"
+      role="option"
+      class="option"
+      [class]="'option ' + option.kind"
+      [class.active]="i === activeIndex()"
+      [attr.aria-selected]="i === activeIndex()"
+      (click)="choose(option)"
+      (pointerenter)="activeIndex.set(i)"
+    >
+      @switch (option.kind) {
+        @case ('category') {
+          <app-icon name="search" />
+          <span class="label">{{ option.label }}</span>
+          <span class="hint">קטגוריה</span>
+        }
+        @case ('product') {
+          <span class="thumb">
+            @if (option.imageUrl) {
+              <img
+                [src]="option.imageUrl"
+                alt=""
+                width="48"
+                height="36"
+                loading="lazy"
+                (error)="$any($event.target).hidden = true"
+              />
+            }
+          </span>
+          <span class="label">{{ option.label }}</span>
+          <span class="price">
+            {{ option.isPriceOnRequest ? 'מחיר לפי הצעה' : (option.price | shekel) }}
+          </span>
+        }
+        @case ('all') {
+          @if (!hasProducts()) {
+            <span class="empty">לא מצאנו הצעות.</span>
+          }
+          <span class="label">{{ option.label }} ←</span>
+        }
+      }
+    </li>
+  }
+</ul>
+
+<p class="visually-hidden" aria-live="polite">{{ announcement() }}</p>

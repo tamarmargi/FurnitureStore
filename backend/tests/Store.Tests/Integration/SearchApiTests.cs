@@ -67,6 +67,49 @@ public sealed class SearchApiTests(ApiFixture fixture, ITestOutputHelper output)
         Assert.All(result.Items, i => Assert.Contains(model, i.Name));
     }
 
+    /// <summary>
+    /// "הכי מתאים" (T-22) הוא מיון ברירת המחדל בחיפוש: מוצר שהמק"ט שלו מתחיל במה שהוקלד מופיע ראשון, והתוצאות זהות
+    /// לאלה של sort=relevance מפורש.
+    /// </summary>
+    [Fact]
+    public async Task Relevance_IsDefault_AndPutsSkuMatchFirst()
+    {
+        string sku;
+        await using (var db = fixture.CreateDbContext())
+        {
+            sku = await db.Products.Where(p => p.Status == ProductStatus.Published && p.Sku != "")
+                .OrderBy(p => p.Id).Select(p => p.Sku).FirstAsync();
+        }
+
+        var byDefault = await SearchAsync(sku);
+        var explicitRelevance = await SearchAsync(sku, "&sort=relevance");
+
+        Assert.NotEmpty(byDefault.Items);
+        Assert.StartsWith(sku, (await SkuOfAsync(byDefault.Items[0].Id)), StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(byDefault.Items.Select(i => i.Id), explicitRelevance.Items.Select(i => i.Id));
+    }
+
+    /// <summary>בתוצאות חיפוש (בלי קטגוריה) מוצג מסנן לפי קטגוריה ראשית, עם ספירה שמתאימה לסינון בפועל.</summary>
+    [Fact]
+    public async Task Search_ShowsCategoryFacet()
+    {
+        var (_, model) = await SampleProductAsync();
+
+        var result = await SearchAsync(model);
+
+        var categories = Assert.Single(result.Facets!, f => f.Type == "category");
+        var first = categories.Values[0];
+        var filtered = await SearchAsync(model, $"&category={Uri.EscapeDataString(first.Value)}");
+        Assert.Equal(first.Count, filtered.Total);
+    }
+
+    /// <summary>המק"ט של מוצר לפי מזהה.</summary>
+    private async Task<string> SkuOfAsync(int id)
+    {
+        await using var db = fixture.CreateDbContext();
+        return await db.Products.Where(p => p.Id == id).Select(p => p.Sku).SingleAsync();
+    }
+
     /// <summary>חיפוש לפי תחילת מילה: 3 האותיות הראשונות של שם הדגם מוצאות אותו (R2: prefix).</summary>
     [Fact]
     public async Task WordPrefix_FindsProduct()

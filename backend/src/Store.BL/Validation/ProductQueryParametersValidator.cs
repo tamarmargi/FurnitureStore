@@ -13,7 +13,7 @@ public sealed partial class ProductQueryParametersValidator : PagedQueryValidato
     public const int MaxAttrFilters = 30;
     public const int MaxBrands = 20;
     public const decimal MaxPrice = 99_999_999.99m;
-    public static readonly string[] Sorts = ["recommended", "bestSelling", "price", "newest"];
+    public static readonly string[] Sorts = ["recommended", "bestSelling", "price", "newest", "relevance"];
     public static readonly string[] Directions = ["asc", "desc"];
 
     /// <summary>מגדיר את הכללים, עם עד 48 מוצרים בעמוד.</summary>

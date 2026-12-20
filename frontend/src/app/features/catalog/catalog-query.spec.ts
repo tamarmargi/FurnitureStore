@@ -143,3 +143,20 @@ describe('filter changes', () => {
     expect(filtersKey(a)).toBe(filtersKey(b));
   });
 });
+
+describe('search mode', () => {
+  const SEARCH = { category: null, saleMode: false, searchMode: true };
+
+  it('defaults to "best match", takes the category from the address, and keeps q when clearing filters', () => {
+    const query = parseQuery(convertToParamMap({ q: 'ספה', category: 'living-room' }), SEARCH);
+
+    expect(query.sort).toBe('relevance');
+    expect(query.category).toBe('living-room');
+    expect(toQueryParams(query, SEARCH)).toEqual({ q: 'ספה', category: 'living-room' });
+    expect(clearFilters(query, SEARCH)).toMatchObject({ q: 'ספה', category: null });
+  });
+
+  it('does not accept "best match" outside the search page', () => {
+    expect(parseQuery(convertToParamMap({ sort: 'relevance' }), CATEGORY).sort).toBe('recommended');
+  });
+});

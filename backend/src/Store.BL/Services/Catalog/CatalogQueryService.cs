@@ -79,6 +79,9 @@ public sealed class CatalogQueryService(
                 "bestSelling" => ProductSort.BestSelling,
                 "price" => ProductSort.Price,
                 "newest" => ProductSort.Newest,
+                "relevance" => ProductSort.Relevance,
+                // בחיפוש בלי מיון מפורש: הכי מתאים קודם (T-22).
+                null when !string.IsNullOrWhiteSpace(parameters.Q) => ProductSort.Relevance,
                 _ => ProductSort.Recommended,
             },
             Descending = parameters.Dir switch { "asc" => false, "desc" => true, _ => null },
@@ -97,13 +100,15 @@ public sealed class CatalogQueryService(
             return new ProductListDto(items, paged.Page, paged.PageSize, paged.Total, paged.HasMore, null, null);
         }
 
-        // עמוד המבצעים (F05) מרכז מוצרים מכל החדרים, ולכן מציג גם מסנן לפי קטגוריה ראשית, עם ספירה.
+        // עמוד המבצעים (F05) ועמוד תוצאות החיפוש (T-22) מרכזים מוצרים מכל החדרים, ולכן מציגים גם מסנן לפי קטגוריה
+        // ראשית, עם ספירה.
+        var countRootCategories = parameters.OnSale || filter.Search is not null;
         var filterAttributes = await GetFilterAttributesAsync(parameters.Category, allNodes, ct);
         var facets = await products.GetFacetsAsync(
-            filter, filterAttributes.Select(a => new FacetAttribute(a.Id, a.DataType)).ToList(), parameters.OnSale, ct);
+            filter, filterAttributes.Select(a => new FacetAttribute(a.Id, a.DataType)).ToList(), countRootCategories, ct);
 
         var facetDtos = FacetMapping.ToFacetDtos(filterAttributes, facets, filter, selectedBrands);
-        if (parameters.OnSale && FacetMapping.ToCategoryFacet(tree, facets.RootCategories, parameters.Category) is { } categoryFacet)
+        if (countRootCategories && FacetMapping.ToCategoryFacet(tree, facets.RootCategories, parameters.Category) is { } categoryFacet)
         {
             facetDtos = facetDtos.Prepend(categoryFacet).ToList();
         }

@@ -1,5 +1,6 @@
-/** The sort choices in the sort menu (F03), each mapped to the API's sort and dir. */
+/** The sort choices in the sort menu (F03), each mapped to the API's sort and dir. "הכי מתאים" only on search. */
 export const SORT_OPTIONS = [
+  { key: 'relevance', label: 'הכי מתאים', sort: 'relevance', dir: null },
   { key: 'recommended', label: 'מומלץ', sort: 'recommended', dir: null },
   { key: 'bestSelling', label: 'הכי נמכרים', sort: 'bestSelling', dir: null },
   { key: 'priceAsc', label: 'מחיר: מהנמוך לגבוה', sort: 'price', dir: 'asc' },

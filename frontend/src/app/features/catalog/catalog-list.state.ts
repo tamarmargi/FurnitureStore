@@ -25,6 +25,7 @@ import { CatalogResult, CatalogResultCache } from './catalog-result.cache';
 import {
   activeFilterCount,
   CatalogContext,
+  categoryIsFilter,
   clearFilters,
   filtersKey,
   parseQuery,
@@ -106,9 +107,11 @@ export class CatalogListState {
       map(() => {
         const snapshot = this.route.snapshot;
         const saleMode = snapshot.data['saleMode'] === true;
+        const searchMode = snapshot.data['searchMode'] === true;
         const context: CatalogContext = {
-          category: saleMode ? null : snapshot.paramMap.get('path'),
+          category: saleMode || searchMode ? null : snapshot.paramMap.get('path'),
           saleMode,
+          searchMode,
         };
         return { context, query: parseQuery(snapshot.queryParamMap, context) };
       }),
@@ -128,7 +131,8 @@ export class CatalogListState {
           // A range still waiting for its 300 ms belongs to the previous category's filters: drop it.
           if (
             context.category !== this.context().category ||
-            context.saleMode !== this.context().saleMode
+            context.saleMode !== this.context().saleMode ||
+            context.searchMode !== this.context().searchMode
           ) {
             this.ranges.next(null);
           }
@@ -228,6 +232,8 @@ export class CatalogListState {
 
   /** טוען את כל העמודים שבכתובת: מה-Cache בחזרה אחורה, מהעמוד שהשרת בנה, או מה-API (עד 48 מוצרים בבקשה). */
   private loadPages(query: ProductQuery): Observable<CatalogResult> {
+    // The search page without a text asks the visitor to type; it does not list the whole catalog.
+    if (this.context().searchMode && !query.q) return of(EMPTY);
     const key = cacheKey(query, query.page);
     const cached = this.cache.get(key);
     if (cached) return of(cached);
@@ -261,9 +267,9 @@ export class CatalogListState {
     this.error.set(apiError);
     this.result.set(EMPTY);
     this.loadedKey.set(null);
-    // On a category page an unknown category is a missing page; on the sale page it is only a stale filter.
+    // On a category page an unknown category is a missing page; on the sale and search pages it is a stale filter.
     const unknownCategory = apiError?.status === 400 && !!apiError.errors['Category'];
-    this.status.set(unknownCategory && !this.context().saleMode ? 'notFound' : 'error');
+    this.status.set(unknownCategory && !categoryIsFilter(this.context()) ? 'notFound' : 'error');
   }
 
   /** מעדכן את הכתובת לפי השאילתה בלי לגלול את העמוד; הרשימה נטענת מחדש כשהכתובת משתנה. */

@@ -1,7 +1,8 @@
 namespace Store.DAL.Repositories;
 
 /// <summary>סדר המוצרים ברשימה (R1). Recommended = במלאי קודם, אחר כך הכי נמכרים, אחר כך החדשים (D24).</summary>
-public enum ProductSort { Recommended, BestSelling, Price, Newest }
+/// <summary>Relevance = הכי מתאים לחיפוש (T-22): רק כשיש טקסט חיפוש, אחרת כמו Recommended.</summary>
+public enum ProductSort { Recommended, BestSelling, Price, Newest, Relevance }
 
 /// <summary>סינון לפי ערכים מרשימה של מאפיין אחד (צבע, מידה, חומר): מספיק שהמוצר מתאים לאחד מהם.</summary>
 public sealed record OptionFilter(int AttributeId, IReadOnlyCollection<int> OptionIds);

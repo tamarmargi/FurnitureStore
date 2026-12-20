@@ -1,3 +1,4 @@
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Store.DAL.Entities;
 using Store.DAL.Search;
@@ -53,7 +54,7 @@ public sealed class ProductRepository(AppDbContext db) : IProductRepository
     public async Task<IReadOnlyList<SuggestionRow>> SuggestAsync(string search, IReadOnlyCollection<int> visibleCategoryIds,
         int take, CancellationToken ct)
     {
-        var filter = new ProductFilter { VisibleCategoryIds = visibleCategoryIds, Search = search };
+        var filter = new ProductFilter { VisibleCategoryIds = visibleCategoryIds, Search = search, Sort = ProductSort.Relevance };
         return await Sort(Filter(filter), filter)
             .Take(take)
             .Select(p => new SuggestionRow(
@@ -414,11 +415,42 @@ public sealed class ProductRepository(AppDbContext db) : IProductRepository
     }
 
     /// <summary>
+    /// "הכי מתאים" לחיפוש (T-22), גם הוא חלק מקוד החיפוש הטקסטואלי שנמצא רק כאן (כלל ניידות 4): קודם מוצר שהמק"ט שלו
+    /// מתחיל במה שהוקלד, אחר כך לפי הדירוג של Full-Text (CONTAINSTABLE, אותן מילים כמו בסינון), ובשוויון כמו "מומלץ".
+    /// הדירוג מגיע מתת-שאילתה לכל מוצר בתוצאות; זה זול כי התוצאות כבר מסוננות לפי אותו חיפוש.
+    /// </summary>
+    private IOrderedQueryable<Product> SortByRelevance(IQueryable<Product> query, string search)
+    {
+        var words = SearchTextNormalizer.Words(search);
+        if (words.Count == 0)
+        {
+            // אין מילים לדרג (ממילא אין תוצאות): CONTAINSTABLE לא מקבל ביטוי ריק.
+            return Sort(query, new ProductFilter { VisibleCategoryIds = [], Sort = ProductSort.Recommended });
+        }
+
+        var fullTextQuery = string.Join(" AND ", words.Select(w => $"\"{w}*\""));
+        var skuPrefix = search.Trim().ToUpperInvariant();
+        // A named parameter: the default name (@p0) clashes with the other parameters when this becomes a subquery.
+        var ranks = db.Database.SqlQueryRaw<SearchRankRow>(
+            "SELECT [KEY] AS ProductId, [RANK] AS Rank FROM CONTAINSTABLE(Products, SearchText, @searchRankQuery)",
+            new SqlParameter("@searchRankQuery", fullTextQuery));
+
+        return query
+            .OrderByDescending(p => p.NormalizedSku != "" && p.NormalizedSku.StartsWith(skuPrefix))
+            // An aggregate (not TOP 1), so SQL Server can join the ranks once instead of looping per product.
+            .ThenByDescending(p => ranks.Where(r => r.ProductId == p.Id).Max(r => (int?)r.Rank) ?? 0)
+            .ThenByDescending(p => p.IsInStock)
+            .ThenByDescending(p => p.SalesCount)
+            .ThenBy(p => p.Id);
+    }
+
+    /// <summary>
     /// המיון שנבחר, ותמיד בסוף לפי מזהה, כדי שהדפדוף יהיה יציב ולא ידלג או יכפיל מוצרים בין עמודים.
     /// במיון לפי מחיר, מוצרים בלי מחיר ("מחיר לפי הצעה") תמיד בסוף.
     /// </summary>
-    private static IOrderedQueryable<Product> Sort(IQueryable<Product> query, ProductFilter filter) => filter.Sort switch
+    private IOrderedQueryable<Product> Sort(IQueryable<Product> query, ProductFilter filter) => filter.Sort switch
     {
+        ProductSort.Relevance when filter.Search is not null => SortByRelevance(query, filter.Search),
         ProductSort.BestSelling => filter.Descending == false
             ? query.OrderBy(p => p.SalesCount).ThenBy(p => p.Id)
             : query.OrderByDescending(p => p.SalesCount).ThenBy(p => p.Id),
@@ -434,4 +466,11 @@ public sealed class ProductRepository(AppDbContext db) : IProductRepository
             .ThenByDescending(p => p.CreatedAt)
             .ThenBy(p => p.Id),
     };
+}
+
+/// <summary>שורת דירוג מ-CONTAINSTABLE: מזהה מוצר והציון שלו בחיפוש (גבוה = מתאים יותר).</summary>
+internal sealed class SearchRankRow
+{
+    public int ProductId { get; init; }
+    public int Rank { get; init; }
 }

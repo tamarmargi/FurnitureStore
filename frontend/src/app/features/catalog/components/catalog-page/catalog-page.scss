@@ -43,6 +43,34 @@
   }
 }
 
+.rooms {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.room {
+  display: inline-block;
+  border: 1px solid var(--line);
+  border-radius: 99px;
+  padding: 6px 15px;
+  font-size: 13.5px;
+  color: var(--ink);
+  background: var(--white);
+  &:hover {
+    border-color: var(--g7);
+  }
+}
+
+.contact {
+  color: var(--g7);
+  font-weight: 700;
+}
+
 .message {
   display: grid;
   justify-items: center;

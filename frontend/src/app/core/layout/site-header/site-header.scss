@@ -40,30 +40,6 @@
 
 .search {
   grid-area: search;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  background: var(--g0);
-  border: 1px solid var(--g1);
-  border-radius: 99px;
-  padding: 0 16px;
-  color: var(--mut);
-  &:focus-within {
-    border-color: var(--g7);
-  }
-  input {
-    flex: 1;
-    min-width: 0;
-    border: 0;
-    background: transparent;
-    padding: 9px 0;
-    font-size: 15px;
-    color: var(--ink);
-    outline: none;
-    &::placeholder {
-      color: var(--mut);
-    }
-  }
 }
 
 .actions {
@@ -131,7 +107,6 @@
     justify-self: center;
     width: 100%;
     max-width: 520px;
-    padding: 1px 18px;
   }
   .account .label,
   .cart .total {

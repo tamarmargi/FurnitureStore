@@ -34,7 +34,7 @@ public sealed class ProductQueryParameters : PagedQuery
     /// <summary>רק מוצרים במבצע (F05).</summary>
     public bool OnSale { get; set; }
 
-    /// <summary>recommended (ברירת מחדל), bestSelling, price, newest.</summary>
+    /// <summary>recommended (ברירת מחדל), bestSelling, price, newest, relevance (ברירת המחדל כשיש q).</summary>
     public string? Sort { get; set; }
 
     /// <summary>asc או desc. בלי ערך: מחיר עולה, והשאר יורד.</summary>

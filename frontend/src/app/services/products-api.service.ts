@@ -1,8 +1,10 @@
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpContext, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { ProductList } from '../models/facets.model';
 import { ProductQuery, SORT_OPTIONS } from '../models/product-query.model';
+import { Suggestions } from '../models/suggestion.model';
+import { SKIP_LOADING } from '../core/loading.interceptor';
 
 export const PAGE_SIZE = 16;
 /** The API's largest page; restoring several loaded pages uses it to need fewer requests. */
@@ -16,6 +18,14 @@ export class ProductsApiService {
   getProducts(query: ProductQuery, page: number, pageSize: number): Observable<ProductList> {
     return this.http.get<ProductList>('/api/products', {
       params: toApiParams(query, page, pageSize),
+    });
+  }
+
+  /** הצעות לחיפוש בזמן הקלדה (לפחות 2 תווים), כקריאת רקע בלי פס הטעינה העליון. */
+  suggest(q: string): Observable<Suggestions> {
+    return this.http.get<Suggestions>('/api/products/suggest', {
+      params: { q },
+      context: new HttpContext().set(SKIP_LOADING, true),
     });
   }
 }

@@ -10,8 +10,10 @@ import {
 } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { Title } from '@angular/platform-browser';
+import { RouterLink } from '@angular/router';
 import { categoryLink, SITE_LINKS } from '../../../../core/layout/site-links';
 import { findCategory, LayoutState } from '../../../../core/layout/layout.state';
+import { categoryIsFilter } from '../../catalog-query';
 import { NotFoundPage } from '../../../errors/components/not-found-page/not-found-page';
 import { CatalogListState } from '../../catalog-list.state';
 import { ActiveFilters } from '../active-filters/active-filters';
@@ -30,6 +32,7 @@ import { SortSelect } from '../sort-select/sort-select';
   selector: 'app-catalog-page',
   imports: [
     NgTemplateOutlet,
+    RouterLink,
     CatalogHeader,
     ProductFilters,
     ActiveFilters,
@@ -46,26 +49,42 @@ import { SortSelect } from '../sort-select/sort-select';
 export class CatalogPage {
   private readonly layout = inject(LayoutState);
   protected readonly list = inject(CatalogListState);
+  protected readonly links = SITE_LINKS;
   private readonly filtersDialog = viewChild<ElementRef<HTMLDialogElement>>('filtersDialog');
   /** Whether the small-screen filters window is open (for aria-expanded on its button). */
   protected readonly filtersOpen = signal(false);
 
-  /** The category and its ancestors, or null on the sale page, while the tree loads, or when not found. */
+  /** A category page (not the sale or search page). */
+  private readonly isCategoryPage = computed(() => !categoryIsFilter(this.list.context()));
+
+  /** The category and its ancestors, or null on the sale / search page, while the tree loads, or when not found. */
   private readonly found = computed(() => {
     const path = this.list.context().category;
     const tree = this.layout.tree();
-    return !this.list.context().saleMode && path && Array.isArray(tree)
-      ? findCategory(tree, path)
-      : null;
+    return this.isCategoryPage() && path && Array.isArray(tree) ? findCategory(tree, path) : null;
   });
 
   protected readonly notFound = computed(() => {
     if (this.list.status() === 'notFound') return true;
-    return !this.list.context().saleMode && Array.isArray(this.layout.tree()) && !this.found();
+    return this.isCategoryPage() && Array.isArray(this.layout.tree()) && !this.found();
   });
 
-  protected readonly title = computed(() =>
-    this.list.context().saleMode ? 'מבצעים' : (this.found()?.node.name ?? ''),
+  protected readonly searchMode = computed(() => this.list.context().searchMode === true);
+  /** The search page opened without a text: nothing to search for yet. */
+  protected readonly emptySearch = computed(() => this.searchMode() && !this.list.query().q);
+
+  protected readonly title = computed(() => {
+    const context = this.list.context();
+    if (context.searchMode) {
+      const q = this.list.query().q;
+      return q ? `תוצאות חיפוש: "${q}"` : 'חיפוש';
+    }
+    return context.saleMode ? 'מבצעים' : (this.found()?.node.name ?? '');
+  });
+
+  /** The main rooms, offered when a search found nothing. */
+  protected readonly rooms = computed(() =>
+    this.layout.menu().map((room) => ({ label: room.name, link: categoryLink(room.path) })),
   );
 
   protected readonly crumbs = computed<Crumb[]>(() => [
