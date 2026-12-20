@@ -9,4 +9,7 @@ export interface CategoryNode {
   /** "החל מ-X ₪", or null when no product in it has a price. */
   fromPrice: number | null;
   children: CategoryNode[];
+  /** Banner and top text for the category page (T-21); null when the owner has not filled them. */
+  bannerUrl: string | null;
+  topText: string | null;
 }

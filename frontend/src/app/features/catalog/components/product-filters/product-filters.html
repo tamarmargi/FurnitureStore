@@ -1,0 +1,118 @@
+@if (priceRange(); as range) {
+  @if (range.max > range.min) {
+    <section class="group">
+      <h3 class="title">מחיר</h3>
+      <app-range-filter
+        label="מחיר"
+        unit="₪"
+        [step]="10"
+        [boundMin]="range.min"
+        [boundMax]="range.max"
+        [valueMin]="query().priceMin"
+        [valueMax]="query().priceMax"
+        (changed)="priceChanged.emit($event)"
+      />
+    </section>
+  }
+}
+
+@for (facet of facets(); track facet.code) {
+  <fieldset class="group">
+    <legend class="title">{{ facet.name }}</legend>
+
+    @switch (facet.type) {
+      @case ('range') {
+        @if (facet.min !== null && facet.max !== null && facet.max > facet.min) {
+          <app-range-filter
+            [label]="facet.name"
+            [unit]="facet.unit ?? ''"
+            [boundMin]="facet.min"
+            [boundMax]="facet.max"
+            [valueMin]="rangeValue(facet.code)?.min ?? null"
+            [valueMax]="rangeValue(facet.code)?.max ?? null"
+            (changed)="rangeChanged.emit({ code: facet.code, value: $event })"
+          />
+        }
+      }
+      @case ('boolean') {
+        @for (value of facet.values; track value.value) {
+          <label class="check" [class.disabled]="isDisabled(value)">
+            <input
+              type="checkbox"
+              [checked]="value.selected"
+              [disabled]="isDisabled(value)"
+              (change)="toggled.emit({ facet, value: value.value })"
+            />
+            <span>{{ value.label }}</span>
+            <span class="count">{{ value.count }}</span>
+          </label>
+        }
+      }
+      @default {
+        @if (isSwatchFacet(facet)) {
+          <div class="swatches">
+            @for (value of visibleValues(facet); track value.value) {
+              <button
+                type="button"
+                class="swatch"
+                [class.on]="value.selected"
+                [disabled]="isDisabled(value)"
+                [attr.aria-pressed]="value.selected"
+                [attr.aria-label]="value.label + ', ' + value.count + ' מוצרים'"
+                [title]="value.label + ' (' + value.count + ')'"
+                [style.background-color]="value.hexColor"
+                [style.background-image]="value.swatchUrl ? 'url(' + value.swatchUrl + ')' : null"
+                (click)="toggled.emit({ facet, value: value.value })"
+              ></button>
+            }
+          </div>
+        } @else {
+          @for (value of visibleValues(facet); track value.value) {
+            <label class="check" [class.disabled]="isDisabled(value)">
+              <input
+                type="checkbox"
+                [checked]="value.selected"
+                [disabled]="isDisabled(value)"
+                (change)="toggled.emit({ facet, value: value.value })"
+              />
+              <span>{{ value.label }}</span>
+              <span class="count">{{ value.count }}</span>
+            </label>
+          }
+        }
+        @if (hiddenCount(facet) > 0 || expanded().has(facet.code)) {
+          <button
+            type="button"
+            class="more"
+            [attr.aria-expanded]="expanded().has(facet.code)"
+            (click)="toggleExpanded(facet.code)"
+          >
+            {{ expanded().has(facet.code) ? 'הצג פחות' : 'הצג עוד (' + hiddenCount(facet) + ')' }}
+          </button>
+        }
+      }
+    }
+  </fieldset>
+}
+
+<fieldset class="group">
+  <legend class="visually-hidden">זמינות</legend>
+  <label class="check">
+    <input
+      type="checkbox"
+      [checked]="query().inStock"
+      (change)="flagChanged.emit({ flag: 'inStock', on: !query().inStock })"
+    />
+    <span>במלאי מיידי</span>
+  </label>
+  @if (!saleMode()) {
+    <label class="check">
+      <input
+        type="checkbox"
+        [checked]="query().onSale"
+        (change)="flagChanged.emit({ flag: 'onSale', on: !query().onSale })"
+      />
+      <span>במבצע</span>
+    </label>
+  }
+</fieldset>

@@ -1,0 +1,57 @@
+<section class="banner" [class.has-image]="bannerUrl()">
+  @if (bannerUrl(); as url) {
+    <img
+      [src]="url"
+      [attr.srcset]="srcsetOf(url)"
+      sizes="100vw"
+      alt=""
+      width="1600"
+      height="400"
+      fetchpriority="high"
+    />
+  }
+  <div class="container inner">
+    <nav aria-label="פירורי לחם">
+      <ol class="crumbs">
+        @for (crumb of crumbs(); track crumb.link) {
+          <li>
+            <a [routerLink]="crumb.link">{{ crumb.label }}</a>
+          </li>
+        }
+        <li aria-current="page">{{ title() }}</li>
+      </ol>
+    </nav>
+    <h1>{{ title() }}</h1>
+    <p class="count" aria-live="polite">
+      @if (total() !== null) {
+        {{ total() === 1 ? 'מוצר אחד' : total() + ' מוצרים' }}
+      }
+    </p>
+  </div>
+</section>
+
+@if (topText() || subLinks().length) {
+  <div class="container below">
+    @if (topText(); as text) {
+      <p class="top-text">{{ text }}</p>
+    }
+    @if (subLinks().length) {
+      <nav aria-label="תתי-קטגוריות">
+        <ul class="subs">
+          @for (sub of subLinks(); track sub.link) {
+            <li>
+              <a
+                class="sub"
+                [class.on]="sub.active"
+                [routerLink]="sub.link"
+                [attr.aria-current]="sub.active ? 'page' : null"
+              >
+                {{ sub.label }}
+              </a>
+            </li>
+          }
+        </ul>
+      </nav>
+    }
+  </div>
+}

@@ -7,6 +7,7 @@ import {
 import express from 'express';
 import { join } from 'node:path';
 import { SsrRequestContext } from './app/core/ssr-request-context';
+import { cacheControlFor } from './static-cache';
 
 const browserDistFolder = join(import.meta.dirname, '../browser');
 
@@ -28,20 +29,13 @@ app.use((_req, res, next) => {
 });
 
 /**
- * Serve static files from /browser. Build files with a content hash in their name are cached for a year; files
- * with a fixed name (logo, icons) for a day, so a new logo reaches visitors quickly.
+ * Serve static files from /browser, with Cache-Control from cacheControlFor (static-cache.ts).
  */
-const HASHED_FILE = /-[A-Z0-9]{8}\.(js|css|woff2?)$/;
 app.use(
   express.static(browserDistFolder, {
     index: false,
     redirect: false,
-    setHeaders: (res, path) => {
-      res.setHeader(
-        'Cache-Control',
-        HASHED_FILE.test(path) ? 'public, max-age=31536000, immutable' : 'public, max-age=86400',
-      );
-    },
+    setHeaders: (res, path) => res.setHeader('Cache-Control', cacheControlFor(path)),
   }),
 );
 

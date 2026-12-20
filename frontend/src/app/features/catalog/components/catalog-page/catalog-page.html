@@ -1,0 +1,126 @@
+@if (notFound()) {
+  <app-not-found-page />
+} @else {
+  <app-catalog-header
+    [title]="title()"
+    [bannerUrl]="bannerUrl()"
+    [topText]="topText()"
+    [crumbs]="crumbs()"
+    [total]="list.status() === 'ready' ? list.total() : null"
+    [subLinks]="subLinks()"
+  />
+
+  <div class="container body">
+    <aside class="side" aria-label="סינון מוצרים">
+      <ng-container [ngTemplateOutlet]="filters" />
+    </aside>
+
+    <div class="main">
+      <div class="toolbar">
+        <button
+          type="button"
+          class="btn btn-outline btn-sm filters-btn"
+          aria-haspopup="dialog"
+          [attr.aria-expanded]="filtersOpen()"
+          (click)="openFilters()"
+        >
+          סינון
+          @if (list.activeCount()) {
+            <span class="badge">{{ list.activeCount() }}</span>
+          }
+        </button>
+        <app-sort-select [value]="list.query().sort" (changed)="list.setSort($event)" />
+      </div>
+
+      <app-active-filters [chips]="list.chips()" (clearAll)="list.clearAll()" />
+
+      @switch (list.status()) {
+        @case ('error') {
+          <div class="message" role="alert">
+            @if (list.error()?.status === 400) {
+              <p>הסינון בכתובת הזו אינו תקין.</p>
+              <button type="button" class="btn btn-primary" (click)="list.clearAll()">
+                ניקוי הסינון
+              </button>
+            } @else {
+              <p>לא הצלחנו לטעון את המוצרים. בדקו את החיבור ונסו שוב.</p>
+              <button type="button" class="btn btn-primary" (click)="list.retry()">נסו שוב</button>
+            }
+          </div>
+        }
+        @default {
+          @if (list.status() === 'ready' && !list.items().length) {
+            <div class="message">
+              <p>לא נמצאו מוצרים שמתאימים לסינון.</p>
+              @if (list.activeCount()) {
+                <button type="button" class="btn btn-primary" (click)="list.clearAll()">
+                  ניקוי הסינון
+                </button>
+              }
+            </div>
+          } @else {
+            <div
+              class="results"
+              [class.busy]="list.status() === 'loading' && list.items().length"
+              [attr.aria-busy]="list.status() === 'loading'"
+            >
+              <app-product-grid
+                [items]="list.items()"
+                [skeleton]="list.status() === 'loading' && !list.items().length"
+                [firstNewIndex]="list.firstNewIndex()"
+              />
+            </div>
+            @if (list.status() === 'ready') {
+              <app-load-more
+                [shown]="list.items().length"
+                [total]="list.total()"
+                [hasMore]="list.hasMore()"
+                [loading]="list.loadingMore()"
+                [error]="list.loadMoreError() !== null"
+                (more)="list.loadMore()"
+              />
+            }
+          }
+        }
+      }
+    </div>
+  </div>
+
+  <dialog
+    #filtersDialog
+    class="filters-dialog"
+    aria-label="סינון מוצרים"
+    (click)="onDialogClick($event)"
+    (close)="filtersOpen.set(false)"
+  >
+    <div class="dialog-panel">
+      <div class="dialog-head">
+        <span class="dialog-title">סינון</span>
+        <button type="button" class="close" aria-label="סגירת הסינון" (click)="closeFilters()">
+          ✕
+        </button>
+      </div>
+      <div class="dialog-body">
+        <ng-container [ngTemplateOutlet]="filters" />
+      </div>
+      <div class="dialog-foot">
+        <button type="button" class="btn btn-primary show" (click)="closeFilters()">
+          {{ list.status() === 'loading' ? 'מעדכן…' : 'הצגת ' + list.total() + ' מוצרים' }}
+        </button>
+      </div>
+    </div>
+  </dialog>
+}
+
+<ng-template #filters>
+  <app-product-filters
+    [facets]="list.facets()"
+    [priceRange]="list.priceRange()"
+    [query]="list.query()"
+    [saleMode]="list.context().saleMode"
+    (toggled)="list.toggle($event.facet, $event.value)"
+    (priceChanged)="list.setPrice($event.min, $event.max)"
+    (rangeChanged)="list.setRange($event.code, $event.value.min, $event.value.max)"
+    (flagChanged)="list.setFlag($event.flag, $event.on)"
+  />
+</ng-template>

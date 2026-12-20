@@ -1,0 +1,38 @@
+import { HttpClient, HttpParams } from '@angular/common/http';
+import { inject, Injectable } from '@angular/core';
+import { Observable } from 'rxjs';
+import { ProductList } from '../models/facets.model';
+import { ProductQuery, SORT_OPTIONS } from '../models/product-query.model';
+
+export const PAGE_SIZE = 16;
+/** The API's largest page; restoring several loaded pages uses it to need fewer requests. */
+export const MAX_PAGE_SIZE = 48;
+
+@Injectable({ providedIn: 'root' })
+export class ProductsApiService {
+  private readonly http = inject(HttpClient);
+
+  /** מחזיר עמוד אחד של מוצרים לפי השאילתה, בעמוד ובגודל שניתנו במפורש (query.page לא משמש כאן). */
+  getProducts(query: ProductQuery, page: number, pageSize: number): Observable<ProductList> {
+    return this.http.get<ProductList>('/api/products', {
+      params: toApiParams(query, page, pageSize),
+    });
+  }
+}
+
+/** בונה את פרמטרי ה-API מהשאילתה: מאפיינים ומותגים כפרמטר חוזר, ומיון כ-sort ו-dir. */
+export function toApiParams(query: ProductQuery, page: number, pageSize: number): HttpParams {
+  const sort = SORT_OPTIONS.find((o) => o.key === query.sort) ?? SORT_OPTIONS[0];
+  let params = new HttpParams().set('page', page).set('pageSize', pageSize);
+  if (query.category) params = params.set('category', query.category);
+  if (query.q) params = params.set('q', query.q);
+  if (query.priceMin !== null) params = params.set('priceMin', query.priceMin);
+  if (query.priceMax !== null) params = params.set('priceMax', query.priceMax);
+  for (const a of query.attr) params = params.append('attr', a);
+  for (const b of query.brand) params = params.append('brand', b);
+  if (query.inStock) params = params.set('inStock', true);
+  if (query.onSale) params = params.set('onSale', true);
+  if (sort.key !== 'recommended') params = params.set('sort', sort.sort);
+  if (sort.dir) params = params.set('dir', sort.dir);
+  return params;
+}

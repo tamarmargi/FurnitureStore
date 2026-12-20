@@ -71,6 +71,28 @@ public sealed class CategoriesApiTests(ApiFixture fixture)
         Assert.All(tree, root => Assert.NotNull(root.FromPrice));
     }
 
+    /// <summary>הבאנר והטקסט העליון של קטגוריה מגיעים בעץ, לראש עמוד הקטגוריה (T-21), וריקים כשלא מולאו.</summary>
+    [Fact]
+    public async Task Tree_IncludesBannerAndTopText()
+    {
+        await SeedAsync();
+        await using (var db = fixture.CreateDbContext())
+        {
+            var bedroom = await db.Categories.SingleAsync(c => c.Slug == "bedroom" && c.ParentId == null);
+            bedroom.BannerUrl = "/media/categories/bedroom-1600.webp";
+            bedroom.TopText = "חדרי שינה באיכות שמחזיקה דור.";
+            await db.SaveChangesAsync();
+        }
+        InvalidateCache();
+
+        var tree = await GetTreeAsync();
+
+        var node = tree.Single(c => c.Slug == "bedroom");
+        Assert.Equal("/media/categories/bedroom-1600.webp", node.BannerUrl);
+        Assert.Equal("חדרי שינה באיכות שמחזיקה דור.", node.TopText);
+        Assert.Null(tree.Single(c => c.Slug == "dining").BannerUrl);
+    }
+
     /// <summary>
     /// בדיקה עצמאית לסינון: מוצרי טיוטה, מוסתר ו"מחיר לפי הצעה" ב-1 ₪ לא משפיעים על "החל מ",
     /// ומוצר מוצג בקטגוריית נכד (רמה שלישית) כן נספר עד השורש.

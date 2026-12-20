@@ -1,5 +1,5 @@
 import { CategoryNode } from '../../models/category.model';
-import { menuOnly } from './layout.state';
+import { findCategory, menuOnly } from './layout.state';
 
 /** יוצר קטגוריה לבדיקה, עם סימון "מוצג בתפריט" ותתי-קטגוריות. */
 function node(id: number, showInMenu: boolean, children: CategoryNode[] = []): CategoryNode {
@@ -12,6 +12,8 @@ function node(id: number, showInMenu: boolean, children: CategoryNode[] = []): C
     showInMenu,
     fromPrice: null,
     children,
+    bannerUrl: null,
+    topText: null,
   };
 }
 
@@ -27,5 +29,27 @@ describe('menuOnly', () => {
     expect(menu.map((n) => n.id)).toEqual([1]);
     expect(menu[0].children.map((n) => n.id)).toEqual([2]);
     expect(menu[0].children[0].children.map((n) => n.id)).toEqual([4]);
+  });
+});
+
+describe('findCategory', () => {
+  const tree = [
+    { ...node(1, true), path: 'bedroom', children: [{ ...node(2, false), path: 'bedroom/beds' }] },
+    { ...node(3, true), path: 'bedroom-extra' },
+  ];
+
+  it('finds a nested category with its ancestors, also when hidden from the menu', () => {
+    const found = findCategory(tree, 'bedroom/beds');
+
+    expect(found?.node.id).toBe(2);
+    expect(found?.ancestors.map((a) => a.id)).toEqual([1]);
+  });
+
+  it('does not confuse a path that only starts with the same letters', () => {
+    expect(findCategory(tree, 'bedroom-extra')?.node.id).toBe(3);
+  });
+
+  it('returns null for an unknown path', () => {
+    expect(findCategory(tree, 'bedroom/nope')).toBeNull();
   });
 });

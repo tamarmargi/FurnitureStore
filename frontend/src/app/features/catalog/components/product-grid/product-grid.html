@@ -1,0 +1,17 @@
+@if (skeleton()) {
+  <ul class="grid" aria-hidden="true">
+    @for (i of skeletons; track i) {
+      <li class="skeleton">
+        <span class="pic"></span>
+        <span class="line"></span>
+        <span class="line short"></span>
+      </li>
+    }
+  </ul>
+} @else {
+  <ul class="grid">
+    @for (product of items(); track product.id; let i = $index) {
+      <li><app-product-card [product]="product" [eager]="i < eagerCards" /></li>
+    }
+  </ul>
+}

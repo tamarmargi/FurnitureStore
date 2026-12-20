@@ -416,6 +416,7 @@ public sealed class CatalogQueryService(
             .Append(directPrices.TryGetValue(row.Id, out var direct) ? direct : null)
             .Where(p => p is not null);
 
-        return new CategoryTreeDto(row.Id, row.Name, row.Slug, path, row.ImageUrl, row.ShowInMenu, prices.Min(), children);
+        return new CategoryTreeDto(row.Id, row.Name, row.Slug, path, row.ImageUrl, row.ShowInMenu, prices.Min(), children,
+            row.BannerUrl, row.TopText);
     }
 }

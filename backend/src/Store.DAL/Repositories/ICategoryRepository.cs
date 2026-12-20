@@ -1,7 +1,8 @@
 namespace Store.DAL.Repositories;
 
 /// <summary>קטגוריה מוצגת באתר, בשורה שטוחה. ה-BL בונה ממנה את העץ.</summary>
-public sealed record CategoryRow(int Id, int? ParentId, string Name, string Slug, string? ImageUrl, int SortOrder, bool ShowInMenu);
+public sealed record CategoryRow(int Id, int? ParentId, string Name, string Slug, string? ImageUrl, int SortOrder, bool ShowInMenu,
+    string? BannerUrl = null, string? TopText = null);
 
 /// <summary>המחיר האפקטיבי הנמוך בקטגוריה אחת, רק ממוצרים שמשויכים אליה ישירות.</summary>
 public sealed record CategoryMinPrice(int CategoryId, decimal MinPrice);

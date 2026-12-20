@@ -1,0 +1,45 @@
+@use 'styles/breakpoints' as bp;
+
+.grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px 14px;
+}
+
+@media (min-width: 640px) {
+  .grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 28px 22px;
+  }
+}
+
+.skeleton {
+  display: grid;
+  gap: 8px;
+  span {
+    display: block;
+    border-radius: 8px;
+    background: linear-gradient(90deg, var(--g0) 25%, var(--g1) 50%, var(--g0) 75%);
+    background-size: 200% 100%;
+    animation: shimmer 1.4s infinite linear;
+  }
+  .pic {
+    aspect-ratio: 4 / 3;
+    border-radius: var(--radius);
+  }
+  .line {
+    height: 14px;
+  }
+  .short {
+    width: 45%;
+  }
+}
+
+@keyframes shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}

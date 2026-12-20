@@ -1,7 +1,8 @@
 import { Routes } from '@angular/router';
+import { catalogRoutes } from './features/catalog/catalog.routes';
 
-// Catalog, product, cart and account pages are added by their own tasks (T-21 onward); until then those links
-// reach the 404 page.
+// Product, cart and account pages are added by their own tasks (T-22 onward); until then those links reach the
+// 404 page.
 export const routes: Routes = [
   {
     path: '',
@@ -9,6 +10,7 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./features/content/components/home-page/home-page').then((m) => m.HomePage),
   },
+  ...catalogRoutes,
   {
     path: '**',
     title: 'העמוד לא נמצא · פיניש',

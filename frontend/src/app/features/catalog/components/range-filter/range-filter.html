@@ -1,0 +1,61 @@
+<div class="slider">
+  <div class="track" aria-hidden="true">
+    <span
+      class="fill"
+      [style.inset-inline-start.%]="fill().start"
+      [style.inset-inline-end.%]="fill().end"
+    ></span>
+  </div>
+  <input
+    type="range"
+    [class.on-top]="lowOnTop()"
+    [min]="boundMin()"
+    [max]="boundMax()"
+    [step]="step()"
+    [value]="low()"
+    [attr.aria-label]="label() + ' מינימלי'"
+    [attr.aria-valuetext]="low() + ' ' + unit()"
+    (input)="setLow($any($event.target))"
+  />
+  <input
+    type="range"
+    [min]="boundMin()"
+    [max]="boundMax()"
+    [step]="step()"
+    [value]="high()"
+    [attr.aria-label]="label() + ' מקסימלי'"
+    [attr.aria-valuetext]="high() + ' ' + unit()"
+    (input)="setHigh($any($event.target))"
+  />
+</div>
+<div class="fields">
+  <label>
+    <span>מ-</span>
+    <input
+      type="number"
+      inputmode="numeric"
+      [min]="boundMin()"
+      [max]="boundMax()"
+      [step]="step()"
+      [value]="low()"
+      [attr.aria-label]="label() + ' מינימלי'"
+      (change)="setLow($any($event.target))"
+    />
+  </label>
+  <label>
+    <span>עד</span>
+    <input
+      type="number"
+      inputmode="numeric"
+      [min]="boundMin()"
+      [max]="boundMax()"
+      [step]="step()"
+      [value]="high()"
+      [attr.aria-label]="label() + ' מקסימלי'"
+      (change)="setHigh($any($event.target))"
+    />
+  </label>
+  @if (unit()) {
+    <span class="unit" aria-hidden="true">{{ unit() }}</span>
+  }
+</div>

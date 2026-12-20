@@ -1,0 +1,68 @@
+@let p = product();
+<article class="card" [class.soldout]="!p.isInStock">
+  <a class="link" [routerLink]="['/product', p.slug]">
+    <div class="pic">
+      @if (p.imageUrl && !imageFailed()) {
+        <img
+          #image
+          [src]="p.imageUrl"
+          [attr.srcset]="srcset()"
+          sizes="(min-width: 1024px) 300px, 50vw"
+          [alt]="p.name"
+          width="400"
+          height="300"
+          [attr.loading]="eager() ? null : 'lazy'"
+          [attr.fetchpriority]="eager() ? 'high' : null"
+          (error)="imageFailed.set(true)"
+        />
+      } @else {
+        <span class="no-image" aria-hidden="true"></span>
+      }
+      @if (label(); as l) {
+        <span class="tag" [class]="'tag tag-' + l">{{ labelText() }}</span>
+      }
+    </div>
+    <h3 class="name">{{ p.name }}</h3>
+  </a>
+
+  @if (swatches().length) {
+    <ul class="swatches" [attr.aria-label]="swatchesLabel()">
+      @for (s of swatches(); track s.optionId) {
+        <li
+          class="dot"
+          [style.background-color]="s.hexColor"
+          [style.background-image]="s.swatchUrl ? 'url(' + s.swatchUrl + ')' : null"
+          [title]="s.label"
+        ></li>
+      }
+      @if (moreSwatches()) {
+        <li class="more" aria-hidden="true">+{{ moreSwatches() }}</li>
+      }
+    </ul>
+  }
+
+  @if (p.isPriceOnRequest) {
+    <p class="note">מחיר לפי הצעה</p>
+    <a
+      class="btn btn-outline btn-sm quote"
+      [routerLink]="['/product', p.slug]"
+      [attr.aria-label]="'לקבלת הצעה: ' + p.name"
+    >
+      לקבלת הצעה
+    </a>
+  } @else if (isRange()) {
+    <p class="prices">
+      <span class="price">{{ p.minPrice | shekel }} – {{ p.maxPrice | shekel }}</span>
+    </p>
+    <p class="note">המחיר לפי הדגם שבוחרים</p>
+  } @else {
+    <p class="prices">
+      <span class="price">{{ p.price | shekel }}</span>
+      @if (p.compareAtPrice) {
+        <span class="old"
+          ><span class="visually-hidden">במקום </span>{{ p.compareAtPrice | shekel }}</span
+        >
+      }
+    </p>
+  }
+</article>
