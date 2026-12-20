@@ -4,6 +4,7 @@ export const SITE_LINKS = {
   sale: '/sale',
   search: '/search',
   cart: '/cart',
+  checkout: '/checkout',
   account: '/account',
   login: '/account/login',
   showroom: '/store',

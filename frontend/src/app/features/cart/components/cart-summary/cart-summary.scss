@@ -1,0 +1,75 @@
+:host {
+  display: grid;
+  gap: 12px;
+}
+
+.rows {
+  margin: 0;
+  display: grid;
+  gap: 8px;
+  transition: opacity 0.15s;
+  &.busy {
+    opacity: 0.55;
+  }
+  div {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  dd {
+    margin: 0;
+    font-weight: 600;
+  }
+}
+
+.save dd {
+  color: var(--g5);
+}
+
+.total {
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+  margin-top: 2px;
+  dt {
+    font-weight: 800;
+  }
+  dd {
+    font-weight: 800;
+    font-size: 22px;
+    color: var(--g8);
+  }
+}
+
+.vat {
+  font-weight: 400;
+  font-size: 12.5px;
+  color: var(--mut);
+}
+
+.installments {
+  margin: 0;
+  text-align: center;
+  font-size: 13px;
+  color: var(--mut);
+}
+
+.actions {
+  display: grid;
+  gap: 8px;
+}
+
+.go {
+  font-size: 16px;
+  padding-block: 13px;
+  &.blocked {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+}
+
+.blocked-note {
+  margin: 0;
+  font-size: 13px;
+  color: var(--danger);
+  text-align: center;
+}

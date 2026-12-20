@@ -1,0 +1,63 @@
+:host {
+  display: grid;
+  gap: 6px;
+}
+
+.form {
+  display: flex;
+  gap: 8px;
+  input {
+    flex: 1;
+    min-width: 0;
+    padding: 9px 14px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    font-size: 14.5px;
+    &[aria-invalid='true'] {
+      border-color: var(--danger);
+    }
+  }
+}
+
+.error {
+  margin: 0;
+  font-size: 13px;
+  color: var(--danger);
+}
+
+.applied {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--g0);
+  border: 1px solid var(--g1);
+  p {
+    margin: 0;
+    display: grid;
+    gap: 2px;
+    font-size: 14px;
+  }
+  &.problem {
+    background: var(--danger-bg);
+    border-color: var(--danger);
+    .msg {
+      color: var(--danger);
+    }
+  }
+}
+
+.msg {
+  font-size: 13px;
+  color: var(--g7);
+}
+
+.remove {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--g7);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

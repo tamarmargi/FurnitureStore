@@ -22,6 +22,7 @@ import { SiteHeader } from './core/layout/site-header/site-header';
 import { TopBar } from './core/layout/top-bar/top-bar';
 import { LoadingService } from './core/loading.service';
 import { CartState } from './features/cart/cart.state';
+import { MiniCart } from './features/cart/components/mini-cart/mini-cart';
 
 /**
  * The site shell: top bar, header, menu, page content and footer (T-20). Public parts are rendered on the server;
@@ -29,7 +30,16 @@ import { CartState } from './features/cart/cart.state';
  */
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, TopBar, SiteHeader, MainNav, MobileMenu, SiteFooter, LoadingBar],
+  imports: [
+    RouterOutlet,
+    TopBar,
+    SiteHeader,
+    MainNav,
+    MobileMenu,
+    SiteFooter,
+    LoadingBar,
+    MiniCart,
+  ],
   templateUrl: './app.html',
   styleUrl: './app.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

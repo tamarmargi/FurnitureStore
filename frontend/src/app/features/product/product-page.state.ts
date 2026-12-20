@@ -15,7 +15,6 @@ import { ApiError } from '../../core/api-error';
 import { TransferCache } from '../../core/transfer-cached';
 import { ProductDetails, ProductNotFoundBody } from '../../models/product-details.model';
 import { ProductCard } from '../../models/product.model';
-import { CartApiService } from '../../services/cart-api.service';
 import { ProductsApiService } from '../../services/products-api.service';
 import { CartState } from '../cart/cart.state';
 import {
@@ -43,7 +42,6 @@ export const MAX_QUANTITY = 99;
 @Injectable()
 export class ProductPageState {
   private readonly api = inject(ProductsApiService);
-  private readonly cartApi = inject(CartApiService);
   private readonly cart = inject(CartState);
   private readonly transfer = inject(TransferCache);
   private readonly router = inject(Router);
@@ -163,17 +161,18 @@ export class ProductPageState {
     if (!variant || !p || !this.canBuy() || this.addStatus() === 'adding') return;
     this.addStatus.set('adding');
     this.addError.set(null);
-    this.addSub = this.cartApi
-      .addItem({
+    this.addSub = this.cart
+      .add({
         variantId: variant.id,
         quantity: this.quantity(),
         priceOptionIds: Object.values(this.priceOptions()),
         addonIds: this.addonIds(),
       })
       .subscribe({
-        next: (cart) => {
-          this.cart.update(cart);
+        next: () => {
           this.addStatus.set('added');
+          // The side window shows what was added, with "לסל" and "להמשך הזמנה" (D52).
+          this.cart.openDrawer(true);
         },
         error: (error: unknown) => {
           this.addStatus.set('error');
@@ -182,11 +181,6 @@ export class ProductPageState {
           );
         },
       });
-  }
-
-  /** מסתיר את הודעת "נוסף לסל" (כפתור "להמשך קנייה"). */
-  dismissAdded(): void {
-    this.resetAdded();
   }
 
   /** מציג מוצר שנטען, ומעביר לכתובת הנוכחית כשהגיעו מ-Slug ישן (301). */

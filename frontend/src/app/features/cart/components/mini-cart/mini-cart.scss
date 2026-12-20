@@ -1,0 +1,61 @@
+dialog {
+  margin: 0;
+  inset-inline-start: auto;
+  inset-inline-end: 0;
+  width: min(420px, 92vw);
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  padding: 0;
+  border: 0;
+  background: var(--white);
+  color: var(--ink);
+  &::backdrop {
+    background: rgba(11, 51, 50, 0.45);
+  }
+}
+
+.panel {
+  min-height: 100%;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  padding: 8px 18px 20px;
+}
+
+.head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 0 12px;
+  border-bottom: 1px solid var(--line);
+  h2 {
+    font-size: 21px;
+  }
+}
+
+.close {
+  width: 40px;
+  height: 40px;
+  font-size: 18px;
+}
+
+.lines {
+  overflow-y: auto;
+  align-content: start;
+  display: grid;
+}
+
+.summary {
+  padding-top: 14px;
+}
+
+.empty {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 12px;
+  color: var(--mut);
+  p {
+    margin: 0;
+  }
+}

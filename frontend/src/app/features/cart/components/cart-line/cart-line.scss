@@ -1,0 +1,142 @@
+.line {
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr) auto;
+  gap: 14px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--white);
+  &.has-issue {
+    border-color: var(--danger);
+  }
+  &.compact {
+    grid-template-columns: 72px minmax(0, 1fr) auto;
+    padding: 12px 0;
+    border: 0;
+    border-bottom: 1px solid var(--line);
+    border-radius: 0;
+  }
+}
+
+.pic {
+  display: block;
+  aspect-ratio: 4 / 3;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  background: var(--g1);
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    color: transparent;
+  }
+}
+
+.body {
+  display: grid;
+  gap: 3px;
+  align-content: start;
+  min-width: 0;
+}
+
+.name {
+  font-weight: 700;
+  font-size: 16px;
+  color: var(--ink);
+  &:hover {
+    color: var(--g7);
+  }
+}
+
+.compact .name {
+  font-size: 14.5px;
+}
+
+.details,
+.unit {
+  margin: 0;
+  font-size: 13px;
+  color: var(--mut);
+}
+
+.issue {
+  margin: 4px 0 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--danger);
+}
+
+.remove {
+  justify-self: start;
+  margin-top: 6px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--g7);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.side {
+  display: grid;
+  gap: 8px;
+  justify-items: end;
+  align-content: start;
+}
+
+.total {
+  margin: 0;
+  display: grid;
+  justify-items: end;
+  font-weight: 800;
+  font-size: 17px;
+  color: var(--g8);
+}
+
+.old {
+  font-weight: 400;
+  font-size: 13px;
+  color: var(--mut);
+  text-decoration: line-through;
+}
+
+.qty {
+  display: flex;
+  align-items: center;
+  border: 1px solid var(--line);
+  border-radius: 99px;
+  overflow: hidden;
+  button {
+    width: 34px;
+    height: 34px;
+    font-size: 17px;
+    font-weight: 700;
+    &:disabled {
+      opacity: 0.35;
+      cursor: default;
+    }
+  }
+  input {
+    width: 38px;
+    border: 0;
+    text-align: center;
+    font-weight: 700;
+    appearance: textfield;
+    &::-webkit-inner-spin-button,
+    &::-webkit-outer-spin-button {
+      appearance: none;
+      margin: 0;
+    }
+  }
+}
+
+@media (max-width: 560px) {
+  .line:not(.compact) {
+    grid-template-columns: 84px minmax(0, 1fr);
+    .side {
+      grid-column: 1 / -1;
+      grid-template-columns: auto auto;
+      justify-content: space-between;
+      align-items: center;
+    }
+  }
+}

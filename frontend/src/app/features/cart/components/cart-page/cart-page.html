@@ -1,0 +1,68 @@
+<div class="page">
+  <div class="container inner">
+    <ol class="steps" aria-label="שלבי ההזמנה">
+      <li class="on" aria-current="step"><span class="n">1</span>סל</li>
+      <li><span class="n">2</span>פרטים והובלה</li>
+      <li><span class="n">3</span>תשלום</li>
+    </ol>
+
+    @switch (cart.status()) {
+      @case ('error') {
+        <div class="message" role="alert">
+          <p>לא הצלחנו לטעון את הסל. בדקו את החיבור ונסו שוב.</p>
+          <button type="button" class="btn btn-primary" (click)="cart.refresh()">נסו שוב</button>
+        </div>
+      }
+      @case ('ready') {
+        @let c = cart.cart()!;
+        <h1>
+          הסל שלך
+          @if (c.itemCount) {
+            <span class="count"
+              >· {{ c.itemCount === 1 ? 'מוצר אחד' : c.itemCount + ' מוצרים' }}</span
+            >
+          }
+        </h1>
+
+        @if (c.lines.length) {
+          <div class="layout">
+            <div class="lines">
+              @for (line of c.lines; track line.id) {
+                <app-cart-line
+                  [line]="line"
+                  [quantity]="cart.quantityOf(line.id)"
+                  (quantityChanged)="cart.setQuantity(line.id, $event)"
+                  (removed)="cart.remove(line.id)"
+                />
+              }
+              <a class="back" [routerLink]="links.home">← המשך קנייה</a>
+            </div>
+
+            <aside class="box" aria-labelledby="summary-title">
+              <h2 id="summary-title">סיכום הזמנה</h2>
+              <app-coupon-box [coupon]="c.coupon" />
+              <app-cart-summary [cart]="c" [busy]="cart.busy()" />
+            </aside>
+          </div>
+        } @else {
+          <div class="message">
+            <p>הסל שלך ריק כרגע.</p>
+            <div class="actions">
+              <a class="btn btn-primary" [routerLink]="links.sale">למבצעים</a>
+              <a class="btn btn-outline" [routerLink]="links.home">לדף הבית</a>
+            </div>
+          </div>
+        }
+      }
+      @default {
+        <h1>הסל שלך</h1>
+        <div class="skeleton" aria-busy="true">
+          <span></span>
+          <span></span>
+        </div>
+      }
+    }
+
+    <p class="notice" role="status">{{ cart.message() }}</p>
+  </div>
+</div>

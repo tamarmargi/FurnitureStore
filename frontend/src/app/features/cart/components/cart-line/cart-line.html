@@ -1,0 +1,92 @@
+@let l = line();
+<article class="line" [class.compact]="compact()" [class.has-issue]="l.issue">
+  <a
+    class="pic"
+    [routerLink]="productLink()"
+    tabindex="-1"
+    aria-hidden="true"
+  >
+    @if (l.imageUrl && !imageFailed()) {
+      <img
+        [src]="l.imageUrl"
+        [attr.srcset]="srcset()"
+        sizes="150px"
+        alt=""
+        width="150"
+        height="112"
+        loading="lazy"
+        (error)="imageFailed.set(true)"
+      />
+    }
+  </a>
+
+  <div class="body">
+    <a class="name" [routerLink]="productLink()">{{ l.productName }}</a>
+    @if (details()) {
+      <p class="details">{{ details() }}</p>
+    }
+    @if (l.issueMessage) {
+      <p class="issue" [id]="issueId()">{{ l.issueMessage }}</p>
+    }
+    @if (compact()) {
+      <p class="details">כמות: {{ quantity() }}</p>
+    }
+    <button
+      type="button"
+      class="remove"
+      (click)="removed.emit()"
+      [attr.aria-label]="'הסרת ' + l.productName + ' מהסל'"
+    >
+      הסרה
+    </button>
+  </div>
+
+  <div class="side">
+    <p class="total">
+      {{ l.lineTotal | shekel }}
+      @if (l.lineSavings > 0) {
+        <span class="old"
+          ><span class="visually-hidden">במקום </span
+          >{{ l.lineTotal + l.lineSavings | shekel }}</span
+        >
+      }
+    </p>
+    @if (!compact()) {
+      <div
+        class="qty"
+        role="group"
+        [attr.aria-label]="'כמות של ' + l.productName"
+        [attr.aria-describedby]="l.issueMessage ? issueId() : null"
+      >
+        <button
+          type="button"
+          aria-label="הפחתת כמות"
+          [disabled]="quantity() <= 1"
+          (click)="quantityChanged.emit(quantity() - 1)"
+        >
+          −
+        </button>
+        <input
+          type="number"
+          inputmode="numeric"
+          min="1"
+          [max]="max"
+          aria-label="כמות"
+          [value]="quantity()"
+          (change)="typeQuantity($any($event.target))"
+        />
+        <button
+          type="button"
+          aria-label="הוספת כמות"
+          [disabled]="quantity() >= max"
+          (click)="quantityChanged.emit(quantity() + 1)"
+        >
+          +
+        </button>
+      </div>
+      @if (quantity() > 1) {
+        <p class="unit">{{ l.unitPrice | shekel }} ליחידה</p>
+      }
+    }
+  </div>
+</article>

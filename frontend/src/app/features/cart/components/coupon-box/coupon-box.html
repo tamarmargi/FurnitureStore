@@ -1,0 +1,42 @@
+@if (coupon(); as c) {
+  <div class="applied" [class.problem]="c.issue">
+    <p>
+      <strong dir="ltr">{{ c.code }}</strong>
+      @if (c.issue) {
+        <span class="msg" role="alert">{{ c.issueMessage }}</span>
+      } @else {
+        <span class="msg">הנחה של {{ c.discount | shekel }}</span>
+      }
+    </p>
+    <button
+      type="button"
+      class="remove"
+      (click)="remove()"
+      [attr.aria-label]="'הסרת הקופון ' + c.code"
+    >
+      הסרה
+    </button>
+  </div>
+} @else {
+  <form class="form" (submit)="$event.preventDefault(); apply()">
+    <label for="coupon-code" class="visually-hidden">קוד קופון</label>
+    <input
+      id="coupon-code"
+      name="code"
+      autocomplete="off"
+      maxlength="30"
+      placeholder="קוד קופון"
+      dir="auto"
+      [value]="code()"
+      (input)="code.set($any($event.target).value)"
+      [attr.aria-invalid]="error() ? 'true' : null"
+      [attr.aria-describedby]="error() ? 'coupon-error' : null"
+    />
+    <button type="submit" class="btn btn-outline btn-sm" [disabled]="!code().trim() || applying()">
+      {{ applying() ? 'בודק…' : 'החלה' }}
+    </button>
+  </form>
+  @if (error()) {
+    <p id="coupon-error" class="error" role="alert">{{ error() }}</p>
+  }
+}

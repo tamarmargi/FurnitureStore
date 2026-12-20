@@ -25,10 +25,22 @@ export class SiteHeader {
   readonly signedIn = input(false);
   readonly menuOpen = input(false);
   readonly openMenu = output<void>();
+  /** The cart icon opens the side window (D52); a click with Ctrl/Cmd/Shift still follows the link. */
+  readonly openCart = output<void>();
 
   protected readonly links = SITE_LINKS;
   protected readonly cartLabel = computed(() => {
     const count = this.cartCount();
     return count ? `סל הקניות, ${count} פריטים` : 'סל הקניות';
   });
+
+  /**
+   * לחיצה רגילה על הסל פותחת את חלון הסל בצד; לחיצה עם מקש (חלון או לשונית חדשה) ממשיכה לעמוד הסל. הקישור הוא href
+   * רגיל ולא routerLink, כי routerLink מנווט גם אחרי preventDefault.
+   */
+  protected onCartClick(event: MouseEvent): void {
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) return;
+    event.preventDefault();
+    this.openCart.emit();
+  }
 }

@@ -54,24 +54,6 @@
   display: none;
 }
 
-.added {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 12px 14px;
-  border-radius: var(--radius-sm);
-  background: var(--g0);
-  border: 1px solid var(--g1);
-  color: var(--g8);
-}
-
-.links {
-  display: flex;
-  gap: 8px;
-}
-
 .error {
   margin: 0;
   color: var(--danger);

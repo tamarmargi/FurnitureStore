@@ -8,6 +8,7 @@
   [signedIn]="auth.isSignedIn()"
   [menuOpen]="mobileMenuOpen()"
   (openMenu)="mobileMenuOpen.set(true)"
+  (openCart)="cart.openDrawer()"
 />
 <app-main-nav [menu]="layout.menu()" />
 <main #main id="main" tabindex="-1">
@@ -20,3 +21,4 @@
   [signedIn]="auth.isSignedIn()"
   (closed)="mobileMenuOpen.set(false)"
 />
+<app-mini-cart />

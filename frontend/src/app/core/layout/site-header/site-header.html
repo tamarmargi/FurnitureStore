@@ -24,7 +24,13 @@
       <app-icon name="user" />
       <span class="label">{{ signedIn() ? 'החשבון שלי' : 'התחברות' }}</span>
     </a>
-    <a class="cart" [routerLink]="links.cart" [attr.aria-label]="cartLabel()">
+    <a
+      class="cart"
+      [attr.href]="links.cart"
+      [attr.aria-label]="cartLabel()"
+      aria-haspopup="dialog"
+      (click)="onCartClick($event)"
+    >
       <app-icon name="cart" />
       @if (cartCount()) {
         <span class="badge" aria-hidden="true">{{ cartCount() }}</span>

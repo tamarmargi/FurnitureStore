@@ -1,0 +1,49 @@
+<dialog
+  #dialog
+  aria-labelledby="mini-cart-title"
+  (close)="cart.closeDrawer()"
+  (click)="onDialogClick($event)"
+>
+  <div class="panel" (click)="onPanelClick($event)">
+    <div class="head">
+      <h2 id="mini-cart-title">{{ cart.justAdded() ? 'נוסף לסל ✓' : 'סל הקניות' }}</h2>
+      <button type="button" class="close" aria-label="סגירת הסל" (click)="cart.closeDrawer()">
+        ✕
+      </button>
+    </div>
+
+    @if (cart.cart(); as c) {
+      @if (c.lines.length) {
+        <div class="lines">
+          @for (line of c.lines; track line.id) {
+            <app-cart-line
+              [line]="line"
+              [quantity]="cart.quantityOf(line.id)"
+              [compact]="true"
+              (removed)="cart.remove(line.id)"
+            />
+          }
+        </div>
+        <app-cart-summary
+          class="summary"
+          [cart]="c"
+          [busy]="cart.busy()"
+          [compact]="true"
+        />
+      } @else {
+        <div class="empty">
+          <p>הסל ריק.</p>
+          <a class="btn btn-primary" [routerLink]="links.sale">למבצעים</a>
+        </div>
+      }
+    } @else if (cart.status() === 'error') {
+      <div class="empty" role="alert">
+        <p>לא הצלחנו לטעון את הסל.</p>
+        <button type="button" class="btn btn-primary" (click)="cart.refresh()">נסו שוב</button>
+      </div>
+    } @else {
+      <p class="empty">טוען את הסל…</p>
+    }
+    <p class="visually-hidden" aria-live="polite">{{ cart.message() }}</p>
+  </div>
+</dialog>

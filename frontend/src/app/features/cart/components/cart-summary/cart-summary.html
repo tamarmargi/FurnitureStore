@@ -1,0 +1,51 @@
+@let c = cart();
+<dl class="rows" [class.busy]="busy()" [attr.aria-busy]="busy()">
+  <div>
+    <dt>סכום ביניים</dt>
+    <dd>{{ c.subtotal + c.savings | shekel }}</dd>
+  </div>
+  @if (c.savings > 0) {
+    <div class="save">
+      <dt>חיסכון במבצעים</dt>
+      <dd>−{{ c.savings | shekel }}</dd>
+    </div>
+  }
+  @if (c.discount > 0) {
+    <div class="save">
+      <dt>קופון {{ c.coupon?.code }}</dt>
+      <dd>−{{ c.discount | shekel }}</dd>
+    </div>
+  }
+  <div>
+    <dt>הובלה</dt>
+    <dd>{{ c.deliveryTotal > 0 ? (c.deliveryTotal | shekel) : 'ללא תשלום' }}</dd>
+  </div>
+  <div class="total">
+    <dt>סה"כ <span class="vat">(כולל מע"מ)</span></dt>
+    <dd>{{ c.total | shekel }}</dd>
+  </div>
+</dl>
+
+@if (c.total > 0) {
+  <p class="installments">או עד {{ maxInstallments }} תשלומים של {{ perInstallment() | shekel }}</p>
+}
+
+<div class="actions">
+  <a
+    class="btn btn-buy go"
+    [attr.href]="blocked() ? null : links.checkout"
+    [attr.tabindex]="blocked() ? 0 : null"
+    [attr.role]="blocked() ? 'link' : null"
+    [class.blocked]="blocked()"
+    [attr.aria-disabled]="blocked() ? 'true' : null"
+    [attr.aria-describedby]="c.canCheckout ? null : blockedId"
+    (click)="goToCheckout($event)"
+    >להמשך הזמנה</a
+  >
+  @if (!c.canCheckout) {
+    <p class="blocked-note" [id]="blockedId">יש לטפל בפריטים המסומנים בסל לפני ההמשך.</p>
+  }
+  @if (compact()) {
+    <a class="btn btn-outline" [routerLink]="links.cart">לסל הקניות</a>
+  }
+</div>

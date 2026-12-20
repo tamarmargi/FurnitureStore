@@ -1,0 +1,145 @@
+@use 'styles/breakpoints' as bp;
+
+.page {
+  background: var(--cream);
+  min-height: 60vh;
+}
+
+.inner {
+  display: grid;
+  gap: 18px;
+  padding-block: 24px 56px;
+}
+
+.steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 24px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--mut);
+  li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .on {
+    color: var(--g8);
+    .n {
+      background: var(--g8);
+      border-color: var(--g8);
+      color: var(--white);
+    }
+  }
+}
+
+.n {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1.5px solid var(--line);
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+}
+
+h1 {
+  font-size: clamp(1.7rem, 4vw, 2.1rem);
+}
+
+.count {
+  font-family: var(--sans);
+  font-weight: 400;
+  font-size: 15px;
+  color: var(--mut);
+}
+
+.layout {
+  display: grid;
+  gap: 24px;
+  align-items: start;
+}
+
+.lines {
+  display: grid;
+  gap: 12px;
+}
+
+.back {
+  justify-self: start;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--g7);
+}
+
+.box {
+  display: grid;
+  gap: 16px;
+  padding: 22px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--white);
+  h2 {
+    font-size: 21px;
+  }
+}
+
+.message {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  padding: 56px 16px;
+  text-align: center;
+  color: var(--mut);
+  background: var(--white);
+  border-radius: var(--radius);
+  p {
+    margin: 0;
+  }
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: center;
+}
+
+.skeleton {
+  display: grid;
+  gap: 12px;
+  span {
+    height: 120px;
+    border-radius: var(--radius);
+    background: linear-gradient(90deg, var(--g0) 25%, var(--g1) 50%, var(--g0) 75%);
+    background-size: 200% 100%;
+    animation: shimmer 1.4s infinite linear;
+  }
+}
+
+@keyframes shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+.notice {
+  margin: 0;
+  min-height: 1.4em;
+  font-size: 14px;
+  color: var(--g7);
+}
+
+@media (min-width: bp.$desktop) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr) 360px;
+    gap: 28px;
+  }
+  .box {
+    position: sticky;
+    top: calc(var(--header-row) + 16px);
+  }
+}

@@ -4,7 +4,6 @@ import { ActivatedRoute, convertToParamMap, ParamMap, Router } from '@angular/ro
 import { BehaviorSubject, of, throwError } from 'rxjs';
 import { ApiError } from '../../core/api-error';
 import { ProductDetails, ProductVariant } from '../../models/product-details.model';
-import { CartApiService } from '../../services/cart-api.service';
 import { ProductsApiService } from '../../services/products-api.service';
 import { CartState } from '../cart/cart.state';
 import { ProductPageState } from './product-page.state';
@@ -85,7 +84,7 @@ describe('ProductPageState', () => {
   let getProduct: ReturnType<typeof vi.fn>;
   let addItem: ReturnType<typeof vi.fn>;
   let navigateByUrl: ReturnType<typeof vi.fn>;
-  let cartUpdate: ReturnType<typeof vi.fn>;
+  let openDrawer: ReturnType<typeof vi.fn>;
 
   /** יוצר את ה-state לכתובת /product/{slug}, ובשרת (עם RESPONSE_INIT) כשניתן response. */
   function create(slug = 'bed', response?: ResponseInit): ProductPageState {
@@ -93,8 +92,7 @@ describe('ProductPageState', () => {
       providers: [
         ProductPageState,
         { provide: ProductsApiService, useValue: { getProduct } },
-        { provide: CartApiService, useValue: { addItem } },
-        { provide: CartState, useValue: { update: cartUpdate } },
+        { provide: CartState, useValue: { add: addItem, openDrawer } },
         { provide: Router, useValue: { navigateByUrl } },
         {
           provide: ActivatedRoute,
@@ -115,7 +113,7 @@ describe('ProductPageState', () => {
     getProduct = vi.fn(() => of(product()));
     addItem = vi.fn(() => of({ itemCount: 1, total: 1450 }));
     navigateByUrl = vi.fn();
-    cartUpdate = vi.fn();
+    openDrawer = vi.fn();
   });
 
   it('shows the product with the cheapest variant chosen and its exact price', () => {
@@ -138,7 +136,7 @@ describe('ProductPageState', () => {
     expect(state.regularPrice()).toBe(1850);
   });
 
-  it('adds the choice to the cart and updates the header from the answer', () => {
+  it('adds the choice to the cart and opens the side window', () => {
     const state = create();
     state.toggleAddon(5);
     state.setQuantity(2);
@@ -151,7 +149,7 @@ describe('ProductPageState', () => {
       priceOptionIds: [],
       addonIds: [5],
     });
-    expect(cartUpdate).toHaveBeenCalledWith({ itemCount: 1, total: 1450 });
+    expect(openDrawer).toHaveBeenCalledWith(true);
     expect(state.addStatus()).toBe('added');
   });
 

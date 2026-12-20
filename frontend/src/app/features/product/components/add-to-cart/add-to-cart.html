@@ -47,17 +47,7 @@
 </div>
 
 <div class="feedback" role="status">
-  @if (status() === 'added') {
-    <div class="added">
-      <strong>נוסף לסל ✓</strong>
-      <div class="links">
-        <a class="btn btn-primary btn-sm" [routerLink]="cartLink">למעבר לסל</a>
-        <button type="button" class="btn btn-outline btn-sm" (click)="continueShopping.emit()">
-          להמשך קנייה
-        </button>
-      </div>
-    </div>
-  } @else if (status() === 'error' && error()) {
+  @if (status() === 'error' && error()) {
     <p class="error">{{ error() }}</p>
   }
 </div>

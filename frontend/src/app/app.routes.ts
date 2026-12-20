@@ -1,7 +1,7 @@
 import { Routes } from '@angular/router';
 import { catalogRoutes } from './features/catalog/catalog.routes';
 
-// Cart, account and content pages are added by their own tasks (T-26 onward); until then those links reach the
+// Checkout, account and content pages are added by their own tasks; until then those links reach the
 // 404 page.
 export const routes: Routes = [
   {
@@ -11,6 +11,12 @@ export const routes: Routes = [
       import('./features/content/components/home-page/home-page').then((m) => m.HomePage),
   },
   ...catalogRoutes,
+  {
+    path: 'cart',
+    title: 'סל הקניות · פיניש',
+    loadComponent: () =>
+      import('./features/cart/components/cart-page/cart-page').then((m) => m.CartPage),
+  },
   {
     path: 'product/:slug',
     loadComponent: () =>
