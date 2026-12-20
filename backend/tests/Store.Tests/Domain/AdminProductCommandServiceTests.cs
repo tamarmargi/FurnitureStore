@@ -111,6 +111,10 @@ public sealed class AdminProductCommandServiceTests
     private sealed class Caches : ICatalogCache, IDashboardCache
     {
         public int Invalidations { get; private set; }
+        /// <summary>טוען תמיד (בלי Cache).</summary>
+        public Task<IReadOnlyList<ProductCardDto>> GetWeeklyDealsAsync(
+            Func<CancellationToken, Task<IReadOnlyList<ProductCardDto>>> load, CancellationToken ct) => load(ct);
+
         public Task<IReadOnlyList<CategoryTreeDto>> GetCategoryTreeAsync(
             Func<CancellationToken, Task<IReadOnlyList<CategoryTreeDto>>> load, CancellationToken ct) => load(ct);
         public Task<DashboardStatsDto> GetAsync(Func<CancellationToken, Task<DashboardStatsDto>> load, CancellationToken ct) => load(ct);

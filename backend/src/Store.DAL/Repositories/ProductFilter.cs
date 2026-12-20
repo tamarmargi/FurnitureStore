@@ -37,6 +37,12 @@ public sealed record ProductFilter
     public bool InStockOnly { get; init; }
     public bool OnSaleOnly { get; init; }
 
+    /// <summary>רק מוצרים שהמנהלת סימנה בתווית הזו (למשל "מבצע השבוע"). null = בלי סינון לפי תווית.</summary>
+    public Entities.ProductLabels? WithLabel { get; init; }
+
+    /// <summary>מוצרים שלא להחזיר, כי כבר הוצגו (השלמה של "מבצעי השבוע").</summary>
+    public IReadOnlyCollection<int> ExcludeIds { get; init; } = [];
+
     public ProductSort Sort { get; init; } = ProductSort.Recommended;
 
     /// <summary>כיוון המיון. null = ברירת המחדל של כל מיון (מחיר עולה, השאר יורד).</summary>

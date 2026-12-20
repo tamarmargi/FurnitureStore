@@ -1,0 +1,64 @@
+<div class="container page">
+  <header class="intro">
+    <span class="eyebrow">אולם התצוגה</span>
+    <h1>בואו לבקר באולם התצוגה</h1>
+    <p>אפשר לשבת, למשש ולבחור את הדגם, הצבע והבד במקום. מגיעים בלי תיאום מראש.</p>
+  </header>
+
+  @if (empty()) {
+    <p class="soon">פרטי אולם התצוגה יעודכנו כאן בקרוב.</p>
+  } @else {
+    <div class="layout">
+      <dl class="details">
+        @if (address()) {
+          <div>
+            <dt><app-icon name="pin" /> כתובת</dt>
+            <dd>{{ address() }}</dd>
+          </div>
+        }
+        @if (hours()) {
+          <div>
+            <dt><app-icon name="clock" /> שעות פתיחה</dt>
+            <dd class="hours">{{ hours() }}</dd>
+          </div>
+        }
+        @if (phone()) {
+          <div>
+            <dt><app-icon name="phone" /> טלפון</dt>
+            <dd>
+              <a [href]="tel()" dir="ltr">{{ phone() }}</a>
+            </dd>
+          </div>
+        }
+      </dl>
+
+      <div class="actions">
+        @if (waze(); as url) {
+          <a class="btn btn-primary" [href]="url" target="_blank" rel="noopener">ניווט ב-Waze</a>
+        }
+        @if (maps(); as url) {
+          <a class="btn btn-outline" [href]="url" target="_blank" rel="noopener">Google Maps</a>
+        }
+        @if (tel(); as url) {
+          <a class="btn btn-outline" [href]="url">חייגו</a>
+        }
+      </div>
+    </div>
+
+    @if (images().length) {
+      <ul class="photos" aria-label="תמונות מאולם התצוגה">
+        @for (image of images(); track image; let i = $index) {
+          <li>
+            <img
+              [src]="image"
+              [attr.srcset]="srcsetOf(image)"
+              sizes="(min-width: 1024px) 400px, 50vw"
+              [alt]="'אולם התצוגה, תמונה ' + (i + 1)"
+              [attr.loading]="i < 2 ? null : 'lazy'"
+            />
+          </li>
+        }
+      </ul>
+    }
+  }
+</div>

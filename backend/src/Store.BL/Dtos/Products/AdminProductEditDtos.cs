@@ -2,7 +2,7 @@ namespace Store.BL.Dtos.Products;
 
 /// <summary>
 /// מוצר בטופס העריכה (T-42, F26). אותן רשימות מוחזרות ונשלחות בשמירה (SaveProductRequest). SaleType = Purchase או
-/// Quote; Status = Draft, Published או Hidden; Labels = New, BestSeller, CustomMade. SitePath = הכתובת באתר, לכפתור
+/// Quote; Status = Draft, Published או Hidden; Labels = New, BestSeller, CustomMade, WeeklyDeal ("מבצע השבוע" בדף הבית, D54). SitePath = הכתובת באתר, לכפתור
 /// "צפייה באתר". RowVersion ב-Base64, חובה בשמירה.
 /// </summary>
 public sealed record AdminProductDto(

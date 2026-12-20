@@ -8,7 +8,7 @@ import {
   input,
   signal,
 } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink, UrlTree } from '@angular/router';
 import { TopBarMessage } from '../../../models/site.model';
 import { Icon } from '../../../shared/components/icon/icon';
 import { SITE_LINKS, telLink } from '../site-links';
@@ -38,6 +38,7 @@ export class TopBar {
   readonly messages = input<TopBarMessage[]>([]);
   readonly phone = input('');
 
+  private readonly router = inject(Router);
   protected readonly links = SITE_LINKS;
   protected readonly index = signal(0);
   protected readonly hovering = signal(false);
@@ -71,6 +72,11 @@ export class TopBar {
   /** עוצר או מחדש את החלפת ההודעות לפי כפתור העצירה. */
   protected togglePause(): void {
     this.paused.update((p) => !p);
+  }
+
+  /** כתובת באתר כ-UrlTree, כדי שפרמטרים (?sort=price) ועוגן (#) יישמרו כמו שהם ולא יקודדו לתוך הנתיב. */
+  protected siteUrl(url: string): UrlTree {
+    return this.router.parseUrl(url);
   }
 
   /** האם הקישור הוא עמוד באתר (מתחיל ב-/ ולא ב-//), כדי לנווט בלי טעינה מחדש. */

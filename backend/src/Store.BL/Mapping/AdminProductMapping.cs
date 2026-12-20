@@ -7,7 +7,8 @@ namespace Store.BL.Mapping;
 /// <summary>המרה בין מוצר (עם כל הגרף שלו) לטופס העריכה, ומהטופס לבקשת שמירה (לשכפול ולשחזור מהיומן).</summary>
 public static class AdminProductMapping
 {
-    private static readonly ProductLabels[] AllLabels = [ProductLabels.New, ProductLabels.BestSeller, ProductLabels.CustomMade];
+    private static readonly ProductLabels[] AllLabels =
+        [ProductLabels.New, ProductLabels.BestSeller, ProductLabels.CustomMade, ProductLabels.WeeklyDeal];
 
     /// <summary>המוצר לטופס. דורש את הגרף המלא (FindForEditAsync).</summary>
     public static AdminProductDto ToDto(Product p) => new(

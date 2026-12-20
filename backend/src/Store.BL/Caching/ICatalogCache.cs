@@ -12,6 +12,10 @@ public interface ICatalogCache
     Task<IReadOnlyList<CategoryTreeDto>> GetCategoryTreeAsync(
         Func<CancellationToken, Task<IReadOnlyList<CategoryTreeDto>>> load, CancellationToken ct);
 
+    /// <summary>"מבצעי השבוע" בדף הבית מה-Cache, או טוען אותם עם load ושומר (D54).</summary>
+    Task<IReadOnlyList<ProductCardDto>> GetWeeklyDealsAsync(
+        Func<CancellationToken, Task<IReadOnlyList<ProductCardDto>>> load, CancellationToken ct);
+
     /// <summary>
     /// מבטל את כל נתוני הקטלוג שב-Cache. קוראים לו <b>רק אחרי</b> שהשמירה במסד הסתיימה (אחרי SaveChanges או Commit),
     /// אחרת בקשה מקבילה עלולה לטעון את הנתונים הישנים ולשמור אותם לשעה.

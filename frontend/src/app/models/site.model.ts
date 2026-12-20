@@ -14,3 +14,26 @@ export interface TopBarMessage {
   text: string;
   linkUrl: string | null;
 }
+
+/** A home-page banner (GET /api/banners), as the owner set it in the admin (D35). */
+export interface Banner {
+  id: number;
+  title: string | null;
+  text: string | null;
+  buttonText: string | null;
+  /** https, or a path on the site (D35). */
+  linkUrl: string | null;
+  desktopImageUrl: string;
+  mobileImageUrl: string;
+}
+
+/** A content page (GET /api/pages/{slug}): about, terms, privacy, shipping and returns, accessibility (D35). */
+export interface ContentPage {
+  slug: string;
+  title: string;
+  /** Already cleaned on the server: only allowed tags. */
+  html: string;
+  seoTitle: string | null;
+  seoDescription: string | null;
+  updatedAt: string;
+}

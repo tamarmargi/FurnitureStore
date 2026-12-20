@@ -34,3 +34,21 @@ export function contentPageLink(slug: string): string {
 export function telLink(phone: string): string {
   return `tel:${phone.replace(/[^\d+]/g, '')}`;
 }
+
+/** קישור ניווט ב-Waze לכתובת החנות. */
+export function wazeLink(address: string): string {
+  return `https://waze.com/ul?q=${encodeURIComponent(address)}&navigate=yes`;
+}
+
+/** קישור לכתובת החנות ב-Google Maps. */
+export function mapsLink(address: string): string {
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`;
+}
+
+/**
+ * האם הקישור הוא כתובת בתוך האתר (מתחיל ב-/), כדי לפתוח אותו בלי טעינה מחדש של העמוד. ל-routerLink מעבירים
+ * router.parseUrl(url) ולא את המחרוזת עצמה, אחרת ? ו-# נשמרים כחלק מהנתיב (/sale?sort=price יוביל ל-404).
+ */
+export function isSitePath(url: string): boolean {
+  return url.startsWith('/') && !url.startsWith('//');
+}

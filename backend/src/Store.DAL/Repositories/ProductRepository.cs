@@ -363,6 +363,17 @@ public sealed class ProductRepository(AppDbContext db) : IProductRepository
             query = query.Where(p => p.MinSalePrice != null);
         }
 
+        if (filter.WithLabel is { } label)
+        {
+            query = query.Where(p => (p.Labels & label) == label);
+        }
+
+        if (filter.ExcludeIds.Count > 0)
+        {
+            var excluded = filter.ExcludeIds;
+            query = query.Where(p => !excluded.Contains(p.Id));
+        }
+
         foreach (var option in filter.Options.Where(o => o.AttributeId != exceptAttributeId))
         {
             var attributeId = option.AttributeId;

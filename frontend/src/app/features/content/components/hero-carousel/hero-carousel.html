@@ -1,0 +1,106 @@
+@if (banners().length) {
+  <section
+    class="hero"
+    aria-roledescription="קרוסלה"
+    aria-label="באנרים"
+    (mouseenter)="hovering.set(true)"
+    (mouseleave)="hovering.set(false)"
+    (focusin)="focused.set(true)"
+    (focusout)="onFocusOut($event)"
+  >
+    @if (canRotate()) {
+      <!-- Pause first in the keyboard order (WAI-ARIA carousel); drawn in the bottom corner. -->
+      <button
+        type="button"
+        class="arrow pause"
+        [attr.aria-label]="paused() ? 'הפעלת החלפת הבאנרים' : 'עצירת החלפת הבאנרים'"
+        (click)="togglePause()"
+      >
+        <app-icon [name]="paused() ? 'play' : 'pause'" />
+      </button>
+    }
+    <!-- Announced only when the visitor changes the banner, not on every automatic change. -->
+    <div class="slides" [attr.aria-live]="rotating() ? 'off' : 'polite'">
+      @for (b of banners(); track b.id; let i = $index) {
+        <div
+          class="slide"
+          [class.on]="i === current()"
+          role="group"
+          aria-roledescription="באנר"
+          [attr.aria-label]="i + 1 + ' מתוך ' + banners().length"
+          [attr.aria-hidden]="i === current() ? null : 'true'"
+          [attr.inert]="i === current() ? null : ''"
+        >
+          <picture>
+            <source media="(min-width: 1024px)" [srcset]="b.desktopImageUrl" />
+            <img
+              [src]="b.mobileImageUrl"
+              [alt]="b.title ? '' : 'באנר'"
+              [attr.fetchpriority]="i === 0 ? 'high' : null"
+              [attr.loading]="i === 0 ? null : 'lazy'"
+            />
+          </picture>
+          @if (b.title || b.text || b.linkUrl) {
+            <div class="container inner">
+              @if (b.title) {
+                <h2>{{ b.title }}</h2>
+              }
+              @if (b.text) {
+                <p>{{ b.text }}</p>
+              }
+              @if (b.linkUrl; as url) {
+                @if (isSitePath(url)) {
+                  <a class="btn btn-buy" [routerLink]="siteUrl(url)">{{ b.buttonText || 'לפרטים' }}</a>
+                } @else {
+                  <a class="btn btn-buy" [href]="url" rel="noopener">{{ b.buttonText || 'לפרטים' }}</a>
+                }
+              }
+            </div>
+          }
+        </div>
+      }
+    </div>
+
+    @if (canRotate()) {
+      <div class="controls">
+        <button type="button" class="arrow" aria-label="לבאנר הקודם" (click)="show(current() - 1)">
+          <app-icon name="chevronRight" />
+        </button>
+        <div class="dots">
+          @for (b of banners(); track b.id; let i = $index) {
+            <button
+              type="button"
+              class="dot"
+              [class.on]="i === current()"
+              [attr.aria-label]="'באנר ' + (i + 1)"
+              [attr.aria-current]="i === current() ? 'true' : null"
+              (click)="show(i)"
+            ></button>
+          }
+        </div>
+        <button type="button" class="arrow" aria-label="לבאנר הבא" (click)="show(current() + 1)">
+          <app-icon name="chevronLeft" />
+        </button>
+      </div>
+    }
+  </section>
+} @else {
+  <!-- No banners yet: a fixed welcome picture (temporary stock images in public/demo until real store photos). -->
+  <section class="hero" aria-label="ברוכים הבאים">
+    <div class="slide on">
+      <picture>
+        <source media="(min-width: 1024px)" srcset="demo/hero-desktop.webp" width="700" height="700" />
+        <img src="demo/hero-mobile.webp" alt="" width="700" height="1050" fetchpriority="high" />
+      </picture>
+      <div class="container inner">
+        <span class="eyebrow">ריהוט ומזרנים</span>
+        <h2>גימור מושלם לבית</h2>
+        <p>חדרי שינה, מערכות ישיבה, ספריות קודש ומזרנים, עם הובלה והרכבה עד הבית ועד 12 תשלומים.</p>
+        <div class="actions">
+          <a class="btn btn-buy" [routerLink]="links.sale">למבצעים</a>
+          <a class="btn btn-light" [routerLink]="links.showroom">לאולם התצוגה</a>
+        </div>
+      </div>
+    </div>
+  </section>
+}

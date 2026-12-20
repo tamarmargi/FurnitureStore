@@ -1,0 +1,28 @@
+@switch (state().status) {
+  @case ('notFound') {
+    <app-not-found-page />
+  }
+  @case ('error') {
+    <div class="container message" role="alert">
+      <p>לא הצלחנו לטעון את העמוד. בדקו את החיבור ונסו שוב.</p>
+      <a class="btn btn-primary" [routerLink]="links.home">לדף הבית</a>
+    </div>
+  }
+  @case ('ready') {
+    @let s = state();
+    @if (s.status === 'ready') {
+      <article class="container page">
+        <h1>{{ s.page.title }}</h1>
+        <div class="body" [innerHTML]="s.page.html" (click)="onBodyClick($event)"></div>
+      </article>
+    }
+  }
+  @default {
+    <div class="container page" aria-busy="true">
+      <span class="skeleton title"></span>
+      <span class="skeleton line"></span>
+      <span class="skeleton line"></span>
+      <span class="skeleton line short"></span>
+    </div>
+  }
+}

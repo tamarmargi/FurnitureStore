@@ -33,6 +33,11 @@ public interface ICatalogQueryService
     /// עמוד מוצר לפי Slug (R3): המוצר אם הוא מוצג, הפניה ל-Slug הנוכחי אם הכתובת השתנתה, או "לא נמצא" עם מוצרים דומים.
     /// </summary>
     Task<ProductPageResult> GetProductPageAsync(string slug, CancellationToken ct);
+
+    /// <summary>
+    /// "מבצעי השבוע" בדף הבית (D54): עד 8 מוצרים — קודם אלה שהמנהלת סימנה, ואחריהם מוצרים במבצע, הנמכרים ביותר קודם.
+    /// </summary>
+    Task<IReadOnlyList<ProductCardDto>> GetWeeklyDealsAsync(CancellationToken ct);
 }
 
 /// <summary>מימוש השליפות מעל ה-Repositories, עם Cache לנתונים שנקראים בכל עמוד.</summary>
@@ -46,6 +51,7 @@ public sealed class CatalogQueryService(
 {
     private const int MaxCategorySuggestions = 3;
     private const int SimilarProductsCount = 8;
+    public const int WeeklyDealsCount = 8;
     private const int MaxRedirectHops = 5;
 
     /// <summary>מחזיר את העץ מה-Cache, וטוען אותו מהמסד רק כשאין בו.</summary>
@@ -257,6 +263,42 @@ public sealed class CatalogQueryService(
         }
 
         return (null, null);
+    }
+
+    /// <summary>מחזיר את "מבצעי השבוע" מה-Cache, וטוען אותם מהמסד רק כשאין בו.</summary>
+    public Task<IReadOnlyList<ProductCardDto>> GetWeeklyDealsAsync(CancellationToken ct) =>
+        cache.GetWeeklyDealsAsync(LoadWeeklyDealsAsync, ct);
+
+    /// <summary>
+    /// שתי שאילתות במסד: המוצרים שסומנו "מבצע השבוע" (הנמכרים קודם), ואם חסר עד 8 — מוצרים במבצע שעוד לא נכללו.
+    /// רק מוצרים שמוצגים באתר, בקטגוריות מוצגות.
+    /// </summary>
+    private async Task<IReadOnlyList<ProductCardDto>> LoadWeeklyDealsAsync(CancellationToken ct)
+    {
+        var nodes = Flatten(await GetCategoryTreeAsync(ct));
+        var visible = nodes.Select(n => n.Id).ToList();
+        var picked = await products.QueryTopCardsAsync(new ProductFilter
+        {
+            VisibleCategoryIds = visible,
+            WithLabel = ProductLabels.WeeklyDeal,
+            Sort = ProductSort.BestSelling,
+            Take = WeeklyDealsCount,
+        }, ct);
+
+        var rows = picked.ToList();
+        if (rows.Count < WeeklyDealsCount)
+        {
+            rows.AddRange(await products.QueryTopCardsAsync(new ProductFilter
+            {
+                VisibleCategoryIds = visible,
+                OnSaleOnly = true,
+                ExcludeIds = rows.Select(r => r.Id).ToList(),
+                Sort = ProductSort.BestSelling,
+                Take = WeeklyDealsCount - rows.Count,
+            }, ct));
+        }
+
+        return rows.Select(r => r.ToCardDto()).ToList();
     }
 
     /// <summary>

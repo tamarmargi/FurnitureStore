@@ -31,6 +31,14 @@ public sealed class ProductsController(ICatalogQueryService catalog) : Controlle
         Ok(await catalog.SuggestAsync(query, ct));
 
     /// <summary>
+    /// "מבצעי השבוע" בדף הבית (D54): עד 8 כרטיסי מוצר, קודם אלה שהמנהלת סימנה ואחריהם מוצרים במבצע. 200 גם כשאין
+    /// (רשימה ריקה). בנתיב משלו, ולא תחת api/products, כדי שלא יתנגש עם Slug של מוצר.
+    /// </summary>
+    [HttpGet("/api/home/deals")]
+    public async Task<ActionResult<IReadOnlyList<ProductCardDto>>> GetWeeklyDeals(CancellationToken ct) =>
+        Ok(await catalog.GetWeeklyDealsAsync(ct));
+
+    /// <summary>
     /// עמוד מוצר לפי Slug (R3, F06–F09). 200 עם המוצר ומטריצת הווריאציות המלאה. 301 ל-Slug הנוכחי כשהכתובת השתנתה,
     /// או לעמוד הקטגוריה כשהמוצר נמחק (D38).
     /// 404 עם ProblemDetails "המוצר אינו זמין" ו-similarProducts כשהמוצר לא קיים או לא מוצג, ועם movedTo (כתובת

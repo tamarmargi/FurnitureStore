@@ -4,6 +4,7 @@ import { Observable } from 'rxjs';
 import { ProductList } from '../models/facets.model';
 import { ProductQuery, SORT_OPTIONS } from '../models/product-query.model';
 import { ProductDetails } from '../models/product-details.model';
+import { ProductCard } from '../models/product.model';
 import { Suggestions } from '../models/suggestion.model';
 import { SKIP_LOADING } from '../core/loading.interceptor';
 
@@ -20,6 +21,11 @@ export class ProductsApiService {
     return this.http.get<ProductList>('/api/products', {
       params: toApiParams(query, page, pageSize),
     });
+  }
+
+  /** "מבצעי השבוע" לדף הבית: עד 8 מוצרים, קודם אלה שהמנהלת סימנה ואחריהם מוצרים במבצע (D54). */
+  getWeeklyDeals(): Observable<ProductCard[]> {
+    return this.http.get<ProductCard[]>('/api/home/deals');
   }
 
   /** מחזיר עמוד מוצר לפי ה-Slug, עם מטריצת הווריאציות המלאה. 404 כשהמוצר לא קיים או מוסתר. */

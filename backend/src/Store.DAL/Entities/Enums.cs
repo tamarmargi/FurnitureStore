@@ -8,9 +8,12 @@ public enum ProductStatus { Draft, Published, Hidden }
 /// <summary>רכישה באתר, או "מחיר לפי הצעה" עם טופס ליד (F11).</summary>
 public enum SaleType { Purchase, Quote }
 
-/// <summary>תוויות שהמנהלת מסמנת על מוצר (F04). SALE נגזר ממחיר המבצע ולא נשמר כאן. נשמר כמספר כי זה Flags.</summary>
+/// <summary>
+/// תוויות שהמנהלת מסמנת על מוצר (F04). SALE נגזר ממחיר המבצע ולא נשמר כאן. נשמר כמספר כי זה Flags.
+/// WeeklyDeal = המוצר מופיע ראשון ב"מבצעי השבוע" בדף הבית (D54); לא מוצג כתווית על הכרטיס.
+/// </summary>
 [Flags]
-public enum ProductLabels { None = 0, New = 1, BestSeller = 2, CustomMade = 4 }
+public enum ProductLabels { None = 0, New = 1, BestSeller = 2, CustomMade = 4, WeeklyDeal = 8 }
 
 /// <summary>סוג הערך של מאפיין: בחירה אחת, כמה בחירות, מספר, כן/לא או טקסט לתצוגה.</summary>
 public enum AttributeDataType { Option, MultiOption, Number, Boolean, Text }

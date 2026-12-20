@@ -21,6 +21,8 @@ const PATHS = {
   menu: ['M4 7h16M4 12h16M4 17h16'],
   close: ['M6 6l12 12M18 6 6 18'],
   down: ['m6 9 6 6 6-6'],
+  chevronRight: ['m9 6 6 6-6 6'],
+  chevronLeft: ['m15 6-6 6 6 6'],
   pause: ['M9 6v12M15 6v12'],
   play: ['M8 5v14l11-7z'],
 } as const satisfies Record<string, readonly string[]>;

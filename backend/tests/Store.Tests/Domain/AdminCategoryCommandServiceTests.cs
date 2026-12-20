@@ -74,6 +74,10 @@ public sealed class AdminCategoryCommandServiceTests
     {
         public int Invalidations { get; private set; }
 
+        /// <summary>טוען תמיד (בלי Cache).</summary>
+        public Task<IReadOnlyList<ProductCardDto>> GetWeeklyDealsAsync(
+            Func<CancellationToken, Task<IReadOnlyList<ProductCardDto>>> load, CancellationToken ct) => load(ct);
+
         public Task<IReadOnlyList<CategoryTreeDto>> GetCategoryTreeAsync(
             Func<CancellationToken, Task<IReadOnlyList<CategoryTreeDto>>> load, CancellationToken ct) => load(ct);
 

@@ -3,7 +3,7 @@
     @if (current(); as message) {
       @if (message.linkUrl) {
         @if (isInternal(message.linkUrl)) {
-          <a [routerLink]="message.linkUrl">{{ message.text }}</a>
+          <a [routerLink]="siteUrl(message.linkUrl)">{{ message.text }}</a>
         } @else {
           <a [href]="message.linkUrl" rel="noopener">{{ message.text }}</a>
         }
