@@ -33,6 +33,13 @@
           </div>
         } @else {
           <h1>פרטים והובלה</h1>
+          @if (auth.known() && !auth.isSignedIn()) {
+            <p class="hint">
+              יש לך חשבון?
+              <a [routerLink]="links.login" [queryParams]="{ returnUrl: links.checkout }">התחברות</a>
+              והפרטים ימולאו לבד.
+            </p>
+          }
           <div class="layout">
             <form class="form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
               <fieldset>

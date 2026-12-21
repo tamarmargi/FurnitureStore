@@ -1,0 +1,84 @@
+@if (codeStep()) {
+  <form class="form" [formGroup]="codeForm" (ngSubmit)="submitCode()" novalidate>
+    <p class="hint">שלחנו קוד בן 6 ספרות למייל של חשבון הניהול. הקוד תקף 10 דקות.</p>
+    <div class="field">
+      <label for="login-code">קוד אימות</label>
+      <input
+        id="login-code"
+        formControlName="code"
+        inputmode="numeric"
+        autocomplete="one-time-code"
+        dir="ltr"
+        maxlength="6"
+        aria-required="true"
+        [attr.aria-invalid]="errorOf('code') ? 'true' : null"
+        [attr.aria-describedby]="errorOf('code') ? 'login-code-error' : null"
+      />
+      @if (errorOf('code'); as e) {
+        <p class="error" id="login-code-error">{{ e }}</p>
+      }
+    </div>
+    @if (formError(); as e) {
+      <p class="form-error" role="alert" tabindex="-1">{{ e }}</p>
+    }
+    <button type="submit" class="btn btn-primary go" [disabled]="sending()">
+      {{ sending() ? 'בודק…' : 'כניסה' }}
+    </button>
+    <button type="button" class="link" (click)="restart()">להתחברות מחדש</button>
+  </form>
+} @else {
+  <form class="form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    <div class="field">
+      <label for="login-email">מייל</label>
+      <input
+        id="login-email"
+        formControlName="email"
+        type="email"
+        autocomplete="username"
+        dir="ltr"
+        maxlength="256"
+        aria-required="true"
+        [attr.aria-invalid]="errorOf('email') ? 'true' : null"
+        [attr.aria-describedby]="errorOf('email') ? 'login-email-error' : null"
+      />
+      @if (errorOf('email'); as e) {
+        <p class="error" id="login-email-error">{{ e }}</p>
+      }
+    </div>
+    <div class="field">
+      <label for="login-password">סיסמה</label>
+      <input
+        id="login-password"
+        formControlName="password"
+        type="password"
+        autocomplete="current-password"
+        dir="ltr"
+        maxlength="100"
+        aria-required="true"
+        [attr.aria-invalid]="errorOf('password') ? 'true' : null"
+        [attr.aria-describedby]="errorOf('password') ? 'login-password-error' : null"
+      />
+      @if (errorOf('password'); as e) {
+        <p class="error" id="login-password-error">{{ e }}</p>
+      }
+    </div>
+    <label class="check">
+      <input type="checkbox" formControlName="rememberMe" />
+      זכרו אותי במחשב הזה
+    </label>
+    @if (needsBotCheck()) {
+      <app-turnstile (status)="onTurnstileStatus($event)" (token)="onTurnstileToken($event)" />
+    }
+    @if (formError(); as e) {
+      <p class="form-error" role="alert" tabindex="-1">{{ e }}</p>
+    }
+    <button
+      type="submit"
+      class="btn btn-primary go"
+      [disabled]="sending() || (needsBotCheck() && turnstileStatus() === 'waiting')"
+    >
+      {{ sending() ? 'מתחבר…' : 'התחברות' }}
+    </button>
+    <a class="link" [routerLink]="links.forgotPassword">שכחתי סיסמה</a>
+  </form>
+}

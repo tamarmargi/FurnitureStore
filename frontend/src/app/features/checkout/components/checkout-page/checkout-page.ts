@@ -90,7 +90,7 @@ const MESSAGES: Record<FieldName, Record<string, string>> = {
 export class CheckoutPage {
   private readonly api = inject(OrdersApiService);
   private readonly accountApi = inject(AccountApiService);
-  private readonly auth = inject(AuthService);
+  protected readonly auth = inject(AuthService);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
   private readonly storage: Storage | null = isPlatformBrowser(inject(PLATFORM_ID))

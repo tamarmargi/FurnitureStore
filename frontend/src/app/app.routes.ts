@@ -1,7 +1,7 @@
 import { Routes } from '@angular/router';
+import { accountRoutes } from './features/account/account.routes';
 import { catalogRoutes } from './features/catalog/catalog.routes';
 
-// Account pages are added by their own task; until then those links reach the 404 page.
 export const routes: Routes = [
   {
     path: '',
@@ -10,6 +10,7 @@ export const routes: Routes = [
       import('./features/content/components/home-page/home-page').then((m) => m.HomePage),
   },
   ...catalogRoutes,
+  ...accountRoutes,
   {
     path: 'cart',
     title: 'סל הקניות · פיניש',

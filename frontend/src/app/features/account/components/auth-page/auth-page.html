@@ -1,0 +1,41 @@
+<div class="container page">
+  <div class="card">
+    <div class="tabs" role="tablist" aria-label="כניסה לחשבון">
+      <button
+        type="button"
+        role="tab"
+        id="tab-login"
+        aria-controls="panel"
+        [attr.aria-selected]="tab() === 'login'"
+        [attr.tabindex]="tab() === 'login' ? 0 : -1"
+        (click)="switchTo('login')"
+        (keydown)="onTabKey($event)"
+      >
+        יש לי חשבון
+      </button>
+      <button
+        type="button"
+        role="tab"
+        id="tab-register"
+        aria-controls="panel"
+        [attr.aria-selected]="tab() === 'register'"
+        [attr.tabindex]="tab() === 'register' ? 0 : -1"
+        (click)="switchTo('register')"
+        (keydown)="onTabKey($event)"
+      >
+        חשבון חדש
+      </button>
+    </div>
+
+    <div id="panel" role="tabpanel" [attr.aria-labelledby]="'tab-' + tab()">
+      @if (tab() === 'login') {
+        <h1>התחברות</h1>
+        <app-login-form (signedIn)="done($event)" />
+      } @else {
+        <h1>הרשמה</h1>
+        <p class="hint">חשבון שומר את הפרטים והכתובת שלך, כדי שההזמנה הבאה תהיה מהירה יותר.</p>
+        <app-register-form (registered)="done($event)" (signIn)="switchTo('login')" />
+      }
+    </div>
+  </div>
+</div>

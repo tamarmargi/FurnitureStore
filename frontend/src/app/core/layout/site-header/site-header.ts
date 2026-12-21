@@ -4,6 +4,7 @@ import { Icon } from '../../../shared/components/icon/icon';
 import { ShekelPipe } from '../../../shared/pipes/shekel.pipe';
 import { SearchBox } from '../../../features/search/components/search-box/search-box';
 import { SITE_LINKS } from '../site-links';
+import { injectLoginReturn } from '../current-url';
 
 /**
  * The main header row (logo, search, account, cart). It stays at the top while scrolling (D46); the top bar and the
@@ -29,6 +30,8 @@ export class SiteHeader {
   readonly openCart = output<void>();
 
   protected readonly links = SITE_LINKS;
+  /** Back to this page after signing in (D56). */
+  protected readonly loginReturn = injectLoginReturn();
   protected readonly cartLabel = computed(() => {
     const count = this.cartCount();
     return count ? `סל הקניות, ${count} פריטים` : 'סל הקניות';

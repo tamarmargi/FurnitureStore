@@ -17,6 +17,7 @@ import { NavigationStart, Router, RouterLink } from '@angular/router';
 import { filter } from 'rxjs';
 import { CategoryNode } from '../../../models/category.model';
 import { Icon } from '../../../shared/components/icon/icon';
+import { injectLoginReturn } from '../current-url';
 import { categoryLink, SITE_LINKS } from '../site-links';
 
 /**
@@ -37,6 +38,8 @@ export class MobileMenu {
   readonly closed = output<void>();
 
   protected readonly links = SITE_LINKS;
+  /** Back to this page after signing in (D56). */
+  protected readonly loginReturn = injectLoginReturn();
   protected readonly categoryLink = categoryLink;
   protected readonly expandedId = signal<number | null>(null);
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');

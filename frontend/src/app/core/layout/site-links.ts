@@ -7,6 +7,8 @@ export const SITE_LINKS = {
   checkout: '/checkout',
   account: '/account',
   login: '/account/login',
+  register: '/account/register',
+  forgotPassword: '/account/forgot-password',
   showroom: '/store',
   contact: '/contact',
 } as const;
@@ -51,4 +53,13 @@ export function mapsLink(address: string): string {
  */
 export function isSitePath(url: string): boolean {
   return url.startsWith('/') && !url.startsWith('//');
+}
+
+/**
+ * הכתובת לחזרה אחרי התחברות: רק עמוד בתוך האתר (לא // ולא כתובת חיצונית, כדי שקישור לא יוכל לשלוח לאתר אחר),
+ * ולא עמודי ההתחברות עצמם. אחרת האזור האישי.
+ */
+export function safeReturnUrl(value: string | null | undefined): string {
+  if (!value || !isSitePath(value) || value.includes('\\')) return SITE_LINKS.account;
+  return /^\/account\/(login|register)(?=$|[/;?#])/.test(value) ? SITE_LINKS.account : value;
 }

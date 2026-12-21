@@ -1,0 +1,87 @@
+<form class="form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+  <div class="field">
+    <label for="reg-name">שם מלא</label>
+    <input
+      id="reg-name"
+      formControlName="fullName"
+      autocomplete="name"
+      maxlength="200"
+      aria-required="true"
+      [attr.aria-invalid]="errorOf('fullName') ? 'true' : null"
+      [attr.aria-describedby]="errorOf('fullName') ? 'reg-name-error' : null"
+    />
+    @if (errorOf('fullName'); as e) {
+      <p class="error" id="reg-name-error">{{ e }}</p>
+    }
+  </div>
+  <div class="field">
+    <label for="reg-email">מייל</label>
+    <input
+      id="reg-email"
+      formControlName="email"
+      type="email"
+      autocomplete="email"
+      dir="ltr"
+      maxlength="256"
+      aria-required="true"
+      [attr.aria-invalid]="errorOf('email') ? 'true' : null"
+      [attr.aria-describedby]="errorOf('email') ? 'reg-email-error' : null"
+    />
+    @if (errorOf('email'); as e) {
+      <p class="error" id="reg-email-error">{{ e }}</p>
+    }
+  </div>
+  <div class="field">
+    <label for="reg-phone">טלפון נייד <span class="hint">(לא חובה)</span></label>
+    <input
+      id="reg-phone"
+      formControlName="phone"
+      type="tel"
+      inputmode="tel"
+      autocomplete="tel"
+      dir="ltr"
+      maxlength="20"
+      [attr.aria-invalid]="errorOf('phone') ? 'true' : null"
+      [attr.aria-describedby]="errorOf('phone') ? 'reg-phone-error' : null"
+    />
+    @if (errorOf('phone'); as e) {
+      <p class="error" id="reg-phone-error">{{ e }}</p>
+    }
+  </div>
+  <div class="field">
+    <label for="reg-password">סיסמה</label>
+    <input
+      id="reg-password"
+      formControlName="password"
+      type="password"
+      autocomplete="new-password"
+      dir="ltr"
+      maxlength="100"
+      aria-required="true"
+      [attr.aria-describedby]="
+        errorOf('password') ? 'reg-password-hint reg-password-error' : 'reg-password-hint'
+      "
+      [attr.aria-invalid]="errorOf('password') ? 'true' : null"
+    />
+    <p class="hint" id="reg-password-hint">לפחות {{ minLength }} תווים, עם ספרה אחת לפחות.</p>
+    @if (errorOf('password'); as e) {
+      <p class="error" id="reg-password-error">{{ e }}</p>
+    }
+  </div>
+  <app-turnstile (status)="onTurnstileStatus($event)" (token)="onTurnstileToken($event)" />
+  @if (formError(); as e) {
+    <div class="form-error" role="alert" tabindex="-1">
+      {{ e }}
+      @if (emailTaken()) {
+        <button type="button" class="link" (click)="signIn.emit()">להתחברות</button>
+      }
+    </div>
+  }
+  <button
+    type="submit"
+    class="btn btn-primary go"
+    [disabled]="sending() || turnstileStatus() === 'waiting'"
+  >
+    {{ sending() ? 'יוצר חשבון…' : 'יצירת חשבון' }}
+  </button>
+</form>

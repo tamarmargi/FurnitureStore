@@ -48,7 +48,10 @@
     </nav>
 
     <div class="more">
-      <a [routerLink]="signedIn() ? links.account : links.login">{{
+      <a
+        [routerLink]="signedIn() ? links.account : links.login"
+        [queryParams]="signedIn() ? null : loginReturn()"
+      >{{
         signedIn() ? 'החשבון שלי' : 'התחברות'
       }}</a>
       <a [routerLink]="links.showroom">אולם התצוגה</a>

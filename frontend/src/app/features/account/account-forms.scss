@@ -1,0 +1,146 @@
+// Shared by the account forms (D56): one card with labelled fields, errors under each field and one main button.
+:host {
+  display: block;
+}
+
+.card {
+  display: grid;
+  gap: 16px;
+  padding: 24px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--white);
+}
+
+.form {
+  display: grid;
+  gap: 14px;
+}
+
+.field {
+  display: grid;
+  gap: 4px;
+  label {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+  input:not([type='checkbox']) {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    background: var(--white);
+    font: inherit;
+    font-size: 15px;
+    &:focus-visible {
+      outline: 2px solid var(--g7);
+      outline-offset: 1px;
+    }
+    &[aria-invalid='true'] {
+      border-color: var(--danger);
+    }
+  }
+}
+
+.hint {
+  margin: 0;
+  font-weight: 400;
+  font-size: 13px;
+  color: var(--mut);
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14.5px;
+  input {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--g8);
+  }
+}
+
+.error {
+  margin: 0;
+  font-size: 13px;
+  color: var(--danger);
+}
+
+.form-error {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+
+.done {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--g0);
+  color: var(--g7);
+  font-weight: 700;
+}
+
+.go {
+  justify-self: stretch;
+  font-size: 16px;
+  padding-block: 12px;
+  &:disabled {
+    opacity: 0.55;
+  }
+}
+
+.link {
+  justify-self: start;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--g7);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  @media (max-width: 559.98px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+fieldset.field {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+  legend {
+    padding: 0;
+    margin-bottom: 4px;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+}
+
+.choices {
+  display: flex;
+  gap: 18px;
+  min-height: 42px;
+  align-items: center;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+}
+
+// Always in the page (empty until saved), so screen readers hear "saved" when it appears.
+.status {
+  margin: 0;
+}

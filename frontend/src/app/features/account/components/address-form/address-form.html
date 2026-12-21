@@ -1,0 +1,94 @@
+<form class="form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+  <div class="row">
+    <div class="field">
+      <label for="addr-city">עיר</label>
+      <input
+        id="addr-city"
+        formControlName="city"
+        autocomplete="address-level2"
+        maxlength="100"
+        aria-required="true"
+        [attr.aria-invalid]="errorOf('city') ? 'true' : null"
+        [attr.aria-describedby]="errorOf('city') ? 'addr-city-error' : null"
+      />
+      @if (errorOf('city'); as e) {
+        <p class="error" id="addr-city-error">{{ e }}</p>
+      }
+    </div>
+    <div class="field">
+      <label for="addr-street">רחוב ומספר</label>
+      <input
+        id="addr-street"
+        formControlName="street"
+        autocomplete="address-line1"
+        maxlength="200"
+        aria-required="true"
+        [attr.aria-invalid]="errorOf('street') ? 'true' : null"
+        [attr.aria-describedby]="errorOf('street') ? 'addr-street-error' : null"
+      />
+      @if (errorOf('street'); as e) {
+        <p class="error" id="addr-street-error">{{ e }}</p>
+      }
+    </div>
+  </div>
+  <div class="row">
+    <div class="field">
+      <label for="addr-floor">קומה <span class="hint">(לא חובה)</span></label>
+      <input
+        id="addr-floor"
+        formControlName="floor"
+        inputmode="numeric"
+        maxlength="20"
+        [attr.aria-invalid]="errorOf('floor') ? 'true' : null"
+        [attr.aria-describedby]="errorOf('floor') ? 'addr-floor-error' : null"
+      />
+      @if (errorOf('floor'); as e) {
+        <p class="error" id="addr-floor-error">{{ e }}</p>
+      }
+    </div>
+    <fieldset class="field elevator">
+      <legend>מעלית</legend>
+      <div class="choices">
+        <label class="check">
+          <input type="radio" name="hasElevator" formControlName="hasElevator" [value]="true" />
+          יש
+        </label>
+        <label class="check">
+          <input type="radio" name="hasElevator" formControlName="hasElevator" [value]="false" />
+          אין
+        </label>
+      </div>
+    </fieldset>
+  </div>
+  <div class="field">
+    <label for="addr-notes">הערות למוביל <span class="hint">(לא חובה)</span></label>
+    <input
+      id="addr-notes"
+      formControlName="notes"
+      maxlength="500"
+      [attr.aria-invalid]="errorOf('notes') ? 'true' : null"
+      [attr.aria-describedby]="errorOf('notes') ? 'addr-notes-error' : null"
+    />
+    @if (errorOf('notes'); as e) {
+      <p class="error" id="addr-notes-error">{{ e }}</p>
+    }
+  </div>
+  <p class="status" role="status">
+    @if (status(); as s) {
+      <span class="done">{{ s }}</span>
+    }
+  </p>
+  @if (formError(); as e) {
+    <p class="form-error" role="alert">{{ e }}</p>
+  }
+  <div class="actions">
+    <button type="submit" class="btn btn-primary" [disabled]="sending()">
+      {{ sending() ? 'שומר…' : 'שמירת הכתובת' }}
+    </button>
+    @if (profile().address) {
+      <button type="button" class="link" [disabled]="sending()" (click)="remove()">
+        מחיקת הכתובת השמורה
+      </button>
+    }
+  </div>
+</form>

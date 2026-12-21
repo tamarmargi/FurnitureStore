@@ -20,7 +20,11 @@
   <app-search-box class="search" />
 
   <div class="actions">
-    <a class="account" [routerLink]="signedIn() ? links.account : links.login">
+    <a
+      class="account"
+      [routerLink]="signedIn() ? links.account : links.login"
+      [queryParams]="signedIn() ? null : loginReturn()"
+    >
       <app-icon name="user" />
       <span class="label">{{ signedIn() ? 'החשבון שלי' : 'התחברות' }}</span>
     </a>

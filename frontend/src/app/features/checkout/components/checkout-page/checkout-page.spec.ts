@@ -50,7 +50,7 @@ describe('CheckoutPage', () => {
           },
         },
         { provide: AccountApiService, useValue: { profile: () => profile() } },
-        { provide: AuthService, useValue: { isSignedIn: signedIn } },
+        { provide: AuthService, useValue: { isSignedIn: signedIn, known: signal(true) } },
       ],
     });
     fixture = TestBed.createComponent(CheckoutPage);

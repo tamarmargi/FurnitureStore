@@ -1,0 +1,50 @@
+<div class="container page">
+  <header class="head">
+    <h1>החשבון שלי</h1>
+    @if (user(); as u) {
+      <p class="hello">שלום, {{ u.fullName }}</p>
+    }
+  </header>
+
+  @switch (state()) {
+    @case ('error') {
+      <div class="card" role="alert">
+        <p>לא הצלחנו לטעון את הפרטים. בדקו את החיבור ונסו שוב.</p>
+        <button type="button" class="btn btn-primary" (click)="load()">נסו שוב</button>
+      </div>
+    }
+    @case ('ready') {
+      @let p = profile()!;
+      <div class="sections">
+        <section class="card" aria-labelledby="details-title">
+          <h2 id="details-title">הפרטים שלי</h2>
+          <app-details-form [profile]="p" (changed)="detailsChanged($event)" />
+        </section>
+
+        <section class="card" aria-labelledby="address-title">
+          <h2 id="address-title">כתובת להובלה</h2>
+          <p class="hint">הכתובת ממלאת את טופס ההזמנה בפעם הבאה.</p>
+          <app-address-form [profile]="p" (changed)="profile.set($event)" />
+        </section>
+
+        <section class="card" aria-labelledby="email-title">
+          <h2 id="email-title">כתובת המייל</h2>
+          <app-email-change-form [currentEmail]="p.email" />
+        </section>
+
+        <section class="card out" aria-labelledby="out-title">
+          <h2 id="out-title">התנתקות</h2>
+          <button type="button" class="btn btn-outline" [disabled]="signingOut()" (click)="signOut()">
+            {{ signingOut() ? 'מתנתק…' : 'התנתקות מהחשבון' }}
+          </button>
+          @if (signOutError(); as e) {
+            <p class="form-error" role="alert">{{ e }}</p>
+          }
+        </section>
+      </div>
+    }
+    @default {
+      <div class="card skeleton" aria-busy="true"></div>
+    }
+  }
+</div>
