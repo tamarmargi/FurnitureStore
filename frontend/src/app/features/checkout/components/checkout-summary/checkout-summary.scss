@@ -1,0 +1,84 @@
+:host {
+  display: block;
+}
+
+.summary {
+  display: grid;
+  gap: 14px;
+  padding: 22px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--white);
+  h2 {
+    margin: 0;
+    font-size: 21px;
+  }
+}
+
+.lines {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 12px;
+  display: grid;
+  gap: 8px;
+  border-bottom: 1px solid var(--line);
+  li {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: 14.5px;
+  }
+  .qty {
+    color: var(--mut);
+  }
+}
+
+.totals {
+  margin: 0;
+  display: grid;
+  gap: 8px;
+  div {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  dd {
+    margin: 0;
+    font-weight: 600;
+  }
+  .save dd {
+    color: var(--g5);
+  }
+  .total {
+    border-top: 1px solid var(--line);
+    padding-top: 10px;
+    dt,
+    dd {
+      font-weight: 800;
+    }
+    dd {
+      font-size: 22px;
+      color: var(--g8);
+    }
+  }
+}
+
+.vat {
+  font-weight: 400;
+  font-size: 12.5px;
+  color: var(--mut);
+}
+
+.installments {
+  margin: 0;
+  font-size: 13px;
+  color: var(--mut);
+  text-align: center;
+}
+
+.edit {
+  justify-self: center;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--g7);
+}

@@ -1,0 +1,30 @@
+@let order = checkout();
+<section class="payment" aria-labelledby="payment-title">
+  <h1 id="payment-title" tabindex="-1">תשלום</h1>
+  <p class="saved">
+    ההזמנה נשמרה, מספר <strong>{{ order.orderNumber }}</strong>. היא תאושר מיד אחרי התשלום.
+  </p>
+  @if (priceChanged()) {
+    <p class="changed" role="status">הסכום עודכן לפי המחירים העדכניים באתר.</p>
+  }
+  <dl class="amount">
+    <div>
+      <dt>לתשלום</dt>
+      <dd>{{ order.total | shekel }}</dd>
+    </div>
+    <div>
+      <dt>תשלומים</dt>
+      <dd>עד {{ order.payment.maxInstallments }} תשלומים של {{ perInstallment() | shekel }}</dd>
+    </div>
+  </dl>
+  <!-- The Nedarim Plus payment window goes here (T-33), with the locked amount from order.payment. -->
+  <div class="frame" id="payment-frame">
+    <p>כאן יוצג טופס התשלום המאובטח בכרטיס אשראי.</p>
+    <p class="soon">חיבור התשלום יושלם בקרוב.</p>
+  </div>
+  <p class="note">
+    ההזמנה ממתינה לתשלום 24 שעות.
+    <a [routerLink]="['/order', order.publicToken]">למצב ההזמנה</a>
+  </p>
+  <button type="button" class="back" (click)="back.emit()">לשינוי הפרטים</button>
+</section>

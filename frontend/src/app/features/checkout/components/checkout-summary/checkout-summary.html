@@ -1,0 +1,36 @@
+@let c = cart();
+<aside class="summary" aria-labelledby="summary-title">
+  <h2 id="summary-title">ההזמנה שלך</h2>
+  <ul class="lines">
+    @for (line of c.lines; track line.id) {
+      <li>
+        <span class="name">{{ line.productName }} <span class="qty">× {{ line.quantity }}</span></span>
+        <span>{{ line.lineTotal | shekel }}</span>
+      </li>
+    }
+  </ul>
+  <dl class="totals">
+    <div>
+      <dt>סכום ביניים</dt>
+      <dd>{{ c.subtotal | shekel }}</dd>
+    </div>
+    @if (c.discount > 0) {
+      <div class="save">
+        <dt>קופון {{ c.coupon?.code }}</dt>
+        <dd>−{{ c.discount | shekel }}</dd>
+      </div>
+    }
+    <div>
+      <dt>הובלה</dt>
+      <dd>{{ c.deliveryTotal > 0 ? (c.deliveryTotal | shekel) : 'ללא תשלום' }}</dd>
+    </div>
+    <div class="total">
+      <dt>סה"כ <span class="vat">(כולל מע"מ)</span></dt>
+      <dd>{{ c.total | shekel }}</dd>
+    </div>
+  </dl>
+  <p class="installments">
+    או עד {{ maxInstallments }} תשלומים של {{ perInstallment() | shekel }}
+  </p>
+  <a class="edit" [routerLink]="links.cart">עריכת הסל</a>
+</aside>

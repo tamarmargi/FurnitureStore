@@ -1,0 +1,274 @@
+<div class="container page">
+  <ol class="steps" aria-label="שלבי ההזמנה">
+    <li class="done"><a [routerLink]="links.cart"><span class="n">✓</span>סל</a></li>
+    <li [class.on]="!checkout()" [class.done]="!!checkout()" [attr.aria-current]="checkout() ? null : 'step'">
+      <span class="n">{{ checkout() ? '✓' : '2' }}</span>פרטים והובלה
+    </li>
+    <li [class.on]="!!checkout()" [attr.aria-current]="checkout() ? 'step' : null">
+      <span class="n">3</span>תשלום
+    </li>
+  </ol>
+
+  @if (checkout(); as order) {
+    <app-payment-step
+      [checkout]="order"
+      [priceChanged]="priceChanged()"
+      (back)="backToDetails()"
+    />
+  } @else {
+    @switch (cart.status()) {
+      @case ('error') {
+        <div class="message" role="alert">
+          <p>לא הצלחנו לטעון את הסל. בדקו את החיבור ונסו שוב.</p>
+          <button type="button" class="btn btn-primary" (click)="cart.refresh()">נסו שוב</button>
+        </div>
+      }
+      @case ('ready') {
+        @let c = cart.cart()!;
+        @if (!c.lines.length) {
+          <div class="message">
+            <h1>הסל ריק</h1>
+            <p>כדי להזמין צריך קודם להוסיף מוצרים לסל.</p>
+            <a class="btn btn-primary" [routerLink]="links.sale">למבצעים</a>
+          </div>
+        } @else {
+          <h1>פרטים והובלה</h1>
+          <div class="layout">
+            <form class="form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+              <fieldset>
+                <legend>פרטי המזמין</legend>
+                <div class="row">
+                  <div class="field">
+                    <label for="co-first">שם פרטי</label>
+                    <input
+                      id="co-first"
+                      formControlName="firstName"
+                      autocomplete="given-name"
+                      aria-required="true"
+                      [maxLength]="limits.name"
+                      [attr.aria-invalid]="errorOf('firstName') ? 'true' : null"
+                      [attr.aria-describedby]="errorOf('firstName') ? 'co-first-error' : null"
+                      (input)="edited('firstName')"
+                    />
+                    @if (errorOf('firstName'); as e) {
+                      <p class="error" id="co-first-error">{{ e }}</p>
+                    }
+                  </div>
+                  <div class="field">
+                    <label for="co-last">שם משפחה</label>
+                    <input
+                      id="co-last"
+                      formControlName="lastName"
+                      autocomplete="family-name"
+                      aria-required="true"
+                      [maxLength]="limits.name"
+                      [attr.aria-invalid]="errorOf('lastName') ? 'true' : null"
+                      [attr.aria-describedby]="errorOf('lastName') ? 'co-last-error' : null"
+                      (input)="edited('lastName')"
+                    />
+                    @if (errorOf('lastName'); as e) {
+                      <p class="error" id="co-last-error">{{ e }}</p>
+                    }
+                  </div>
+                </div>
+                <div class="row">
+                  <div class="field">
+                    <label for="co-phone">טלפון נייד</label>
+                    <input
+                      id="co-phone"
+                      formControlName="phone"
+                      type="tel"
+                      inputmode="tel"
+                      autocomplete="tel"
+                      dir="ltr"
+                      maxlength="20"
+                      aria-required="true"
+                      [attr.aria-invalid]="errorOf('phone') ? 'true' : null"
+                      [attr.aria-describedby]="errorOf('phone') ? 'co-phone-error' : null"
+                      (input)="edited('phone')"
+                    />
+                    @if (errorOf('phone'); as e) {
+                      <p class="error" id="co-phone-error">{{ e }}</p>
+                    }
+                  </div>
+                  <div class="field">
+                    <label for="co-email">אימייל <span class="hint">(לאישור ההזמנה)</span></label>
+                    <input
+                      id="co-email"
+                      formControlName="email"
+                      type="email"
+                      autocomplete="email"
+                      dir="ltr"
+                      aria-required="true"
+                      [maxLength]="limits.email"
+                      [attr.aria-invalid]="errorOf('email') ? 'true' : null"
+                      [attr.aria-describedby]="errorOf('email') ? 'co-email-error' : null"
+                      (input)="edited('email')"
+                    />
+                    @if (errorOf('email'); as e) {
+                      <p class="error" id="co-email-error">{{ e }}</p>
+                    }
+                  </div>
+                </div>
+              </fieldset>
+
+              <fieldset>
+                <legend>כתובת להובלה</legend>
+                <div class="row">
+                  <div class="field">
+                    <label for="co-city">עיר</label>
+                    <input
+                      id="co-city"
+                      formControlName="city"
+                      autocomplete="address-level2"
+                      aria-required="true"
+                      [maxLength]="limits.city"
+                      [attr.aria-invalid]="errorOf('city') ? 'true' : null"
+                      [attr.aria-describedby]="errorOf('city') ? 'co-city-error' : null"
+                      (input)="edited('city')"
+                    />
+                    @if (errorOf('city'); as e) {
+                      <p class="error" id="co-city-error">{{ e }}</p>
+                    }
+                  </div>
+                  <div class="field">
+                    <label for="co-street">רחוב ומספר</label>
+                    <input
+                      id="co-street"
+                      formControlName="street"
+                      autocomplete="address-line1"
+                      aria-required="true"
+                      [maxLength]="limits.street"
+                      [attr.aria-invalid]="errorOf('street') ? 'true' : null"
+                      [attr.aria-describedby]="errorOf('street') ? 'co-street-error' : null"
+                      (input)="edited('street')"
+                    />
+                    @if (errorOf('street'); as e) {
+                      <p class="error" id="co-street-error">{{ e }}</p>
+                    }
+                  </div>
+                </div>
+                <div class="row">
+                  <div class="field">
+                    <label for="co-floor">קומה <span class="hint">(לא חובה)</span></label>
+                    <input
+                      id="co-floor"
+                      formControlName="floor"
+                      inputmode="numeric"
+                      [maxLength]="limits.floor"
+                      [attr.aria-invalid]="errorOf('floor') ? 'true' : null"
+                      [attr.aria-describedby]="errorOf('floor') ? 'co-floor-error' : null"
+                      (input)="edited('floor')"
+                    />
+                    @if (errorOf('floor'); as e) {
+                      <p class="error" id="co-floor-error">{{ e }}</p>
+                    }
+                  </div>
+                  <fieldset class="field">
+                    <legend class="label">מעלית</legend>
+                    <div class="choices">
+                      <label class="choice">
+                        <input
+                          type="radio"
+                          name="hasElevator"
+                          formControlName="hasElevator"
+                          [value]="true"
+                        />
+                        יש
+                      </label>
+                      <label class="choice">
+                        <input
+                          type="radio"
+                          name="hasElevator"
+                          formControlName="hasElevator"
+                          [value]="false"
+                        />
+                        אין
+                      </label>
+                    </div>
+                  </fieldset>
+                </div>
+                <div class="field">
+                  <label for="co-notes">הערות למוביל <span class="hint">(לא חובה)</span></label>
+                  <textarea
+                    id="co-notes"
+                    formControlName="deliveryNotes"
+                    rows="2"
+                    [maxLength]="limits.notes"
+                    [attr.aria-invalid]="errorOf('deliveryNotes') ? 'true' : null"
+                    [attr.aria-describedby]="errorOf('deliveryNotes') ? 'co-notes-error' : null"
+                    (input)="edited('deliveryNotes')"
+                  ></textarea>
+                  @if (errorOf('deliveryNotes'); as e) {
+                    <p class="error" id="co-notes-error">{{ e }}</p>
+                  }
+                </div>
+                <p class="hint">מועד ההובלה מתואם איתך בטלפון אחרי ההזמנה.</p>
+              </fieldset>
+
+              <div class="field">
+                <label class="check">
+                  <input
+                    type="checkbox"
+                    formControlName="acceptTerms"
+                    aria-required="true"
+                    [attr.aria-invalid]="errorOf('acceptTerms') ? 'true' : null"
+                    [attr.aria-describedby]="errorOf('acceptTerms') ? 'co-terms-error' : null"
+                    (change)="edited('acceptTerms')"
+                  />
+                  <span
+                    >אני מאשר/ת את
+                    <a [href]="termsLink" target="_blank" rel="noopener">התקנון</a>
+                    ואת
+                    <a [href]="returnsLink" target="_blank" rel="noopener">מדיניות הביטולים</a></span
+                  >
+                </label>
+                @if (errorOf('acceptTerms'); as e) {
+                  <p class="error" id="co-terms-error">{{ e }}</p>
+                }
+              </div>
+
+              @if (formError(); as e) {
+                <div class="form-error" role="alert" tabindex="-1">
+                  <p>{{ e }}</p>
+                  @if (!c.canCheckout) {
+                    <a [routerLink]="links.cart">לבדיקת הסל</a>
+                  }
+                  @if (cartChanged()) {
+                    <p>הפריטים בסל מופיעים בסיכום ההזמנה.</p>
+                    <button type="button" class="btn btn-outline btn-sm" (click)="confirmCart()">
+                      בדקתי את הסל, אפשר להמשיך
+                    </button>
+                  }
+                </div>
+              }
+
+              <button
+                type="submit"
+                class="btn btn-buy go"
+                [disabled]="sending() || cart.busy() || cartChanged() || !c.canCheckout"
+              >
+                {{ sending() ? 'שומר את ההזמנה…' : 'להמשך לתשלום' }}
+              </button>
+              @if (!c.canCheckout && !formError()) {
+                <p class="error">
+                  יש בסל פריט שאינו זמין.
+                  <a [routerLink]="links.cart">לעדכון הסל</a>
+                </p>
+              }
+            </form>
+
+            <app-checkout-summary class="side" [cart]="c" />
+          </div>
+        }
+      }
+      @default {
+        <h1>פרטים והובלה</h1>
+        <div class="skeleton" aria-busy="true">
+          <span></span>
+          <span></span>
+        </div>
+      }
+    }
+  }
+</div>

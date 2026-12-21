@@ -1,7 +1,7 @@
 import { Routes } from '@angular/router';
 import { catalogRoutes } from './features/catalog/catalog.routes';
 
-// Checkout and account pages are added by their own tasks; until then those links reach the 404 page.
+// Account pages are added by their own task; until then those links reach the 404 page.
 export const routes: Routes = [
   {
     path: '',
@@ -15,6 +15,22 @@ export const routes: Routes = [
     title: 'סל הקניות · פיניש',
     loadComponent: () =>
       import('./features/cart/components/cart-page/cart-page').then((m) => m.CartPage),
+  },
+  {
+    path: 'checkout',
+    title: 'פרטים והובלה · פיניש',
+    loadComponent: () =>
+      import('./features/checkout/components/checkout-page/checkout-page').then(
+        (m) => m.CheckoutPage,
+      ),
+  },
+  {
+    path: 'order/:token',
+    title: 'מצב ההזמנה · פיניש',
+    loadComponent: () =>
+      import('./features/checkout/components/order-status-page/order-status-page').then(
+        (m) => m.OrderStatusPage,
+      ),
   },
   {
     path: 'product/:slug',

@@ -1,4 +1,6 @@
-import { computed, inject, Injectable, signal } from '@angular/core';
+import { DOCUMENT, isPlatformBrowser } from '@angular/common';
+import { computed, inject, Injectable, PLATFORM_ID, signal } from '@angular/core';
+import { clearCheckoutDraft, clearPendingCheckout } from '../features/checkout/checkout-draft';
 import { CurrentUser } from '../models/user.model';
 import { AccountApiService } from '../services/account-api.service';
 
@@ -10,6 +12,9 @@ import { AccountApiService } from '../services/account-api.service';
 export class AuthService {
   private readonly accountApi = inject(AccountApiService);
   private readonly user = signal<CurrentUser | null>(null);
+  private readonly storage: Storage | null = isPlatformBrowser(inject(PLATFORM_ID))
+    ? (inject(DOCUMENT).defaultView?.sessionStorage ?? null)
+    : null;
 
   readonly currentUser = this.user.asReadonly();
   readonly isSignedIn = computed(() => this.user() !== null);
@@ -17,13 +22,26 @@ export class AuthService {
   /** טוען את המשתמש המחובר מהשרת. כשאין התחברות (401) המצב נשאר "לא מחובר". */
   load(): void {
     this.accountApi.me().subscribe({
-      next: (user) => this.user.set(user),
-      error: () => this.user.set(null),
+      next: (user) => this.setUser(user),
+      error: () => this.setUser(null),
     });
   }
 
   /** מנקה את המשתמש המחובר, כשהשרת עונה 401 (העוגייה פגה או שהתנתקו במקום אחר). */
   markSignedOut(): void {
-    this.user.set(null);
+    this.setUser(null);
+  }
+
+  /**
+   * קובע מי מחובר. כשמי שהיה מחובר התנתק או שמשתמש אחר נכנס באותה לשונית, מוחק את פרטי הקופה שנשמרו בה, כדי
+   * שהפרטים של אחד לא יופיעו לשני (מחשב משותף).
+   */
+  private setUser(user: CurrentUser | null): void {
+    const previous = this.user();
+    if (previous && previous.id !== user?.id) {
+      clearCheckoutDraft(this.storage);
+      clearPendingCheckout(this.storage);
+    }
+    this.user.set(user);
   }
 }

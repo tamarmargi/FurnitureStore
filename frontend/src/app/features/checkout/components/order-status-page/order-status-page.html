@@ -1,0 +1,98 @@
+@switch (state()) {
+  @case ('notFound') {
+    <app-not-found-page />
+  }
+  @case ('error') {
+    <div class="container message" role="alert">
+      <p>לא הצלחנו לטעון את ההזמנה. בדקו את החיבור ונסו שוב.</p>
+      <button type="button" class="btn btn-primary" (click)="retry()">נסו שוב</button>
+    </div>
+  }
+  @case ('ready') {
+    @let o = order()!;
+    <div class="container page">
+      <section class="status" [class]="'status ' + o.phase" aria-live="polite">
+        @switch (o.phase) {
+          @case ('Paid') {
+            <span class="mark" aria-hidden="true">✓</span>
+            <h1>תודה, ההזמנה שולמה!</h1>
+            <p>
+              הזמנה מספר <strong>{{ o.orderNumber }}</strong>. אישור נשלח למייל
+              <span dir="ltr">{{ o.maskedEmail }}</span>.
+            </p>
+            <p class="next">ניצור איתך קשר בטלפון לתיאום מועד ההובלה.</p>
+          }
+          @case ('Cancelled') {
+            <h1>ההזמנה בוטלה</h1>
+            <p>הזמנה מספר <strong>{{ o.orderNumber }}</strong> בוטלה. אם זו טעות, צרו איתנו קשר.</p>
+          }
+          @default {
+            <span class="spinner" aria-hidden="true"></span>
+            <h1>ההזמנה בעיבוד</h1>
+            <p>
+              הזמנה מספר <strong>{{ o.orderNumber }}</strong> ממתינה לאישור התשלום. העמוד יתעדכן לבד ברגע
+              שהתשלום יאושר.
+            </p>
+            @if (stopped()) {
+              <button type="button" class="btn btn-outline btn-sm" (click)="retry()">רענון</button>
+            }
+          }
+        }
+      </section>
+
+      <section class="summary" aria-labelledby="items-title">
+        <h2 id="items-title">פרטי ההזמנה</h2>
+        <ul class="items">
+          @for (item of o.items; track $index) {
+            <li>
+              <div>
+                <span class="name">{{ item.name }}</span>
+                @if (item.options) {
+                  <span class="options">{{ item.options }}</span>
+                }
+              </div>
+              <span class="qty">× {{ item.quantity }}</span>
+              <span class="sum">{{ item.lineTotal | shekel }}</span>
+            </li>
+          }
+        </ul>
+        <dl class="totals">
+          <div>
+            <dt>סכום ביניים</dt>
+            <dd>{{ o.subtotal | shekel }}</dd>
+          </div>
+          @if (o.discount > 0) {
+            <div class="save">
+              <dt>קופון {{ o.couponCode }}</dt>
+              <dd>−{{ o.discount | shekel }}</dd>
+            </div>
+          }
+          <div>
+            <dt>הובלה</dt>
+            <dd>{{ o.deliveryFee > 0 ? (o.deliveryFee | shekel) : 'ללא תשלום' }}</dd>
+          </div>
+          <div class="total">
+            <dt>סה"כ <span class="vat">(כולל מע"מ)</span></dt>
+            <dd>{{ o.total | shekel }}</dd>
+          </div>
+          @if (o.phase === 'Paid' && o.installments) {
+            <div>
+              <dt>תשלומים</dt>
+              <dd>{{ o.installments === 1 ? 'תשלום אחד' : o.installments + ' תשלומים' }}</dd>
+            </div>
+          }
+        </dl>
+        @if (o.phase === 'Paid') {
+          <p class="invoice">החשבונית תישלח בנפרד מחברת הסליקה.</p>
+        }
+      </section>
+
+      <a class="btn btn-outline back" [routerLink]="links.home">לדף הבית</a>
+    </div>
+  }
+  @default {
+    <div class="container page" aria-busy="true">
+      <div class="skeleton"></div>
+    </div>
+  }
+}

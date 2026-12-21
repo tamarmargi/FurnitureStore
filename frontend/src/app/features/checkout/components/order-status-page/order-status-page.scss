@@ -1,0 +1,170 @@
+:host {
+  display: block;
+  background: var(--cream);
+  min-height: 60vh;
+}
+
+.page {
+  display: grid;
+  gap: 20px;
+  max-width: 720px;
+  padding-block: 32px 56px;
+}
+
+.status {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding: 32px 22px;
+  border-radius: 16px;
+  background: var(--white);
+  border: 1px solid var(--line);
+  text-align: center;
+  h1 {
+    margin: 0;
+    font-size: clamp(1.7rem, 4vw, 2.2rem);
+    color: var(--g8);
+  }
+  p {
+    margin: 0;
+  }
+  &.Paid {
+    border-color: var(--g5);
+  }
+  &.Cancelled h1 {
+    color: var(--danger);
+  }
+}
+
+.mark {
+  width: 56px;
+  height: 56px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--g5);
+  color: var(--white);
+  font-size: 28px;
+}
+
+.spinner {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 4px solid var(--g1);
+  border-top-color: var(--g7);
+  animation: spin 0.9s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.next {
+  color: var(--g7);
+  font-weight: 700;
+}
+
+.summary {
+  display: grid;
+  gap: 14px;
+  padding: 22px;
+  border-radius: 16px;
+  background: var(--white);
+  border: 1px solid var(--line);
+  h2 {
+    margin: 0;
+    font-size: 21px;
+  }
+}
+
+.items {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 12px;
+  display: grid;
+  gap: 10px;
+  border-bottom: 1px solid var(--line);
+  li {
+    display: grid;
+    grid-template-columns: 1fr auto auto;
+    gap: 12px;
+    align-items: start;
+  }
+  .name {
+    display: block;
+    font-weight: 700;
+  }
+  .options,
+  .qty {
+    font-size: 13.5px;
+    color: var(--mut);
+  }
+}
+
+.totals {
+  margin: 0;
+  display: grid;
+  gap: 8px;
+  div {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  dd {
+    margin: 0;
+    font-weight: 600;
+  }
+  .save dd {
+    color: var(--g5);
+  }
+  .total {
+    border-top: 1px solid var(--line);
+    padding-top: 10px;
+    dt,
+    dd {
+      font-weight: 800;
+    }
+    dd {
+      font-size: 20px;
+      color: var(--g8);
+    }
+  }
+}
+
+.vat {
+  font-weight: 400;
+  font-size: 12.5px;
+  color: var(--mut);
+}
+
+.invoice {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--mut);
+}
+
+.back {
+  justify-self: center;
+}
+
+.message {
+  display: grid;
+  justify-items: start;
+  gap: 14px;
+  padding-block: 48px;
+}
+
+.skeleton {
+  height: 220px;
+  border-radius: 16px;
+  background: var(--g0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation: none;
+  }
+}

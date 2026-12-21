@@ -13,13 +13,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import {
-  AbstractControl,
-  FormBuilder,
-  ReactiveFormsModule,
-  ValidationErrors,
-  Validators,
-} from '@angular/forms';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Subscription } from 'rxjs';
 import { ApiError } from '../../../../core/api-error';
 import { contentPageLink } from '../../../../core/layout/site-links';
@@ -27,7 +21,7 @@ import { ToastService } from '../../../../core/toast/toast.service';
 import { Turnstile, TurnstileStatus } from '../../../../core/turnstile/turnstile';
 import { CreateLeadRequest } from '../../../../models/lead.model';
 import { LeadsApiService } from '../../../../services/leads-api.service';
-import { normalizePhone } from '../../../../shared/phone';
+import { emailLike, formFieldOf, israeliPhone, notBlank } from '../../../../shared/validators';
 
 /** The forms on the product page: a question on any product (F10) or a quote request for a made-to-order one (F11). */
 export type ProductLeadType = 'question' | 'quote';
@@ -51,16 +45,6 @@ type FieldName = 'name' | 'phone' | 'email' | 'message' | 'city' | 'desiredDimen
 
 /** Numbers the forms on the page, for unique field ids. */
 let nextFormId = 0;
-
-/** חובה למלא, ורווחים בלבד לא נחשבים (כמו IsNullOrWhiteSpace בשרת). */
-function notBlank(control: AbstractControl<string>): ValidationErrors | null {
-  return control.value?.trim() ? null : { required: true };
-}
-
-/** בודק שהטלפון הוא מספר ישראלי תקין, כמו בשרת. */
-function israeliPhone(control: AbstractControl<string>): ValidationErrors | null {
-  return !control.value?.trim() || normalizePhone(control.value) ? null : { phone: true };
-}
 
 /**
  * The lead form on the product page (T-25, F10, F11, D53): name, phone and the consent box (never ticked in advance)
@@ -113,7 +97,7 @@ export class LeadForm implements OnInit {
   protected readonly form = inject(FormBuilder).nonNullable.group({
     name: ['', [notBlank, Validators.maxLength(LEAD_LIMITS.name)]],
     phone: ['', [notBlank, israeliPhone]],
-    email: ['', [Validators.email, Validators.maxLength(LEAD_LIMITS.email)]],
+    email: ['', [emailLike, Validators.maxLength(LEAD_LIMITS.email)]],
     message: ['', [Validators.maxLength(LEAD_LIMITS.message)]],
     city: ['', [Validators.maxLength(LEAD_LIMITS.city)]],
     desiredDimensions: ['', [Validators.maxLength(LEAD_LIMITS.dimensions)]],
@@ -250,7 +234,7 @@ export class LeadForm implements OnInit {
     }
     const byField: Partial<Record<FieldName, string>> = {};
     for (const [key, messages] of Object.entries(error.errors)) {
-      const field = (key.charAt(0).toLowerCase() + key.slice(1)) as FieldName;
+      const field = formFieldOf(key) as FieldName;
       if (field in this.form.controls && messages[0]) byField[field] = messages[0];
     }
     this.serverErrors.set(byField);
