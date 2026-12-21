@@ -1,3 +1,6 @@
+// The shared admin list types live in admin-common.model.ts; re-exported for the order screens.
+export type { BulkItemResult, BulkUpdateResult, Paged } from './admin-common.model';
+
 /** Order statuses as the API names them (D31 transitions are decided on the server). */
 export type OrderStatusName =
   | 'PendingPayment'
@@ -31,15 +34,6 @@ export interface AdminOrderListItem {
   paymentState: PaymentState;
   installments: number;
   rowVersion: string;
-}
-
-/** A page of a list (PagedResult on the server). */
-export interface Paged<T> {
-  items: T[];
-  page: number;
-  pageSize: number;
-  total: number;
-  hasMore: boolean;
 }
 
 /** GET /api/admin/orders/{id}: the order screen. */
@@ -146,21 +140,6 @@ export interface UpdateOrderDetailsRequest {
   deliveryWindow?: string | null;
   refundedAmount?: number | null;
   cancellationFee?: number | null;
-}
-
-/** The answer to a bulk action: a result per order (R8, partial success). */
-export interface BulkUpdateResult {
-  updated: number;
-  failed: number;
-  results: BulkItemResult[];
-}
-
-export interface BulkItemResult {
-  id: number;
-  result: string;
-  rowVersion: string | null;
-  currentStatus: string | null;
-  error: string | null;
 }
 
 /** The list's filters, as the API takes them. */

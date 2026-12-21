@@ -1,0 +1,270 @@
+<div class="head">
+  <h1>מוצרים</h1>
+</div>
+
+<div class="filters">
+  <label class="search">
+    <span class="visually-hidden">חיפוש מוצר</span>
+    <input
+      #search
+      type="search"
+      placeholder="שם מוצר או מק״ט"
+      maxlength="100"
+      (input)="onSearch($any($event.target).value)"
+    />
+  </label>
+  <label>
+    <span>קטגוריה</span>
+    <select [value]="list.query().categoryId ?? ''" (change)="onFilter('categoryId', $any($event.target).value)">
+      <option value="">כל הקטגוריות</option>
+      @for (c of categories(); track c.id) {
+        <option [value]="c.id">{{ c.label }}</option>
+      }
+    </select>
+  </label>
+  <label>
+    <span>מצב</span>
+    <select [value]="list.query().status[0] ?? ''" (change)="onFilter('status', $any($event.target).value)">
+      <option value="">הכול</option>
+      @for (s of statuses; track s) {
+        <option [value]="s">{{ statusLabels[s] }}</option>
+      }
+    </select>
+  </label>
+  <label>
+    <span>מלאי</span>
+    <select [value]="list.query().stock ?? ''" (change)="onFilter('stock', $any($event.target).value)">
+      <option value="">הכול</option>
+      <option value="inStock">במלאי</option>
+      <option value="outOfStock">אזל</option>
+    </select>
+  </label>
+  @if (list.query().q || list.query().categoryId || list.query().status.length || list.query().stock) {
+    <button type="button" class="btn btn-outline" (click)="clearFilters()">ניקוי</button>
+  }
+</div>
+
+@if (selectedCount()) {
+  <div class="bulk" role="region" aria-label="פעולה על המוצרים המסומנים">
+    <span>נבחרו {{ selectedCount() }}</span>
+    <label>
+      <span class="visually-hidden">פעולה</span>
+      <select [value]="action()" (change)="chooseAction($any($event.target).value)">
+        @for (a of actions; track a.action) {
+          <option [value]="a.action">{{ a.label }}</option>
+        }
+      </select>
+    </label>
+    @switch (actionInfo().input) {
+      @case ('percent') {
+        <label>
+          <span class="visually-hidden">{{ actionInfo().percentLabel }}</span>
+          <input
+            type="number"
+            inputmode="decimal"
+            step="1"
+            [min]="actionInfo().min!"
+            [max]="actionInfo().max!"
+            [placeholder]="actionInfo().percentLabel!"
+            [value]="percent() ?? ''"
+            (input)="onPercent($any($event.target).value)"
+            [attr.aria-invalid]="tried() && !!inputError()"
+            [attr.aria-describedby]="tried() && inputError() ? 'bulk-error' : null"
+          />
+        </label>
+      }
+      @case ('category') {
+        <label>
+          <span class="visually-hidden">קטגוריה</span>
+          <select
+            [value]="categoryId() ?? ''"
+            (change)="categoryId.set($any($event.target).value ? +$any($event.target).value : null)"
+            [attr.aria-invalid]="tried() && !!inputError()"
+            [attr.aria-describedby]="tried() && inputError() ? 'bulk-error' : null"
+          >
+            <option value="">בחירת קטגוריה…</option>
+            @for (c of categories(); track c.id) {
+              <option [value]="c.id">{{ c.label }}</option>
+            }
+          </select>
+        </label>
+      }
+    }
+    <button type="button" class="btn" [class.btn-primary]="!actionInfo().danger" [class.btn-danger]="actionInfo().danger" (click)="review()">
+      המשך…
+    </button>
+    @if (tried() && inputError(); as e) {
+      <span class="error" id="bulk-error">{{ e }}</span>
+    }
+  </div>
+}
+
+<div aria-live="polite">
+  @if (result(); as r) {
+    <div #resultNotice class="notice" tabindex="-1" [class.warn]="r.failed > 0">
+      <p>
+        {{ resultAction() === 'delete' ? 'נמחקו' : 'עודכנו' }} {{ r.updated }} מוצרים{{
+          r.failed ? ', ו-' + r.failed + (resultAction() === 'delete' ? ' לא נמחקו:' : ' לא עודכנו:') : '.'
+        }}
+      </p>
+      @if (failures().length) {
+        <ul>
+          @for (f of failures(); track f.id) {
+            <li>{{ f.name }}: {{ f.error }}</li>
+          }
+        </ul>
+      }
+    </div>
+  }
+  @if (bulkError(); as e) {
+    <p class="notice warn" role="alert">{{ e }}</p>
+  }
+</div>
+
+@if (list.status() === 'error') {
+  <div class="message" role="alert">
+    <p>{{ list.error()?.title ?? 'לא הצלחנו לטעון את המוצרים.' }}</p>
+    <button type="button" class="btn btn-primary" (click)="list.reload()">נסו שוב</button>
+  </div>
+}
+
+@if (list.result(); as result) {
+  <p class="count">
+    {{ result.total.toLocaleString('he-IL') }} מוצרים
+    @if (list.status() === 'loading') {
+      <span>· טוען…</span>
+    }
+  </p>
+  @if (result.items.length) {
+    <table class="products" [class.busy]="list.status() === 'loading'">
+      <thead>
+        <tr>
+          <th scope="col" class="check">
+            <input type="checkbox" aria-label="סימון כל המוצרים בעמוד" [checked]="list.allSelected()" (change)="list.toggleAll()" />
+          </th>
+          <th scope="col"><span class="visually-hidden">תמונה</span></th>
+          @for (column of columns; track column.key) {
+            <th scope="col" [attr.aria-sort]="ariaSort(column.key)">
+              <button type="button" class="sort" (click)="list.sortBy(column.key)">
+                {{ column.label }}
+                @if (ariaSort(column.key); as dir) {
+                  <span aria-hidden="true">{{ dir === 'ascending' ? '▲' : '▼' }}</span>
+                }
+              </button>
+            </th>
+          }
+          <th scope="col">קטגוריה</th>
+          <th scope="col">מלאי</th>
+          <th scope="col">מצב</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (p of result.items; track p.id) {
+          <tr>
+            <td class="check">
+              <input type="checkbox" [attr.aria-label]="rowLabel(p)" [checked]="list.selected().has(p.id)" (change)="list.toggle(p.id)" />
+            </td>
+            <td class="thumb">
+              @if (p.mainImageUrl) {
+                <img [src]="p.mainImageUrl" alt="" width="56" height="56" loading="lazy" />
+              }
+            </td>
+            <td>
+              @if (p.status === 'Published') {
+                <a class="name" [routerLink]="['/product', p.slug]" target="_blank" rel="noopener">{{ p.name }}</a>
+              } @else {
+                <span class="name">{{ p.name }}</span>
+              }
+              <span class="sub" dir="ltr">{{ p.sku || '—' }}</span>
+            </td>
+            <td class="price">
+              @if (p.saleType === 'Quote') {
+                לפי הצעה
+              } @else if (p.effectiveMinPrice !== null) {
+                @if (p.minPrice !== p.maxPrice) {
+                  <span class="sub">החל מ-</span>
+                }
+                {{ p.effectiveMinPrice | shekel }}
+                @if (p.isOnSale && p.minPrice !== null && p.minPrice > p.effectiveMinPrice) {
+                  <s class="sub">{{ p.minPrice | shekel }}</s>
+                  <span class="sale">מבצע</span>
+                }
+              } @else {
+                —
+              }
+            </td>
+            <td><span class="sub">{{ formatDateTime(p.updatedAt) }}{{ p.updatedBy ? ' · ' + p.updatedBy : '' }}</span></td>
+            <td>{{ p.primaryCategoryName }}</td>
+            <td>
+              @if (p.isInStock) {
+                <span class="in">במלאי{{ p.trackedStock !== null ? ' (' + p.trackedStock + ')' : '' }}</span>
+              } @else {
+                <span class="out">אזל</span>
+              }
+              @if (p.hasMadeToOrder) {
+                <span class="sub">יש בייצור לפי הזמנה</span>
+              }
+            </td>
+            <td><span class="badge" [attr.data-status]="p.status">{{ statusLabels[p.status] }}</span></td>
+          </tr>
+        }
+      </tbody>
+    </table>
+
+    @if (list.pageCount() > 1) {
+      <nav class="pager" aria-label="עמודים">
+        <button type="button" class="btn btn-outline" [disabled]="list.query().page <= 1" (click)="goToPage(list.query().page - 1)">הקודם</button>
+        <span>עמוד {{ list.query().page }} מתוך {{ list.pageCount() }}</span>
+        <button type="button" class="btn btn-outline" [disabled]="list.query().page >= list.pageCount()" (click)="goToPage(list.query().page + 1)">הבא</button>
+      </nav>
+    }
+  } @else if (list.status() === 'ready') {
+    <p class="empty">אין מוצרים שמתאימים לסינון.</p>
+  }
+} @else if (list.status() === 'loading') {
+  <p class="empty">טוען את המוצרים…</p>
+}
+
+<dialog #confirm class="confirm" aria-labelledby="confirm-title" (cancel)="onDialogCancel($event)">
+  <h2 id="confirm-title">{{ actionInfo().label }}</h2>
+  <p>
+    {{ selectedCount() }} מוצרים
+    @switch (action()) {
+      @case ('changePrice') {
+        · {{ (percent() ?? 0) > 0 ? 'העלאה' : 'הורדה' }} של {{ (percent() ?? 0) < 0 ? -(percent() ?? 0) : percent() }}% בכל המחירים, כולל מחירי מבצע ותוספות מחיר (ידיות, רגליים), מעוגל לשקל.
+      }
+      @case ('setSale') {
+        · הנחה של {{ percent() }}% מהמחיר הרגיל של כל וריאציה (מחליפה מבצע קיים, ולא מתווספת אליו).
+      }
+      @case ('addCategory') {
+        · יתווספו לקטגוריה "{{ categoryName() }}".
+      }
+      @case ('removeCategory') {
+        · יוסרו מהקטגוריה "{{ categoryName() }}" (מוצר תמיד נשאר בקטגוריה אחת לפחות).
+      }
+      @case ('moveCategory') {
+        · יועברו לקטגוריה "{{ categoryName() }}" במקום כל הקטגוריות שלהם.
+      }
+    }
+  </p>
+  @if (example(); as ex) {
+    <p class="example">דוגמה: {{ ex.name }} — מ-{{ ex.before | shekel }} ל-{{ ex.after | shekel }}</p>
+  }
+  @if (action() === 'delete') {
+    <p class="warning">המחיקה סופית ואי אפשר לבטל אותה. הזמנות קודמות ישמרו את השם והמחיר, והכתובת של כל מוצר תפנה לקטגוריה שלו.</p>
+  }
+  <ul class="names">
+    @for (p of list.selectedItems().slice(0, namesShown); track p.id) {
+      <li>{{ p.name }}</li>
+    }
+    @if (list.selectedItems().length > namesShown) {
+      <li class="sub">ועוד {{ list.selectedItems().length - namesShown }}</li>
+    }
+  </ul>
+  <div class="buttons">
+    <button type="button" class="btn" [class.btn-primary]="!actionInfo().danger" [class.btn-danger]="actionInfo().danger" [disabled]="busy()" (click)="apply()">
+      {{ busy() ? 'מעדכן…' : action() === 'delete' ? 'מחיקה' : 'אישור' }}
+    </button>
+    <button type="button" class="btn btn-outline" autofocus [disabled]="busy()" (click)="cancelConfirm()">ביטול</button>
+  </div>
+</dialog>

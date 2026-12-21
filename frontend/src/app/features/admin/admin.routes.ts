@@ -41,6 +41,12 @@ export const adminRoutes: Routes = [
           import('./payments/components/payments-page/payments-page').then((m) => m.PaymentsPage),
       },
       {
+        path: 'products',
+        title: 'מוצרים · ניהול',
+        loadComponent: () =>
+          import('./products/components/products-page/products-page').then((m) => m.ProductsPage),
+      },
+      {
         path: '**',
         title: 'העמוד לא נמצא · ניהול',
         loadComponent: () =>

@@ -30,6 +30,7 @@ const PATHS = {
   logout: ['M10 5H5v14h5', 'M14 8l4 4-4 4', 'M18 12H9'],
   store: ['M4 10v10h16V10', 'M3 10l2-6h14l2 6z', 'M10 20v-5h4v5'],
   card: ['M3 5h18v14H3z', 'M3 10h18', 'M7 15h4'],
+  box: ['M3 7l9-4 9 4v10l-9 4-9-4z', 'M3 7l9 4 9-4', 'M12 11v10'],
 } as const satisfies Record<string, readonly string[]>;
 
 export type IconName = keyof typeof PATHS;
