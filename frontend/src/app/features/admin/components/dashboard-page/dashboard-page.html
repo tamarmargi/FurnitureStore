@@ -21,7 +21,11 @@
   <ul class="cards" aria-live="polite">
     @for (card of cards(); track card.label) {
       <li class="card" [class.alert]="card.alert">
-        <span class="label">{{ card.label }}</span>
+        @if (card.link) {
+          <a class="label" [routerLink]="card.link" [queryParams]="card.query ?? null">{{ card.label }}</a>
+        } @else {
+          <span class="label">{{ card.label }}</span>
+        }
         <span class="value">{{ card.value }}</span>
         @if (card.note) {
           <span class="note">{{ card.note }}</span>

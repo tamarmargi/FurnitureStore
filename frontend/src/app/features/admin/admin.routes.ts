@@ -21,6 +21,26 @@ export const adminRoutes: Routes = [
           import('./components/dashboard-page/dashboard-page').then((m) => m.DashboardPage),
       },
       {
+        path: 'orders',
+        title: 'הזמנות · ניהול',
+        loadComponent: () =>
+          import('./orders/components/orders-page/orders-page').then((m) => m.OrdersPage),
+        children: [
+          {
+            path: ':id',
+            title: 'הזמנה · ניהול',
+            loadComponent: () =>
+              import('./orders/components/order-panel/order-panel').then((m) => m.OrderPanel),
+          },
+        ],
+      },
+      {
+        path: 'payments',
+        title: 'תשלומים לבדיקה · ניהול',
+        loadComponent: () =>
+          import('./payments/components/payments-page/payments-page').then((m) => m.PaymentsPage),
+      },
+      {
         path: '**',
         title: 'העמוד לא נמצא · ניהול',
         loadComponent: () =>

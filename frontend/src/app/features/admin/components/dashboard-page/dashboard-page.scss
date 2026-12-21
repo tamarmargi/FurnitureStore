@@ -70,6 +70,11 @@ h1 {
   font-size: 14px;
 }
 
+a.label {
+  color: var(--g7);
+  text-decoration: underline;
+}
+
 .value {
   font-size: 30px;
   font-weight: 800;

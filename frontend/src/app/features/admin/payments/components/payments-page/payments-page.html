@@ -1,0 +1,119 @@
+<h1>תשלומים לבדיקה</h1>
+<p class="intro">
+  עסקאות מנדרים פלוס שדורשות בדיקה. החזר כספי מתבצע בנדרים פלוס עצמה; כאן מסמנים שההתראה טופלה וכותבים מה נעשה.
+</p>
+
+<nav class="tabs" aria-label="מצב העסקאות">
+  @for (tab of tabs; track tab.key) {
+    <a
+      [routerLink]="[]"
+      [queryParams]="{ state: tab.key === 'open' ? null : tab.key }"
+      [class.on]="list.state() === tab.key"
+      [attr.aria-current]="list.state() === tab.key ? 'page' : null"
+      >{{ tab.label }}</a
+    >
+  }
+</nav>
+
+@switch (list.status()) {
+  @case ('error') {
+    <div class="message" role="alert">
+      <p>לא הצלחנו לטעון את העסקאות.</p>
+      <button type="button" class="btn btn-primary" (click)="list.reload()">נסו שוב</button>
+    </div>
+  }
+  @default {
+    @if (list.result(); as result) {
+      @if (result.items.length) {
+        <ul class="payments" [class.busy]="list.status() === 'loading'">
+          @for (p of result.items; track p.id) {
+            <li [class.open]="p.needsAttention">
+              <div class="main">
+                <strong class="reason">{{ reasonLabels[p.attentionReason] ?? p.attentionReason }}</strong>
+                <span>
+                  {{ p.amount | shekel }}
+                  @if (p.installments > 1) {
+                    · {{ p.installments }} תשלומים
+                  }
+                  · {{ statusLabels[p.status] ?? p.status }}
+                </span>
+                <span class="sub">
+                  התקבלה {{ formatDateTime(p.receivedAt) }} · עסקה {{ p.transactionId }}
+                  @if (p.approvalNumber) {
+                    · אישור {{ p.approvalNumber }}
+                  }
+                </span>
+                @if (p.orderId) {
+                  <a class="order" [routerLink]="['/admin/orders', p.orderId]">הזמנה {{ p.orderNumber }}</a>
+                } @else {
+                  <span class="sub">אין הזמנה מתאימה</span>
+                }
+                @if (p.resolvedAt) {
+                  <span class="sub resolved">
+                    טופלה {{ formatDateTime(p.resolvedAt) }} · {{ p.resolvedBy }}
+                    @if (p.resolutionNote) {
+                      · {{ p.resolutionNote }}
+                    }
+                  </span>
+                }
+              </div>
+
+              @if (p.needsAttention) {
+                @if (resolving() === p.id) {
+                  <div class="resolve">
+                    <label [for]="'resolve-note-' + p.id">מה נעשה? (רשות)</label>
+                    <textarea
+                      [id]="'resolve-note-' + p.id"
+                      rows="2"
+                      [attr.maxlength]="maxNote"
+                      placeholder="למשל: הוחזר בנדרים פלוס"
+                      [value]="note()"
+                      (input)="note.set($any($event.target).value)"
+                    ></textarea>
+                    @if (error(); as e) {
+                      <p class="error" role="alert">{{ e }}</p>
+                    }
+                    <div class="buttons">
+                      <button type="button" class="btn btn-primary" [disabled]="saving()" (click)="resolve(p)">
+                        {{ saving() ? 'שומר…' : 'סימון כמטופלת' }}
+                      </button>
+                      <button type="button" class="btn btn-outline" (click)="resolving.set(null)">ביטול</button>
+                    </div>
+                  </div>
+                } @else {
+                  <button type="button" class="btn btn-outline" (click)="openResolve(p)">טופלה</button>
+                }
+              }
+            </li>
+          }
+        </ul>
+
+        @if (list.pageCount() > 1) {
+          <nav class="pager" aria-label="עמודים">
+            <button
+              type="button"
+              class="btn btn-outline"
+              [disabled]="list.page() <= 1"
+              (click)="list.goToPage(list.page() - 1)"
+            >
+              הקודם
+            </button>
+            <span>עמוד {{ list.page() }} מתוך {{ list.pageCount() }}</span>
+            <button
+              type="button"
+              class="btn btn-outline"
+              [disabled]="list.page() >= list.pageCount()"
+              (click)="list.goToPage(list.page() + 1)"
+            >
+              הבא
+            </button>
+          </nav>
+        }
+      } @else if (list.status() === 'ready') {
+        <p class="empty">{{ list.state() === 'open' ? 'אין עסקאות לבדיקה. הכול תקין.' : 'אין עסקאות להצגה.' }}</p>
+      }
+    } @else {
+      <p class="empty">טוען…</p>
+    }
+  }
+}

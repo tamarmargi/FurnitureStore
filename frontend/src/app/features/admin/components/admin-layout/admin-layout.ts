@@ -33,6 +33,8 @@ interface AdminNavItem {
 /** The admin screens, in the sidebar's order. Each screen adds its link when its task is built (D58). */
 export const ADMIN_NAV: readonly AdminNavItem[] = [
   { label: 'לוח בקרה', link: SITE_LINKS.admin, icon: 'dashboard', exact: true },
+  { label: 'הזמנות', link: '/admin/orders', icon: 'cart' },
+  { label: 'תשלומים לבדיקה', link: '/admin/payments', icon: 'card' },
 ];
 
 /**

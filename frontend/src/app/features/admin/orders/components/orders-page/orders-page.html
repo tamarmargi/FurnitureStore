@@ -1,0 +1,223 @@
+<div class="head">
+  <h1>הזמנות</h1>
+</div>
+
+<nav class="tabs" aria-label="מצב ההזמנות">
+  @for (tab of tabs; track tab.key) {
+    <a
+      [routerLink]="[]"
+      [queryParams]="tabParams(tab.key)"
+      [class.on]="list.tab().key === tab.key"
+      [attr.aria-current]="list.tab().key === tab.key ? 'page' : null"
+      >{{ tab.label }}</a
+    >
+  }
+</nav>
+
+<div class="filters">
+  <label class="search">
+    <span class="visually-hidden">חיפוש הזמנה</span>
+    <input
+      type="search"
+      placeholder="מס׳ הזמנה, טלפון או שם"
+      maxlength="100"
+      [value]="list.filters().q ?? ''"
+      (input)="onSearch($any($event.target).value)"
+    />
+  </label>
+  <label>
+    <span>מתאריך</span>
+    <input
+      type="date"
+      [value]="list.filters().from ?? ''"
+      [max]="list.filters().to ?? ''"
+      (change)="onDate('from', $any($event.target).value)"
+    />
+  </label>
+  <label>
+    <span>עד תאריך</span>
+    <input
+      type="date"
+      [value]="list.filters().to ?? ''"
+      [min]="list.filters().from ?? ''"
+      (change)="onDate('to', $any($event.target).value)"
+    />
+  </label>
+  <label class="sort-choice">
+    <span>מיון</span>
+    <select [value]="sortChoice()" (change)="onSortChoice($any($event.target).value)">
+      @for (choice of sortChoices; track choice.key) {
+        <option [value]="choice.key">{{ choice.label }}</option>
+      }
+    </select>
+  </label>
+  @if (list.filters().q || list.filters().from || list.filters().to) {
+    <button type="button" class="btn btn-outline" (click)="clearFilters()">ניקוי</button>
+  }
+</div>
+@if (filterError(); as e) {
+  <p class="notice warn" role="alert">{{ e }}</p>
+}
+
+@if (selectedCount()) {
+  <div class="bulk" role="region" aria-label="פעולה על ההזמנות המסומנות">
+    <span>נבחרו {{ selectedCount() }}</span>
+    <label>
+      <span class="visually-hidden">סטטוס חדש</span>
+      <select [value]="bulkStatus()" (change)="bulkStatus.set($any($event.target).value)">
+        @for (status of bulkStatuses; track status) {
+          <option [value]="status">{{ statusLabels[status] }}</option>
+        }
+      </select>
+    </label>
+    <button type="button" class="btn btn-primary" [disabled]="bulkBusy()" (click)="applyBulk()">
+      {{ bulkBusy() ? 'מעדכן…' : 'עדכון' }}
+    </button>
+  </div>
+}
+
+<div aria-live="polite">
+  @if (bulkResult(); as result) {
+    <div class="notice" [class.warn]="result.failed > 0">
+      <p>עודכנו {{ result.updated }} הזמנות{{ result.failed ? ', ו-' + result.failed + ' לא עודכנו:' : '.' }}</p>
+      @if (bulkFailures().length) {
+        <ul>
+          @for (failure of bulkFailures(); track failure.number) {
+            <li>הזמנה {{ failure.number }}: {{ failure.error }}</li>
+          }
+        </ul>
+      }
+    </div>
+  }
+  @if (bulkError(); as error) {
+    <p class="notice warn" role="alert">{{ error }}</p>
+  }
+</div>
+
+@if (list.status() === 'error' && !filterError()) {
+  <div class="message" role="alert">
+    <p>{{ list.error()?.title ?? 'לא הצלחנו לטעון את ההזמנות.' }}</p>
+    <button type="button" class="btn btn-primary" (click)="list.reload()">נסו שוב</button>
+  </div>
+}
+@switch (list.status() === 'error' && !filterError() ? 'error' : 'list') {
+  @case ('error') {}
+  @default {
+    @if (list.result(); as result) {
+      <p class="count" aria-live="polite">
+        {{ result.total.toLocaleString('he-IL') }} הזמנות
+        @if (list.status() === 'loading') {
+          <span class="loading">· טוען…</span>
+        }
+      </p>
+      @if (result.items.length) {
+        <table class="orders" [class.busy]="list.status() === 'loading'">
+          <thead>
+            <tr>
+              <th scope="col" class="check">
+                <input
+                  type="checkbox"
+                  aria-label="סימון כל ההזמנות בעמוד"
+                  [checked]="list.allSelected()"
+                  (change)="list.toggleAll()"
+                />
+              </th>
+              @for (column of columns; track column.key) {
+                <th scope="col" [attr.aria-sort]="ariaSort(column.key)">
+                  <button type="button" class="sort" (click)="list.sortBy(column.key)">
+                    {{ column.label }}
+                    @if (ariaSort(column.key); as dir) {
+                      <span aria-hidden="true">{{ dir === 'ascending' ? '▲' : '▼' }}</span>
+                    }
+                  </button>
+                </th>
+              }
+              <th scope="col">לקוח</th>
+              <th scope="col">סטטוס</th>
+              <th scope="col">תשלום</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (order of result.items; track order.id) {
+              <tr [class.attention]="order.needsAttention">
+                <td class="check">
+                  <input
+                    type="checkbox"
+                    [attr.aria-label]="rowLabel(order)"
+                    [checked]="list.selected().has(order.id)"
+                    (change)="list.toggle(order.id)"
+                  />
+                </td>
+                <td data-label="מס׳ הזמנה" class="number">
+                  <a
+                    [routerLink]="[order.id]"
+                    queryParamsHandling="preserve"
+                    routerLinkActive="open"
+                    >{{ order.orderNumber }}</a
+                  >
+                  @if (order.hasInternalNotes) {
+                    <span class="note-mark" title="יש הערות פנימיות">· הערה</span>
+                  }
+                </td>
+                <td data-label="תאריך">{{ formatDateTime(order.createdAt) }}</td>
+                <td data-label="סכום">{{ order.total | shekel }}</td>
+                <td data-label="הובלה">
+                  @if (order.deliveryDate) {
+                    {{ formatDate(order.deliveryDate) }}
+                    @if (order.deliveryWindow) {
+                      <span class="sub">{{ order.deliveryWindow }}</span>
+                    }
+                  } @else {
+                    —
+                  }
+                </td>
+                <td data-label="לקוח">
+                  {{ order.customerName }}
+                  <span class="sub" dir="ltr">{{ order.phone }}</span>
+                  <span class="sub">{{ order.city }}</span>
+                </td>
+                <td data-label="סטטוס">
+                  <span class="badge" [attr.data-status]="order.status">{{ statusLabels[order.status] }}</span>
+                </td>
+                <td data-label="תשלום">
+                  <span class="pay" [attr.data-state]="order.paymentState">{{ paymentLabels[order.paymentState] }}</span>
+                  @if (order.paymentState === 'Approved' && order.installments > 1) {
+                    <span class="sub">{{ order.installments }} תשלומים</span>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+
+        @if (list.pageCount() > 1) {
+          <nav class="pager" aria-label="עמודים">
+            <button
+              type="button"
+              class="btn btn-outline"
+              [disabled]="list.filters().page <= 1"
+              (click)="goToPage(list.filters().page - 1)"
+            >
+              הקודם
+            </button>
+            <span>עמוד {{ list.filters().page }} מתוך {{ list.pageCount() }}</span>
+            <button
+              type="button"
+              class="btn btn-outline"
+              [disabled]="list.filters().page >= list.pageCount()"
+              (click)="goToPage(list.filters().page + 1)"
+            >
+              הבא
+            </button>
+          </nav>
+        }
+      } @else if (list.status() === 'ready') {
+        <p class="empty">אין הזמנות שמתאימות לסינון.</p>
+      }
+    } @else {
+      <p class="empty">טוען את ההזמנות…</p>
+    }
+  }
+}
+
+<router-outlet />

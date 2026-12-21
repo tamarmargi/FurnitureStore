@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { Observable, of, throwError } from 'rxjs';
 import { DashboardStats } from '../../../../models/admin-dashboard.model';
 import { AdminDashboardApiService } from '../../../../services/admin-dashboard-api.service';
@@ -45,6 +46,7 @@ describe('DashboardPage', () => {
     TestBed.configureTestingModule({
       imports: [DashboardPage],
       providers: [
+        provideRouter([]),
         {
           provide: AdminDashboardApiService,
           useValue: {

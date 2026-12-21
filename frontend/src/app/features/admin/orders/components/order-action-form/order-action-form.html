@@ -1,0 +1,115 @@
+<form class="action" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+  <h3>{{ title() }}</h3>
+
+  @if (needsDelivery()) {
+    @if (noWindows()) {
+      <p class="warn" role="alert">
+        @if (windowsFailed()) {
+          לא הצלחנו לטעון את חלונות השעות להובלה. סגרו ופתחו את ההזמנה שוב.
+        } @else {
+          עוד לא הוגדרו חלונות שעות להובלה. אחרי שבעלת החנות תמסור את השעות ונגדיר אותן בהגדרות, אפשר יהיה לתאם הובלה.
+        }
+      </p>
+    } @else {
+      <div class="row">
+        <label>
+          <span>תאריך הובלה</span>
+          <input
+            type="date"
+            formControlName="deliveryDate"
+            [min]="today"
+            [attr.aria-invalid]="!!error('deliveryDate')"
+            [attr.aria-describedby]="error('deliveryDate') ? 'action-date-error' : null"
+          />
+          @if (error('deliveryDate'); as e) {
+            <span class="error" id="action-date-error">{{ e }}</span>
+          }
+        </label>
+        <label>
+          <span>חלון שעות</span>
+          <select
+            formControlName="deliveryWindow"
+            [attr.aria-invalid]="!!error('deliveryWindow')"
+            [attr.aria-describedby]="error('deliveryWindow') ? 'action-window-error' : null"
+          >
+            <option value="">בחירה…</option>
+            @for (window of windows() ?? []; track window) {
+              <option [value]="window">{{ window }}</option>
+            }
+          </select>
+          @if (error('deliveryWindow'); as e) {
+            <span class="error" id="action-window-error">{{ e }}</span>
+          }
+        </label>
+      </div>
+    }
+  }
+
+  @if (needsRefund()) {
+    <p class="hint">ההחזר עצמו מתבצע בנדרים פלוס. כאן רושמים כמה הוחזר (סכום ההזמנה: {{ order().total | shekel }}).</p>
+    <div class="row">
+      <label>
+        <span>סכום שהוחזר (₪)</span>
+        <input
+          type="number"
+          inputmode="decimal"
+          min="0"
+          step="0.01"
+          formControlName="refundedAmount"
+          [attr.aria-invalid]="!!error('refundedAmount')"
+          [attr.aria-describedby]="error('refundedAmount') ? 'action-refund-error' : null"
+        />
+        @if (error('refundedAmount'); as e) {
+          <span class="error" id="action-refund-error">{{ e }}</span>
+        }
+      </label>
+      <label>
+        <span>דמי ביטול (₪, רשות)</span>
+        <input
+          type="number"
+          inputmode="decimal"
+          min="0"
+          step="0.01"
+          formControlName="cancellationFee"
+          [attr.aria-invalid]="!!error('cancellationFee')"
+          [attr.aria-describedby]="error('cancellationFee') ? 'action-fee-error' : null"
+        />
+        @if (error('cancellationFee'); as e) {
+          <span class="error" id="action-fee-error">{{ e }}</span>
+        }
+      </label>
+    </div>
+    @if (overTotal()) {
+      <p class="error" role="alert">סכום ההחזר ודמי הביטול יחד גבוהים מסכום ההזמנה.</p>
+    }
+  }
+
+  @if (showNote()) {
+    <label class="note">
+      <span>{{ isClosing() ? 'הערה (חובה)' : 'הערה (רשות)' }}</span>
+      <textarea
+        rows="2"
+        formControlName="note"
+        [maxlength]="maxNote"
+        [attr.aria-invalid]="!!error('note')"
+        [attr.aria-describedby]="error('note') ? 'action-note-error' : null"
+      ></textarea>
+      @if (error('note'); as e) {
+        <span class="error" id="action-note-error">{{ e }}</span>
+      }
+    </label>
+  }
+
+  <div class="buttons">
+    <button
+      type="submit"
+      class="btn"
+      [class.btn-primary]="!isClosing()"
+      [class.btn-danger]="isClosing()"
+      [disabled]="saving() || noWindows()"
+    >
+      {{ saving() ? 'שומר…' : 'אישור' }}
+    </button>
+    <button type="button" class="btn btn-outline" (click)="cancelled.emit()">ביטול</button>
+  </div>
+</form>

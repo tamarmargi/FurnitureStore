@@ -1,0 +1,245 @@
+<dialog #dialog class="panel" aria-labelledby="order-title" (cancel)="onCancel($event)" (close)="onClosed()">
+  <header class="top">
+    <h2 id="order-title">
+      @if (order(); as o) {
+        הזמנה {{ o.orderNumber }}
+      } @else {
+        הזמנה
+      }
+    </h2>
+    <button type="button" class="close" aria-label="סגירת ההזמנה" (click)="close()">
+      <app-icon name="close" />
+    </button>
+  </header>
+
+  <div class="body">
+    @switch (status()) {
+      @case ('loading') {
+        <p class="muted">טוען את ההזמנה…</p>
+      }
+      @case ('notFound') {
+        <p class="muted">ההזמנה לא נמצאה.</p>
+      }
+      @case ('error') {
+        <div class="muted" role="alert">
+          <p>לא הצלחנו לטעון את ההזמנה.</p>
+          <button type="button" class="btn btn-primary" (click)="retry()">נסו שוב</button>
+        </div>
+      }
+    }
+
+    @if (order(); as o) {
+      <section class="status" aria-labelledby="status-title">
+        <h3 id="status-title" class="visually-hidden">מצב ההזמנה</h3>
+        <p class="line">
+          <span class="badge" [attr.data-status]="o.status">{{ statusLabels[o.status] }}</span>
+          <span class="muted">נוצרה {{ formatDateTime(o.createdAt) }}</span>
+          @if (o.paidAt) {
+            <span class="muted">· שולמה {{ formatDateTime(o.paidAt) }}</span>
+          }
+        </p>
+
+        @if (message(); as text) {
+          <p class="message" role="alert">{{ text }}</p>
+        }
+
+        @if (action(); as a) {
+          <app-order-action-form
+            [order]="o"
+            [action]="a"
+            [windows]="windows()"
+            [windowsFailed]="windowsFailed()"
+            [saving]="saving()"
+            [serverErrors]="fieldErrors()"
+            (submitted)="onAction($event)"
+            (cancelled)="action.set(null)"
+          />
+        } @else if (o.allowedNextStatuses.length) {
+          <div class="next">
+            @for (next of o.allowedNextStatuses; track next) {
+              <button
+                type="button"
+                class="btn"
+                [class.btn-primary]="next !== 'Cancelled' && next !== 'Returned'"
+                [class.btn-outline]="next === 'Cancelled' || next === 'Returned'"
+                (click)="open(actionFor(next))"
+              >
+                {{ actionLabels[next] }}
+              </button>
+            }
+          </div>
+        }
+      </section>
+
+      <section aria-labelledby="customer-title">
+        <h3 id="customer-title">לקוח והובלה</h3>
+        <dl class="facts">
+          <dt>שם</dt>
+          <dd>{{ o.customer.firstName }} {{ o.customer.lastName }}</dd>
+          <dt>טלפון</dt>
+          <dd><a [href]="telLink(o.customer.phone)" dir="ltr">{{ o.customer.phone }}</a></dd>
+          <dt>מייל</dt>
+          <dd><a [href]="'mailto:' + o.customer.email" dir="ltr">{{ o.customer.email }}</a></dd>
+          <dt>כתובת</dt>
+          <dd>
+            {{ o.customer.street }}, {{ o.customer.city }}
+            @if (o.customer.floor) {
+              · קומה {{ o.customer.floor }}
+            }
+            · {{ o.customer.hasElevator ? 'יש מעלית' : 'אין מעלית' }}
+          </dd>
+          @if (o.customer.deliveryNotes) {
+            <dt>הערות להובלה</dt>
+            <dd>{{ o.customer.deliveryNotes }}</dd>
+          }
+          <dt>מועד הובלה</dt>
+          <dd>
+            @if (o.deliveryDate) {
+              {{ formatDate(o.deliveryDate) }} · {{ o.deliveryWindow }}
+              @if (o.status === 'DeliveryScheduled' && !action()) {
+                <button type="button" class="link" (click)="open({ kind: 'reschedule' })">שינוי מועד</button>
+              }
+            } @else {
+              לא תואם
+            }
+          </dd>
+        </dl>
+      </section>
+
+      <section aria-labelledby="items-title">
+        <h3 id="items-title">פריטים</h3>
+        <ul class="items">
+          @for (item of o.items; track $index) {
+            <li>
+              <span class="name">
+                <strong>{{ item.name }}</strong>
+                <span class="sub">מק״ט {{ item.sku }}{{ item.options ? ' · ' + item.options : '' }}</span>
+              </span>
+              <span class="qty">{{ item.quantity }} × {{ item.unitPrice | shekel }}</span>
+              <span class="sum">{{ item.lineTotal | shekel }}</span>
+            </li>
+          }
+        </ul>
+        <dl class="totals">
+          <dt>סכום ביניים</dt>
+          <dd>{{ o.subtotal | shekel }}</dd>
+          @if (o.discount) {
+            <dt>הנחה{{ o.couponCode ? ' (קופון ' + o.couponCode + ')' : '' }}</dt>
+            <dd>−{{ o.discount | shekel }}</dd>
+          }
+          <dt>הובלה</dt>
+          <dd>{{ o.deliveryFee | shekel }}</dd>
+          <dt class="total">סה״כ</dt>
+          <dd class="total">
+            {{ o.total | shekel }}
+            @if (o.installments > 1) {
+              <span class="sub">ב-{{ o.installments }} תשלומים</span>
+            }
+          </dd>
+        </dl>
+      </section>
+
+      @if (isClosed() && o.paidAt) {
+        <section aria-labelledby="refund-title">
+          <h3 id="refund-title">החזר כספי</h3>
+          @if (o.refund; as r) {
+            <p>
+              הוחזרו {{ r.refundedAmount | shekel }}
+              @if (r.cancellationFee) {
+                · דמי ביטול {{ r.cancellationFee | shekel }}
+              }
+              @if (r.refundedAt) {
+                <span class="muted">· נרשם {{ formatDateTime(r.refundedAt) }}</span>
+              }
+            </p>
+          } @else {
+            <p class="muted">עוד לא נרשם החזר.</p>
+          }
+          @if (!action()) {
+            <button type="button" class="link" (click)="open({ kind: 'refund' })">עדכון ההחזר</button>
+          }
+        </section>
+      }
+
+      <section aria-labelledby="notes-title">
+        <h3 id="notes-title">הערות פנימיות</h3>
+        <p class="muted small">לא נראות ללקוח.</p>
+        <label class="visually-hidden" for="internal-notes">הערות פנימיות</label>
+        <textarea
+          id="internal-notes"
+          rows="3"
+          [attr.maxlength]="maxNotes"
+          [value]="notes()"
+          (input)="notes.set($any($event.target).value)"
+        ></textarea>
+        @if (fieldErrors()['internalNotes']; as e) {
+          <span class="error">{{ e }}</span>
+        }
+        <button
+          type="button"
+          class="btn btn-outline"
+          [disabled]="!notesChanged() || saving()"
+          (click)="saveNotes()"
+        >
+          שמירת ההערות
+        </button>
+      </section>
+
+      <section aria-labelledby="payments-title">
+        <h3 id="payments-title">עסקאות בנדרים פלוס</h3>
+        @if (o.payments.length) {
+          <ul class="payments">
+            @for (p of o.payments; track p.id) {
+              <li [class.attention]="p.needsAttention">
+                <span>
+                  {{ p.amount | shekel }}
+                  @if (p.installments > 1) {
+                    · {{ p.installments }} תשלומים
+                  }
+                  · {{ paymentStatusLabels[p.status] ?? p.status }}
+                </span>
+                <span class="sub">
+                  {{ formatDateTime(p.receivedAt) }}
+                  @if (p.approvalNumber) {
+                    · אישור {{ p.approvalNumber }}
+                  }
+                </span>
+                @if (p.attentionReason !== 'None') {
+                  <span class="reason">
+                    {{ reasonLabels[p.attentionReason] ?? p.attentionReason }}
+                    @if (p.needsAttention) {
+                      · <a routerLink="/admin/payments">לטיפול</a>
+                    } @else {
+                      · טופלה
+                    }
+                  </span>
+                }
+              </li>
+            }
+          </ul>
+        } @else {
+          <p class="muted">אין עסקאות.</p>
+        }
+      </section>
+
+      <section aria-labelledby="history-title">
+        <h3 id="history-title">היסטוריה</h3>
+        @if (history(); as entries) {
+          <ol class="history">
+            @for (h of entries; track $index) {
+              <li>
+                <span>{{ h.previousStatus ? statusLabels[h.previousStatus] + ' ← ' : '' }}{{ statusLabels[h.newStatus] }}</span>
+                <span class="sub">{{ formatDateTime(h.changedAt) }} · {{ h.changedBy }}</span>
+                @if (h.note) {
+                  <span class="sub">{{ h.note }}</span>
+                }
+              </li>
+            }
+          </ol>
+        } @else {
+          <p class="muted">טוען…</p>
+        }
+      </section>
+    }
+  </div>
+</dialog>

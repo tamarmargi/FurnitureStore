@@ -38,7 +38,11 @@ describe('AdminLayout', () => {
   });
 
   it("shows the admin screens and the admin's name", () => {
-    expect([...el().querySelectorAll('nav a')].map((a) => a.textContent?.trim())).toEqual(['לוח בקרה']);
+    expect([...el().querySelectorAll('nav a')].map((a) => a.textContent?.trim())).toEqual([
+      'לוח בקרה',
+      'הזמנות',
+      'תשלומים לבדיקה',
+    ]);
     expect(el().querySelector('.who')?.textContent).toBe('מנהלת החנות');
   });
 

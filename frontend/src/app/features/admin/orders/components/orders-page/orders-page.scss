@@ -1,0 +1,292 @@
+@use 'styles/breakpoints' as bp;
+
+:host {
+  display: grid;
+  gap: 16px;
+}
+
+h1 {
+  margin: 0;
+  font-size: 28px;
+  color: var(--g8);
+}
+
+.tabs {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  a {
+    flex: none;
+    padding: 8px 14px;
+    border-radius: 99px;
+    border: 1px solid var(--line);
+    background: var(--white);
+    color: var(--ink);
+    font-size: 14px;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  a.on {
+    background: var(--g8);
+    border-color: var(--g8);
+    color: var(--white);
+    font-weight: 700;
+  }
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+  label {
+    display: grid;
+    gap: 4px;
+    font-size: 13px;
+    color: var(--mut);
+  }
+  input {
+    min-height: 44px;
+    padding: 8px 12px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--white);
+    font: inherit;
+    color: var(--ink);
+  }
+  select {
+    min-height: 44px;
+    padding: 6px 10px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--white);
+    font: inherit;
+  }
+  // The column headers sort on a computer; on a phone this menu does.
+  .sort-choice {
+    display: none;
+  }
+  .search {
+    flex: 1 1 240px;
+    input {
+      width: 100%;
+    }
+  }
+}
+
+.bulk {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--g1);
+  select {
+    min-height: 44px;
+    padding: 6px 10px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    font: inherit;
+  }
+}
+
+.notice {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--g0);
+  p {
+    margin: 0;
+  }
+  ul {
+    margin: 6px 0 0;
+    padding-inline-start: 20px;
+  }
+}
+
+.notice.warn {
+  background: var(--au1);
+}
+
+.message,
+.empty {
+  padding: 24px;
+  border-radius: 12px;
+  background: var(--white);
+  text-align: center;
+  color: var(--mut);
+}
+
+.count {
+  margin: 0;
+  color: var(--mut);
+  font-size: 14px;
+}
+
+.orders {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--white);
+  border-radius: 14px;
+  overflow: hidden;
+  font-size: 14px;
+  &.busy {
+    opacity: 0.6;
+  }
+  th,
+  td {
+    padding: 10px 12px;
+    text-align: start;
+    vertical-align: top;
+    border-bottom: 1px solid var(--line);
+  }
+  th {
+    background: var(--g0);
+    color: var(--mut);
+    font-weight: 700;
+    font-size: 13px;
+    white-space: nowrap;
+  }
+  tr.attention td {
+    background: var(--au1);
+  }
+  .check {
+    width: 44px;
+    input {
+      width: 20px;
+      height: 20px;
+    }
+  }
+  .number a {
+    font-weight: 800;
+    color: var(--g7);
+  }
+  .number a.open {
+    text-decoration: underline;
+  }
+}
+
+.sort {
+  border: 0;
+  background: none;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.sub {
+  display: block;
+  color: var(--mut);
+  font-size: 12.5px;
+}
+
+.note-mark {
+  color: var(--au7);
+  font-size: 12.5px;
+}
+
+.badge {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 99px;
+  background: var(--g1);
+  color: var(--g8);
+  font-size: 12.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  &[data-status='PendingPayment'] {
+    background: var(--cream);
+    color: var(--mut);
+  }
+  &[data-status='Paid'] {
+    background: var(--au1);
+    color: var(--au7);
+  }
+  &[data-status='Delivered'] {
+    background: var(--g0);
+    color: var(--g5);
+  }
+  &[data-status='Cancelled'],
+  &[data-status='Returned'] {
+    background: var(--danger-bg);
+    color: var(--danger);
+  }
+}
+
+.pay[data-state='NeedsAttention'] {
+  color: var(--danger);
+  font-weight: 800;
+}
+
+.pager {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+}
+
+.loading {
+  color: var(--mut);
+}
+
+// On a phone each order is a card: the header row goes away and every cell shows its column name.
+@media (max-width: bp.$below-desktop) {
+  .filters .sort-choice {
+    display: grid;
+  }
+  .orders {
+    background: none;
+    thead {
+      display: block;
+    }
+    thead tr {
+      display: flex;
+      background: var(--white);
+      border-radius: 12px;
+      margin-bottom: 10px;
+      th {
+        display: none;
+      }
+      th.check {
+        display: block;
+        border: 0;
+        background: none;
+        width: auto;
+      }
+    }
+    tbody,
+    tr,
+    td {
+      display: block;
+    }
+    tbody tr {
+      position: relative;
+      margin-bottom: 10px;
+      padding: 8px 4px;
+      background: var(--white);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+    }
+    td {
+      border: 0;
+      padding: 4px 12px;
+    }
+    td[data-label]::before {
+      content: attr(data-label) ': ';
+      color: var(--mut);
+      font-size: 12.5px;
+    }
+    td.check {
+      position: absolute;
+      inset-inline-end: 4px;
+      top: 6px;
+    }
+    .sub {
+      display: inline;
+      margin-inline-start: 6px;
+    }
+  }
+}
