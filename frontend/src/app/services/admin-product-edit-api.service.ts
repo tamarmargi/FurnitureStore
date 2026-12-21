@@ -9,11 +9,13 @@ import {
   UploadedImage,
   VariantCombination,
 } from '../models/admin-product-edit.model';
+import { AdminImagesApiService } from './admin-images-api.service';
 
 /** The product edit form's server calls (T-42 server, D39, D40). */
 @Injectable({ providedIn: 'root' })
 export class AdminProductEditApiService {
   private readonly http = inject(HttpClient);
+  private readonly images = inject(AdminImagesApiService);
 
   /** מוצר לטופס העריכה. */
   get(id: number): Observable<AdminProduct> {
@@ -78,8 +80,6 @@ export class AdminProductEditApiService {
 
   /** מעלה תמונות למוצרים; מחזיר כתובת לכל תמונה לפי הסדר. */
   uploadImages(files: File[]): Observable<UploadedImage[]> {
-    const body = new FormData();
-    for (const file of files) body.append('files', file, file.name);
-    return this.http.post<UploadedImage[]>('/api/admin/images', body, { params: { folder: 'products' } });
+    return this.images.upload(files, 'products');
   }
 }

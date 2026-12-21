@@ -1,0 +1,133 @@
+.dlg {
+  width: min(620px, 94vw);
+  max-height: 92vh;
+  padding: 22px 24px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--white);
+  color: var(--ink);
+  &::backdrop {
+    background: rgb(11 51 50 / 45%);
+  }
+  &[open] {
+    display: grid;
+    gap: 12px;
+  }
+  h2 {
+    margin: 0;
+    font-size: 20px;
+    color: var(--g8);
+  }
+}
+
+.field {
+  display: grid;
+  gap: 4px;
+  color: var(--mut);
+  font-size: 14px;
+}
+
+input[type='text'] {
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  font: inherit;
+  color: var(--ink);
+}
+
+fieldset {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  display: grid;
+  gap: 6px;
+  legend {
+    padding: 0 6px;
+    color: var(--g8);
+    font-weight: 700;
+  }
+}
+
+.types {
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+}
+
+.type {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  cursor: pointer;
+  &.on {
+    border-color: var(--g7);
+    background: var(--g0);
+  }
+  small {
+    display: block;
+    color: var(--mut);
+    font-size: 12.5px;
+  }
+}
+
+.value {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  input[type='text'] {
+    flex: 1;
+  }
+  input[type='color'] {
+    width: 40px;
+    height: 36px;
+    padding: 0;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+  }
+}
+
+.inline {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.icon-btn {
+  min-width: 36px;
+  min-height: 36px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--white);
+  cursor: pointer;
+  &:disabled {
+    opacity: 0.35;
+  }
+}
+
+.small {
+  justify-self: start;
+  min-height: 36px;
+  padding: 4px 12px;
+  font-size: 13px;
+}
+
+.hint {
+  margin: 0;
+  color: var(--mut);
+  font-size: 13px;
+}
+
+.error {
+  margin: 0;
+  color: var(--danger);
+}
+
+.buttons {
+  display: flex;
+  gap: 10px;
+}

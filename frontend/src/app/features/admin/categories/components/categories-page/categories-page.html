@@ -1,0 +1,92 @@
+<div class="head">
+  <h1>קטגוריות</h1>
+  <a class="btn btn-primary" routerLink="/admin/categories/new">+ קטגוריה ראשית</a>
+</div>
+<p class="hint">הסדר כאן הוא הסדר בתפריט האתר. גררו קטגוריה בין האחיות שלה, או השתמשו בחצים.</p>
+
+@if (failed()) {
+  <div class="message" role="alert">
+    <p>לא הצלחנו לטעון את הקטגוריות.</p>
+    <button type="button" class="btn btn-primary" (click)="load()">נסו שוב</button>
+  </div>
+} @else if (tree(); as nodes) {
+  @if (nodes.length) {
+    <ng-container [ngTemplateOutlet]="branch" [ngTemplateOutletContext]="{ $implicit: nodes }" />
+  } @else {
+    <p class="message">אין עדיין קטגוריות.</p>
+  }
+} @else {
+  <p class="message">טוען…</p>
+}
+
+<ng-template #branch let-nodes>
+  <ul class="tree" [class.busy]="moving()">
+    @for (node of nodes; track node.id; let first = $first; let last = $last) {
+      <li
+        draggable="true"
+        [class.dragging]="dragging()?.id === node.id"
+        [class.over]="over() === node.id"
+        (dragstart)="onDragStart(node, $event)"
+        (dragover)="onDragOver(node, $event)"
+        (drop)="onDrop(node, $event)"
+        (dragend)="onDragEnd()"
+      >
+        <div class="row">
+          <span class="grip" aria-hidden="true">⋮⋮</span>
+          <a class="name" [routerLink]="['/admin/categories', node.id]">{{ node.name }}</a>
+          <span class="meta" dir="ltr">/{{ node.path }}</span>
+          <span class="meta">{{ node.productCount }} מוצרים</span>
+          @if (!node.isVisible) {
+            <span class="tag hidden">מוסתרת</span>
+          } @else if (!node.showInMenu) {
+            <span class="tag">לא בתפריט</span>
+          }
+          <span class="actions">
+            <button type="button" class="icon-btn" [disabled]="first || moving()" [attr.aria-label]="'הזזת ' + node.name + ' למעלה'" (click)="move(node, -1)">▲</button>
+            <button type="button" class="icon-btn" [disabled]="last || moving()" [attr.aria-label]="'הזזת ' + node.name + ' למטה'" (click)="move(node, 1)">▼</button>
+            @if (node.level < maxLevel) {
+              <a class="btn btn-outline small" [routerLink]="['/admin/categories', 'new']" [queryParams]="{ parent: node.id }">+ תת-קטגוריה</a>
+            }
+            <button type="button" class="btn btn-outline small danger" (click)="askDelete(node)">מחיקה</button>
+          </span>
+        </div>
+        @if (node.children.length) {
+          <ng-container [ngTemplateOutlet]="branch" [ngTemplateOutletContext]="{ $implicit: node.children }" />
+        }
+      </li>
+    }
+  </ul>
+</ng-template>
+
+<dialog #deleteDialog class="confirm" aria-labelledby="delete-title" (cancel)="onDeleteCancel($event)">
+  @if (toDelete(); as node) {
+    <h2 id="delete-title">מחיקת "{{ node.name }}"</h2>
+    @if (needsTarget()) {
+      <p>
+        בקטגוריה יש {{ node.productCount }} מוצרים{{ node.children.length ? ' ו-' + node.children.length + ' תתי-קטגוריות' : '' }}.
+        הם יעברו לקטגוריה שתבחרו, יחד עם הקופונים שלה. הכתובת הישנה תפנה ליעד (301).
+      </p>
+    } @else {
+      <p>הקטגוריה ריקה. אם יש לה קופונים, השרת יבקש לבחור לאן להעביר אותם.</p>
+    }
+    <label class="field">
+      <span>להעביר אל{{ needsTarget() ? '' : ' (רשות)' }}</span>
+      <select (change)="target.set($any($event.target).value ? +$any($event.target).value : null)">
+        <option value="" [selected]="target() === null">בחירת קטגוריה…</option>
+        @for (c of targets(); track c.id) {
+          <option [value]="c.id" [selected]="c.id === target()">{{ c.label }}</option>
+        }
+      </select>
+    </label>
+    @if (deleteError(); as e) {
+      <p class="error" role="alert">{{ e }}</p>
+    }
+    <p class="warning">המחיקה סופית ואי אפשר לבטל אותה.</p>
+    <div class="buttons">
+      <button type="button" class="btn btn-danger" [disabled]="deleting()" (click)="confirmDelete()">
+        {{ deleting() ? 'מוחק…' : 'מחיקה' }}
+      </button>
+      <button type="button" class="btn btn-outline" autofocus [disabled]="deleting()" (click)="closeDelete()">ביטול</button>
+    </div>
+  }
+</dialog>

@@ -1,0 +1,181 @@
+@switch (state.status()) {
+  @case ('loading') {
+    <p class="muted">טוען…</p>
+  }
+  @case ('notFound') {
+    <div class="message">
+      <p>הקטגוריה לא נמצאה. ייתכן שנמחקה.</p>
+      <a class="btn btn-primary" routerLink="/admin/categories">לכל הקטגוריות</a>
+    </div>
+  }
+  @case ('error') {
+    <div class="message" role="alert">
+      <p>לא הצלחנו לטעון את הקטגוריה.</p>
+      <a class="btn btn-primary" routerLink="/admin/categories">לכל הקטגוריות</a>
+    </div>
+  }
+  @default {
+    @let saved = state.saved();
+    @let d = state.draft();
+    <header class="top">
+      <a class="back" routerLink="/admin/categories">→ כל הקטגוריות</a>
+      <div class="title">
+        <h1>{{ saved ? d.name || 'קטגוריה ללא שם' : 'קטגוריה חדשה' }}</h1>
+        @if (state.dirty()) {
+          <span class="unsaved">· יש שינויים שלא נשמרו</span>
+        }
+      </div>
+      @if (saved) {
+        <p class="muted small">
+          עודכנה {{ formatDateTime(saved.updatedAt) }} ·
+          @if (saved.isVisible) {
+            <a [href]="'/category/' + saved.path" target="_blank" rel="noopener">צפייה באתר</a>
+          } @else {
+            מוסתרת מהאתר
+          }
+        </p>
+      }
+    </header>
+
+    <div class="outcome" tabindex="-1">
+      @if (state.conflict(); as current) {
+        <div class="conflict" role="alert">
+          <p>הקטגוריה נשמרה בינתיים במקום אחר ({{ formatDateTime(current.updatedAt) }}). השינויים שלך עדיין במסך ולא נשמרו.</p>
+          <button type="button" class="btn btn-outline" (click)="state.loadCurrent()">טעינת הגרסה העדכנית (השינויים שלי יימחקו)</button>
+        </div>
+      }
+      @if (state.problems().length) {
+        <ul class="problems" role="alert">
+          @for (p of state.problems(); track $index) {
+            <li>{{ p.message }}</li>
+          }
+        </ul>
+      }
+      @if (state.message(); as m) {
+        <p class="note" role="status">{{ m }}</p>
+      }
+    </div>
+
+    <div class="tabs" role="tablist" aria-label="חלקי הטופס">
+      @for (t of tabs(); track t.key) {
+        <button
+          type="button"
+          role="tab"
+          [id]="'ctab-' + t.key"
+          [attr.aria-selected]="tab() === t.key"
+          [attr.aria-controls]="tab() === t.key ? 'cpanel' : null"
+          [tabindex]="tab() === t.key ? 0 : -1"
+          (click)="tab.set(t.key)"
+          (keydown)="onTabKey($event)"
+        >
+          {{ t.label }}
+        </button>
+      }
+    </div>
+
+    <div class="panel" role="tabpanel" id="cpanel" [attr.aria-labelledby]="'ctab-' + tab()">
+      @if (tab() === 'attributes') {
+        <app-category-attributes-tab />
+      } @else {
+        <fieldset class="lock" [disabled]="state.saving()">
+          @switch (tab()) {
+            @case ('details') {
+              <div class="grid">
+                <label class="wide">
+                  <span>שם (חובה)</span>
+                  <input type="text" maxlength="200" [value]="d.name" (input)="state.patch({ name: $any($event.target).value })" [attr.aria-invalid]="!!state.problemFor('Name')" />
+                  @if (state.problemFor('Name'); as e) {
+                    <span class="error">{{ e }}</span>
+                  }
+                </label>
+                <label>
+                  <span>כתובת (אותיות באנגלית, ספרות ומקפים)</span>
+                  <input type="text" dir="ltr" maxlength="100" [value]="d.slug" (change)="onSlug($any($event.target).value)" [attr.aria-invalid]="!!state.problemFor('Slug')" />
+                  <span class="hint" dir="ltr">{{ path() }}</span>
+                  @if (state.problemFor('Slug'); as e) {
+                    <span class="error">{{ e }}</span>
+                  } @else if (saved && (d.slug !== saved.slug || d.parentId !== saved.parentId)) {
+                    <span class="hint">הכתובות הישנות (גם של תתי-הקטגוריות) יפנו לחדשות (301).</span>
+                  }
+                </label>
+                <label>
+                  <span>קטגוריית אב</span>
+                  <select (change)="state.patch({ parentId: $any($event.target).value ? +$any($event.target).value : null })" [attr.aria-invalid]="!!state.problemFor('ParentId')">
+                    <option value="" [selected]="d.parentId === null">— קטגוריה ראשית —</option>
+                    @for (c of parents(); track c.id) {
+                      <option [value]="c.id" [selected]="c.id === d.parentId">{{ c.label }}</option>
+                    }
+                  </select>
+                  @if (state.problemFor('ParentId'); as e) {
+                    <span class="error">{{ e }}</span>
+                  }
+                </label>
+                <fieldset class="wide">
+                  <legend>תצוגה</legend>
+                  <label class="inline">
+                    <input type="checkbox" [checked]="d.isVisible" (change)="state.patch({ isVisible: $any($event.target).checked })" />
+                    מוצגת באתר (קטגוריה מוסתרת מסתירה גם את תתי-הקטגוריות שלה)
+                  </label>
+                  <label class="inline">
+                    <input type="checkbox" [checked]="d.showInMenu" (change)="state.patch({ showInMenu: $any($event.target).checked })" />
+                    מופיעה בתפריט
+                  </label>
+                </fieldset>
+                <label class="wide">
+                  <span>טקסט עליון (מוצג בראש עמוד הקטגוריה)</span>
+                  <textarea rows="4" maxlength="2000" [value]="d.topText ?? ''" (input)="state.patch({ topText: textOf($any($event.target).value) })"></textarea>
+                </label>
+              </div>
+            }
+            @case ('images') {
+              <div class="grid">
+                @for (f of [{ key: 'imageUrl', label: 'תמונה (אריח בדף הבית ובתפריט)' }, { key: 'bannerUrl', label: 'באנר (בראש עמוד הקטגוריה)' }]; track f.key) {
+                  @let url = f.key === 'imageUrl' ? d.imageUrl : d.bannerUrl;
+                  <fieldset class="image">
+                    <legend>{{ f.label }}</legend>
+                    @if (url) {
+                      <img [src]="url" alt="" />
+                    }
+                    <div class="row">
+                      <label class="btn btn-outline upload">
+                        {{ uploading() === f.key ? 'מעלה…' : 'העלאת תמונה' }}
+                        <input #file type="file" accept="image/jpeg,image/png,image/webp" class="visually-hidden" [disabled]="!!uploading()" (change)="upload($any(f.key), file)" />
+                      </label>
+                      @if (url) {
+                        <button type="button" class="btn btn-outline" (click)="clearImage($any(f.key))">הסרה</button>
+                      }
+                    </div>
+                    <label>
+                      <span>או קישור</span>
+                      <input type="url" dir="ltr" [value]="url ?? ''" (change)="setLink($any(f.key), $any($event.target).value)" />
+                    </label>
+                  </fieldset>
+                }
+                @if (uploadError(); as e) {
+                  <p class="error wide" role="alert">{{ e }}</p>
+                }
+              </div>
+            }
+            @case ('seo') {
+              <div class="grid">
+                <label class="wide">
+                  <span>כותרת למנועי חיפוש ({{ (d.seoTitle ?? '').length }}/200, ריק = שם הקטגוריה)</span>
+                  <input type="text" maxlength="200" [value]="d.seoTitle ?? ''" (input)="state.patch({ seoTitle: textOf($any($event.target).value) })" />
+                </label>
+                <label class="wide">
+                  <span>תיאור למנועי חיפוש ({{ (d.seoDescription ?? '').length }}/500)</span>
+                  <textarea rows="3" maxlength="500" [value]="d.seoDescription ?? ''" (input)="state.patch({ seoDescription: textOf($any($event.target).value) })"></textarea>
+                </label>
+              </div>
+            }
+          }
+        </fieldset>
+        <div class="actions">
+          <button type="button" class="btn btn-primary" [disabled]="state.saving() || (!!saved && !state.detailsDirty())" (click)="save()">
+            {{ state.saving() ? 'שומר…' : saved ? 'שמירה' : 'יצירת הקטגוריה' }}
+          </button>
+        </div>
+      }
+    </div>
+  }
+}

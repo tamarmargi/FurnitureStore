@@ -36,6 +36,7 @@ export const ADMIN_NAV: readonly AdminNavItem[] = [
   { label: 'הזמנות', link: '/admin/orders', icon: 'cart' },
   { label: 'תשלומים לבדיקה', link: '/admin/payments', icon: 'card' },
   { label: 'מוצרים', link: '/admin/products', icon: 'box' },
+  { label: 'קטגוריות', link: '/admin/categories', icon: 'menu' },
 ];
 
 /**

@@ -1,0 +1,114 @@
+@switch (state.attributesStatus()) {
+  @case ('error') {
+    <p class="error" role="alert">לא הצלחנו לטעון את המאפיינים. <button type="button" class="link" (click)="state.loadAttributes(true)">נסו שוב</button></p>
+  }
+  @case ('loading') {
+    <p class="hint">טוען…</p>
+  }
+}
+
+@if (state.inherited().length) {
+  <div class="inherited">
+    <span>↰ עוברים בירושה (משנים אותם בקטגוריית האב):</span>
+    @for (b of state.inherited(); track b.attributeId) {
+      <span class="pill">{{ b.name }} <small>מ"{{ b.fromCategoryName }}"</small></span>
+    }
+  </div>
+}
+
+<div class="card">
+  <div class="head">
+    <h3>המאפיינים של הקטגוריה</h3>
+    <button type="button" class="btn btn-primary" [disabled]="!state.attributesDirty() || state.saving()" (click)="save()">
+      {{ state.saving() ? 'שומר…' : 'שמירת המאפיינים' }}
+    </button>
+  </div>
+  <p class="hint">הסדר כאן הוא הסדר בטופס המוצר, במסננים ובמפרט. גררו שורה או השתמשו בחצים.</p>
+
+  @if (state.own().length) {
+    <table>
+      <thead>
+        <tr>
+          <th scope="col"><span class="visually-hidden">סדר</span></th>
+          <th scope="col">מאפיין</th>
+          <th scope="col" class="c">חובה</th>
+          <th scope="col" class="c">מסנן באתר</th>
+          <th scope="col">שימוש</th>
+          <th scope="col" class="c">במפרט</th>
+          <th scope="col"><span class="visually-hidden">פעולות</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (b of state.own(); track b.attributeId; let i = $index; let first = $first; let last = $last) {
+          <tr
+            draggable="true"
+            [class.dragging]="dragging() === i"
+            [class.over]="over() === i && dragging() !== i"
+            (dragstart)="onDragStart(i, $event)"
+            (dragover)="onDragOver(i, $event)"
+            (drop)="onDrop(i, $event)"
+            (dragend)="onDragEnd()"
+          >
+            <td class="grip" aria-hidden="true">⋮⋮</td>
+            <th scope="row" class="nm">
+              <b>{{ b.name }}</b>
+              <small>{{ typeLabel(b.dataType) }}{{ b.unit ? ' · ' + b.unit : '' }}{{ b.attributeIsActive ? '' : ' · מוסתר בספרייה' }}</small>
+            </th>
+            <td class="c">
+              <input type="checkbox" [attr.aria-label]="'חובה: ' + b.name" [checked]="b.isRequired" (change)="set(i, { isRequired: $any($event.target).checked })" />
+            </td>
+            <td class="c">
+              <input
+                type="checkbox"
+                [attr.aria-label]="'מסנן באתר: ' + b.name"
+                [disabled]="b.dataType === 'Text'"
+                [checked]="b.isFilter"
+                (change)="set(i, { isFilter: $any($event.target).checked })"
+              />
+            </td>
+            <td>
+              <select [attr.aria-label]="'שימוש: ' + b.name" (change)="set(i, { usage: $any($event.target).value })">
+                @for (u of usages; track u.key) {
+                  <option [value]="u.key" [selected]="u.key === b.usage" [disabled]="!usageAllowed(b, u.key)">{{ u.label }}</option>
+                }
+              </select>
+            </td>
+            <td class="c">
+              <input type="checkbox" [attr.aria-label]="'במפרט: ' + b.name" [checked]="b.showInSpecs" (change)="set(i, { showInSpecs: $any($event.target).checked })" />
+            </td>
+            <td class="row-actions">
+              <button type="button" class="icon-btn" [disabled]="first" [attr.aria-label]="'הזזת ' + b.name + ' למעלה'" (click)="move(i, -1)">▲</button>
+              <button type="button" class="icon-btn" [disabled]="last" [attr.aria-label]="'הזזת ' + b.name + ' למטה'" (click)="move(i, 1)">▼</button>
+              <button type="button" class="icon-btn" [attr.aria-label]="'הסרת ' + b.name + ' מהקטגוריה'" (click)="remove(i)">✕</button>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  } @else if (state.attributesStatus() === 'ready') {
+    <p class="hint">לקטגוריה אין עדיין מאפיינים משלה.</p>
+  }
+
+  <div class="add">
+    <label class="search">
+      <span>+ הוספת מאפיין מהספרייה</span>
+      <input type="search" placeholder="חיפוש לפי שם…" [value]="search()" (input)="search.set($any($event.target).value)" />
+    </label>
+    <button type="button" class="btn btn-outline" (click)="openNew()">+ מאפיין חדש…</button>
+  </div>
+  <p class="hint">מאפיין שמוסיפים כאן עובר בירושה לכל תתי-הקטגוריות; אם הוא כבר מוגדר באחת מהן, ההגדרה שם תוחלף בזו.</p>
+  @if (search().trim()) {
+    <ul class="matches" aria-live="polite">
+      @for (a of matches(); track a.id) {
+        <li>
+          <button type="button" class="link" (click)="add(a)">{{ a.name }}</button>
+          <small>{{ typeLabel(a.dataType) }}{{ a.unit ? ' · ' + a.unit : '' }} · {{ a.categoryCount }} קטגוריות</small>
+        </li>
+      } @empty {
+        <li class="hint">לא נמצא מאפיין מתאים. אפשר ליצור חדש.</li>
+      }
+    </ul>
+  }
+</div>
+
+<app-new-attribute-dialog (created)="onCreated($event)" />

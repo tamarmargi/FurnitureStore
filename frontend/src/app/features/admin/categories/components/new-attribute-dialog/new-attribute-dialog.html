@@ -1,0 +1,60 @@
+<dialog #dialog class="dlg" aria-labelledby="new-attribute-title" (cancel)="onCancel($event)">
+  <h2 id="new-attribute-title">מאפיין חדש</h2>
+
+  <label class="field">
+    <span>שם המאפיין</span>
+    <input type="text" maxlength="200" autofocus [value]="name()" (input)="name.set($any($event.target).value)" />
+  </label>
+
+  <fieldset class="types">
+    <legend>סוג</legend>
+    @for (t of types; track t.key) {
+      <label class="type" [class.on]="type() === t.key">
+        <input type="radio" name="attribute-type" [checked]="type() === t.key" (change)="type.set(t.key)" />
+        <span>
+          <strong>{{ t.label }}</strong>
+          <small>{{ t.hint }}</small>
+        </span>
+      </label>
+    }
+  </fieldset>
+
+  @if (type() === 'Number') {
+    <label class="field">
+      <span>יחידה (רשות, למשל ס״מ)</span>
+      <input type="text" maxlength="20" [value]="unit()" (input)="unit.set($any($event.target).value)" />
+    </label>
+  }
+
+  @if (hasOptions()) {
+    <fieldset class="values">
+      <legend>ערכים</legend>
+      @for (o of options(); track $index; let i = $index) {
+        <div class="value">
+          <input type="text" maxlength="200" [attr.aria-label]="'ערך ' + (i + 1)" [value]="o.label" (input)="setOption(i, { label: $any($event.target).value })" />
+          <label class="inline">
+            <input type="checkbox" [checked]="o.hexColor !== null" (change)="setOption(i, { hexColor: $any($event.target).checked ? '#888888' : null })" />
+            עיגול צבע
+          </label>
+          @if (o.hexColor !== null) {
+            <input type="color" [attr.aria-label]="'צבע ' + (o.label || 'הערך')" [value]="o.hexColor" (input)="setOption(i, { hexColor: $any($event.target).value })" />
+          }
+          <button type="button" class="icon-btn" [attr.aria-label]="'הסרת ' + (o.label || 'הערך')" [disabled]="options().length === 1" (click)="removeOption(i)">✕</button>
+        </div>
+      }
+      <button type="button" class="btn btn-outline small" (click)="addOption()">+ הוספת ערך</button>
+      <p class="hint">תמונה של בד (במקום עיגול צבע) מוסיפים אחר כך בספריית המאפיינים.</p>
+    </fieldset>
+  }
+
+  @if (error(); as e) {
+    <p class="error" role="alert">{{ e }}</p>
+  }
+  <p class="hint">המאפיין נשמר בספרייה ויהיה זמין גם לקטגוריות אחרות.</p>
+  <div class="buttons">
+    <button type="button" class="btn btn-primary" [disabled]="saving()" (click)="create()">
+      {{ saving() ? 'יוצר…' : 'יצירה והוספה לקטגוריה' }}
+    </button>
+    <button type="button" class="btn btn-outline" [disabled]="saving()" (click)="close()">ביטול</button>
+  </div>
+</dialog>

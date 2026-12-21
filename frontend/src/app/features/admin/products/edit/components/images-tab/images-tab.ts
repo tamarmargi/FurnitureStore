@@ -2,7 +2,10 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { ApiError } from '../../../../../../core/api-error';
 import { ProductImageData } from '../../../../../../models/admin-product-edit.model';
 import { AdminProductEditApiService } from '../../../../../../services/admin-product-edit-api.service';
+import { moveItem } from '../../../../../../shared/move-item';
 import { ProductEditState, textOf } from '../../product-edit.state';
+
+export { moveItem };
 
 /** The most images a product may have (the server's limit). */
 export const MAX_IMAGES = 30;
@@ -10,15 +13,6 @@ export const MAX_IMAGES = 30;
 /** The server takes up to 10 files of up to 20 MB in one upload (D40). */
 export const MAX_FILES_PER_UPLOAD = 10;
 export const MAX_FILE_BYTES = 20 * 1024 * 1024;
-
-/** מעביר פריט ברשימה ממקום למקום, ומחזיר רשימה חדשה. */
-export function moveItem<T>(items: readonly T[], from: number, to: number): T[] {
-  const next = [...items];
-  if (from < 0 || from >= next.length || to < 0 || to >= next.length || from === to) return next;
-  const [item] = next.splice(from, 1);
-  next.splice(to, 0, item);
-  return next;
-}
 
 /**
  * "תמונות" (T-42 client, F06, D40, D61): upload JPEG, PNG or WebP files (the server resizes them) or add a link; each

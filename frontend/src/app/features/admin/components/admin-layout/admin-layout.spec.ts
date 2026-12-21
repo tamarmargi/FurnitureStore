@@ -43,6 +43,7 @@ describe('AdminLayout', () => {
       'הזמנות',
       'תשלומים לבדיקה',
       'מוצרים',
+      'קטגוריות',
     ]);
     expect(el().querySelector('.who')?.textContent).toBe('מנהלת החנות');
   });

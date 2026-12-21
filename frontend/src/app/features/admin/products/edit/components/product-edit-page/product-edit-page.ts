@@ -15,6 +15,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { map, of, switchMap } from 'rxjs';
 import { ToastService } from '../../../../../../core/toast/toast.service';
+import { HasUnsavedChanges } from '../../../../../../shared/unsaved-changes.guard';
 import { ProductHistoryEntry } from '../../../../../../models/admin-product-edit.model';
 import { ProductStatusName } from '../../../../../../models/admin-product.model';
 import { formatDateTime } from '../../../../orders/order-labels';
@@ -28,11 +29,6 @@ import { PriceTab } from '../price-tab/price-tab';
 import { RelatedTab } from '../related-tab/related-tab';
 import { SeoTab } from '../seo-tab/seo-tab';
 import { SpecsTab } from '../specs-tab/specs-tab';
-
-/** A page that may hold unsaved changes (for the leave guard). */
-export interface HasUnsavedChanges {
-  canLeave(): boolean;
-}
 
 /**
  * The product edit form, /admin/products/new and /admin/products/{id} (T-42 client, F26, D39, D61): tabs as in the

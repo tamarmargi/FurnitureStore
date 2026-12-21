@@ -1,9 +1,15 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
+import {
+  AdminCategory,
+  CategoryAttributes,
+  SaveCategoryAttributesRequest,
+  SaveCategoryRequest,
+} from '../models/admin-category.model';
 import { AdminCategoryNode } from '../models/admin-product.model';
 
-/** The admin category tree (T-43 server): every category, also hidden ones, with product counts. */
+/** The admin category tree and category management (T-43 server, D36). */
 @Injectable({ providedIn: 'root' })
 export class AdminCategoriesApiService {
   private readonly http = inject(HttpClient);
@@ -11,5 +17,42 @@ export class AdminCategoriesApiService {
   /** כל עץ הקטגוריות, כולל מוסתרות. */
   tree(): Observable<AdminCategoryNode[]> {
     return this.http.get<AdminCategoryNode[]>('/api/admin/categories');
+  }
+
+  /** קטגוריה לעריכה. */
+  get(id: number): Observable<AdminCategory> {
+    return this.http.get<AdminCategory>(`/api/admin/categories/${id}`);
+  }
+
+  /** יוצר קטגוריה. 422 כשהעומק עובר 3 או שהכתובת תפוסה. */
+  create(request: SaveCategoryRequest): Observable<AdminCategory> {
+    return this.http.post<AdminCategory>('/api/admin/categories', request);
+  }
+
+  /** שומר קטגוריה (גם העברה לאב אחר ושינוי כתובת). 409 עם current כשהשתנתה בינתיים. */
+  update(id: number, request: SaveCategoryRequest): Observable<AdminCategory> {
+    return this.http.put<AdminCategory>(`/api/admin/categories/${id}`, request);
+  }
+
+  /** מוחק קטגוריה; היעד חובה כשיש בה מוצרים, תתי-קטגוריות או קופונים (הם עוברים אליו). */
+  delete(id: number, rowVersion: string, targetCategoryId: number | null): Observable<void> {
+    let params = new HttpParams().set('rowVersion', rowVersion);
+    if (targetCategoryId !== null) params = params.set('targetCategoryId', targetCategoryId);
+    return this.http.delete<void>(`/api/admin/categories/${id}`, { params });
+  }
+
+  /** סדר חדש לתתי-הקטגוריות של אב אחד; מחזיר את העץ. 409 עם העץ העדכני כשהרשימה לא תואמת. */
+  reorder(parentId: number | null, ids: number[]): Observable<AdminCategoryNode[]> {
+    return this.http.put<AdminCategoryNode[]>('/api/admin/categories/order', { parentId, ids });
+  }
+
+  /** המאפיינים של קטגוריה: מהאבות (לקריאה בלבד) ושלה. */
+  attributes(id: number): Observable<CategoryAttributes> {
+    return this.http.get<CategoryAttributes>(`/api/admin/categories/${id}/attributes`);
+  }
+
+  /** שומר את כל המאפיינים של הקטגוריה, לפי הסדר. */
+  saveAttributes(id: number, request: SaveCategoryAttributesRequest): Observable<CategoryAttributes> {
+    return this.http.put<CategoryAttributes>(`/api/admin/categories/${id}/attributes`, request);
   }
 }
