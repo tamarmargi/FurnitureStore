@@ -1,6 +1,12 @@
 @if (notFound()) {
   <app-not-found-page />
-} @else {
+} @else if (lookupFailed()) {
+  <section class="container lookup-failed" role="alert">
+    <h1>לא הצלחנו לטעון את העמוד</h1>
+    <p>בדקו את החיבור ונסו שוב.</p>
+    <button type="button" class="btn btn-primary" (click)="retryLookup()">נסו שוב</button>
+  </section>
+} @else if (!checkingRedirect()) {
   <app-catalog-header
     [title]="title()"
     [bannerUrl]="bannerUrl()"

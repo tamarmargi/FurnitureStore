@@ -42,6 +42,21 @@ public sealed class MemoryCatalogCache(IMemoryCache cache, IOptions<CacheOptions
         return deals;
     }
 
+    /// <summary>מחזיר את מפת האתר מה-Cache לפי הגרסה הנוכחית, או טוען ושומר לאותו זמן כמו העץ.</summary>
+    public async Task<IReadOnlyList<SitemapEntryDto>> GetSitemapAsync(
+        Func<CancellationToken, Task<IReadOnlyList<SitemapEntryDto>>> load, CancellationToken ct)
+    {
+        var key = $"catalog:v{Interlocked.Read(ref _version)}:sitemap";
+        if (cache.TryGetValue(key, out IReadOnlyList<SitemapEntryDto>? cached) && cached is not null)
+        {
+            return cached;
+        }
+
+        var entries = await load(ct);
+        cache.Set(key, entries, options.Value.Catalog);
+        return entries;
+    }
+
     /// <summary>מעלה את הגרסה, כך שהקריאה הבאה טוענת מחדש מהמסד. הערכים הישנים פגים לבד.</summary>
     public void Invalidate() => Interlocked.Increment(ref _version);
 }

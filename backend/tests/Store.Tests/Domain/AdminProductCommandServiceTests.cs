@@ -117,6 +117,9 @@ public sealed class AdminProductCommandServiceTests
 
         public Task<IReadOnlyList<CategoryTreeDto>> GetCategoryTreeAsync(
             Func<CancellationToken, Task<IReadOnlyList<CategoryTreeDto>>> load, CancellationToken ct) => load(ct);
+
+        public Task<IReadOnlyList<SitemapEntryDto>> GetSitemapAsync(
+            Func<CancellationToken, Task<IReadOnlyList<SitemapEntryDto>>> load, CancellationToken ct) => load(ct);
         public Task<DashboardStatsDto> GetAsync(Func<CancellationToken, Task<DashboardStatsDto>> load, CancellationToken ct) => load(ct);
         public void Invalidate() => Invalidations++;
     }

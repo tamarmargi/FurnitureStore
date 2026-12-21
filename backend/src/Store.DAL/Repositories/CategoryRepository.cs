@@ -15,7 +15,8 @@ public sealed class CategoryRepository(AppDbContext db) : ICategoryRepository
             .OrderBy(c => c.ParentId)
             .ThenBy(c => c.SortOrder)
             .ThenBy(c => c.Name)
-            .Select(c => new CategoryRow(c.Id, c.ParentId, c.Name, c.Slug, c.ImageUrl, c.SortOrder, c.ShowInMenu, c.BannerUrl, c.TopText))
+            .Select(c => new CategoryRow(c.Id, c.ParentId, c.Name, c.Slug, c.ImageUrl, c.SortOrder, c.ShowInMenu, c.BannerUrl, c.TopText,
+                c.SeoTitle, c.SeoDescription))
             .ToListAsync(ct);
     }
 

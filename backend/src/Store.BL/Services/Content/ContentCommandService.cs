@@ -39,6 +39,7 @@ public interface IContentCommandService
 public sealed class ContentCommandService(
     IContentRepository content,
     IContentCache cache,
+    ICatalogCache catalogCache,
     IValidator<UpdateStoreDetailsRequest> detailsValidator,
     IValidator<UpdateTopBarRequest> topBarValidator,
     IValidator<SaveBannerRequest> bannerValidator,
@@ -151,7 +152,8 @@ public sealed class ContentCommandService(
     }
 
     /// <summary>
-    /// ה-HTML מסונן לפני השמירה (D35), כך שגם בקשה שעוקפת את העורך לא מכניסה קוד לאתר. עמוד שנשאר ריק לא יוצג באתר.
+    /// ה-HTML מסונן לפני השמירה (D35), כך שגם בקשה שעוקפת את העורך לא מכניסה קוד לאתר. עמוד שנשאר ריק לא יוצג באתר,
+    /// ומפת האתר מתעדכנת (Cache הקטלוג מתנקה).
     /// </summary>
     public async Task<ContentSaveResult<AdminContentPageDto>> UpdatePageAsync(string slug, UpdateContentPageRequest request,
         string actor, CancellationToken ct)
@@ -185,6 +187,8 @@ public sealed class ContentCommandService(
         }
 
         cache.Invalidate();
+        // A page that became empty or got its first text leaves or joins the sitemap (T-50), kept in the catalog cache.
+        catalogCache.Invalidate();
         return new ContentSaveResult<AdminContentPageDto>.Success(ContentMapping.ToAdminPage(page));
     }
 

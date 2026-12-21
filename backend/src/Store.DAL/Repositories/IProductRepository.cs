@@ -1,5 +1,8 @@
 namespace Store.DAL.Repositories;
 
+/// <summary>מוצר במפת האתר: הכתובת ותאריך העדכון האחרון (UTC).</summary>
+public sealed record ProductSitemapRow(string Slug, DateTime UpdatedAt);
+
 /// <summary>שליפות מוצרים לאתר.</summary>
 public interface IProductRepository
 {
@@ -25,4 +28,8 @@ public interface IProductRepository
 
     /// <summary>כל הנתונים של עמוד המוצר (R3). null אם המוצר נמחק בינתיים.</summary>
     Task<ProductDetailsRow?> GetDetailsAsync(int id, CancellationToken ct);
+
+    /// <summary>ה-Slug ותאריך העדכון של כל מוצר מוצג באתר (מפורסם ובקטגוריה מוצגת), למפת האתר (T-50).</summary>
+    Task<IReadOnlyList<ProductSitemapRow>> ListPublicForSitemapAsync(IReadOnlyCollection<int> visibleCategoryIds,
+        CancellationToken ct);
 }

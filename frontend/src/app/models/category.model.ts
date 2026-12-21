@@ -12,4 +12,7 @@ export interface CategoryNode {
   /** Banner and top text for the category page (T-21); null when the owner has not filled them. */
   bannerUrl: string | null;
   topText: string | null;
+  /** Title and description for search engines (T-50); null when the owner has not filled them. */
+  seoTitle: string | null;
+  seoDescription: string | null;
 }

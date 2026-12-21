@@ -14,6 +14,8 @@ function node(id: number, showInMenu: boolean, children: CategoryNode[] = []): C
     children,
     bannerUrl: null,
     topText: null,
+    seoTitle: null,
+    seoDescription: null,
   };
 }
 

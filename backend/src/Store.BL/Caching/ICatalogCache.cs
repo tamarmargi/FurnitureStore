@@ -16,6 +16,10 @@ public interface ICatalogCache
     Task<IReadOnlyList<ProductCardDto>> GetWeeklyDealsAsync(
         Func<CancellationToken, Task<IReadOnlyList<ProductCardDto>>> load, CancellationToken ct);
 
+    /// <summary>הכתובות למפת האתר (T-50) מה-Cache, או טוען אותן עם load ושומר.</summary>
+    Task<IReadOnlyList<SitemapEntryDto>> GetSitemapAsync(
+        Func<CancellationToken, Task<IReadOnlyList<SitemapEntryDto>>> load, CancellationToken ct);
+
     /// <summary>
     /// מבטל את כל נתוני הקטלוג שב-Cache. קוראים לו <b>רק אחרי</b> שהשמירה במסד הסתיימה (אחרי SaveChanges או Commit),
     /// אחרת בקשה מקבילה עלולה לטעון את הנתונים הישנים ולשמור אותם לשעה.

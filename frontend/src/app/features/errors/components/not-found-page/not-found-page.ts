@@ -1,8 +1,19 @@
-import { ChangeDetectionStrategy, Component, inject, RESPONSE_INIT } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  effect,
+  inject,
+  input,
+  RESPONSE_INIT,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { SITE_LINKS } from '../../../../core/layout/site-links';
+import { SeoService } from '../../../../core/seo/seo.service';
 
-/** Any address without a page. On the server it answers 404, so search engines do not index it. */
+/**
+ * Any address without a page. On the server it answers 404 and the page is marked noindex, so search engines do not
+ * index it. pageTitle is the tab title (a missing product says so).
+ */
 @Component({
   selector: 'app-not-found-page',
   imports: [RouterLink],
@@ -12,9 +23,12 @@ import { SITE_LINKS } from '../../../../core/layout/site-links';
 })
 export class NotFoundPage {
   protected readonly links = SITE_LINKS;
+  readonly pageTitle = input('העמוד לא נמצא');
 
-  /** בשרת מחזיר סטטוס 404, כדי שמנועי חיפוש לא יאנדקסו את הכתובת. */
+  /** בשרת מחזיר סטטוס 404, ומסמן noindex עם כותרת העמוד, כדי שמנועי חיפוש לא יאנדקסו את הכתובת. */
   constructor() {
+    const seo = inject(SeoService);
+    effect(() => seo.noindex(this.pageTitle()));
     const response = inject(RESPONSE_INIT, { optional: true });
     if (response) {
       response.status = 404;

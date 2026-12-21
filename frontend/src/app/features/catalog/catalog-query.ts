@@ -80,6 +80,18 @@ export function toQueryParams(query: ProductQuery, context: CatalogContext): Par
   return params;
 }
 
+/**
+ * הפרמטרים של הכתובת הקנונית (T-50, D57): הסינון בלבד, בסדר קבוע, בלי מיון ובלי מספר העמודים שנטענו — אותם מוצרים
+ * בסדר אחר הם אותו עמוד למנועי חיפוש.
+ */
+export function canonicalQueryParams(query: ProductQuery, context: CatalogContext): Params {
+  const { sort: _sort, page: _page, ...params } = toQueryParams(
+    { ...query, attr: [...query.attr].sort(), brand: [...query.brand].sort() },
+    context,
+  );
+  return params;
+}
+
 /** מפתח של הסינון והמיון בלבד, בלי מספר העמודים: אם הוא לא השתנה, "טען עוד" רק מוסיף מוצרים. */
 export function filtersKey(query: ProductQuery): string {
   const { page: _page, ...filters } = query;

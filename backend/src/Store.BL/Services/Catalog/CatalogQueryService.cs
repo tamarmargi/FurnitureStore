@@ -38,6 +38,12 @@ public interface ICatalogQueryService
     /// "מבצעי השבוע" בדף הבית (D54): עד 8 מוצרים — קודם אלה שהמנהלת סימנה, ואחריהם מוצרים במבצע, הנמכרים ביותר קודם.
     /// </summary>
     Task<IReadOnlyList<ProductCardDto>> GetWeeklyDealsAsync(CancellationToken ct);
+
+    /// <summary>
+    /// הנתיב הנוכחי של קטגוריה שהכתובת שלה השתנתה או שנמחקה (D36), לפי שרשרת ההפניות, או הנתיב באותיות קטנות
+    /// לכתובת שנכתבה באותיות גדולות. null כשהקטגוריה קיימת בדיוק כך, כשאין הפניה, או כשהיעד אינו קטגוריה מוצגת.
+    /// </summary>
+    Task<string?> FindCategoryRedirectAsync(string path, CancellationToken ct);
 }
 
 /// <summary>מימוש השליפות מעל ה-Repositories, עם Cache לנתונים שנקראים בכל עמוד.</summary>
@@ -53,6 +59,7 @@ public sealed class CatalogQueryService(
     private const int SimilarProductsCount = 8;
     public const int WeeklyDealsCount = 8;
     private const int MaxRedirectHops = 5;
+    private const int MaxCategoryPathLength = 400;
 
     /// <summary>מחזיר את העץ מה-Cache, וטוען אותו מהמסד רק כשאין בו.</summary>
     public Task<IReadOnlyList<CategoryTreeDto>> GetCategoryTreeAsync(CancellationToken ct) =>
@@ -265,6 +272,47 @@ public sealed class CatalogQueryService(
         return (null, null);
     }
 
+    /// <summary>
+    /// עוקב אחרי ההפניות של /category/{path} (עד MaxRedirectHops), ומחזיר את הנתיב הראשון בשרשרת שהוא קטגוריה מוצגת;
+    /// כתובת קיימת באותיות גדולות מקבלת את הנתיב באותיות קטנות.
+    /// מעגל, יעד שאינו קטגוריה, או קטגוריה מוסתרת = null, וכך לא נחשפת הכתובת של קטגוריה מוסתרת.
+    /// </summary>
+    public async Task<string?> FindCategoryRedirectAsync(string path, CancellationToken ct)
+    {
+        var requested = path.Trim().Trim('/');
+        var current = requested.ToLowerInvariant();
+        if (current.Length == 0 || current.Length > MaxCategoryPathLength)
+        {
+            return null;
+        }
+
+        // A category exists at this path: no redirect, unless the address was written in capitals (one address
+        // per category, like product slugs, D25).
+        var visible = Flatten(await GetCategoryTreeAsync(ct)).Select(n => n.Path).ToHashSet(StringComparer.Ordinal);
+        if (visible.Contains(current))
+        {
+            return string.Equals(requested, current, StringComparison.Ordinal) ? null : current;
+        }
+
+        var visited = new HashSet<string>(StringComparer.Ordinal);
+        for (var hop = 0; hop < MaxRedirectHops && visited.Add(current); hop++)
+        {
+            var target = await lookups.GetRedirectTargetAsync(CategoryTree.PathPrefix + current, ct);
+            if (target is null || !target.StartsWith(CategoryTree.PathPrefix, StringComparison.Ordinal))
+            {
+                return null;
+            }
+
+            current = target[CategoryTree.PathPrefix.Length..];
+            if (visible.Contains(current))
+            {
+                return current;
+            }
+        }
+
+        return null;
+    }
+
     /// <summary>מחזיר את "מבצעי השבוע" מה-Cache, וטוען אותם מהמסד רק כשאין בו.</summary>
     public Task<IReadOnlyList<ProductCardDto>> GetWeeklyDealsAsync(CancellationToken ct) =>
         cache.GetWeeklyDealsAsync(LoadWeeklyDealsAsync, ct);
@@ -464,6 +512,6 @@ public sealed class CatalogQueryService(
             .Where(p => p is not null);
 
         return new CategoryTreeDto(row.Id, row.Name, row.Slug, path, row.ImageUrl, row.ShowInMenu, prices.Min(), children,
-            row.BannerUrl, row.TopText);
+            row.BannerUrl, row.TopText, row.SeoTitle, row.SeoDescription);
     }
 }

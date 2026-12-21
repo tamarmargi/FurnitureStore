@@ -16,6 +16,8 @@ function node(id: number, name: string, path: string, children: CategoryNode[] =
     children,
     bannerUrl: null,
     topText: null,
+    seoTitle: null,
+    seoDescription: null,
   };
 }
 

@@ -23,6 +23,8 @@ function room(id: number, fromPrice: number | null): CategoryNode {
     children: [],
     bannerUrl: null,
     topText: null,
+    seoTitle: null,
+    seoDescription: null,
   };
 }
 

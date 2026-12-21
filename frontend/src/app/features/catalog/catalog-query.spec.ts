@@ -2,6 +2,7 @@ import { convertToParamMap } from '@angular/router';
 import { Facet } from '../../models/facets.model';
 import {
   activeFilterCount,
+  canonicalQueryParams,
   clearFilters,
   filtersKey,
   MAX_RESTORED_PAGES,
@@ -158,5 +159,30 @@ describe('search mode', () => {
 
   it('does not accept "best match" outside the search page', () => {
     expect(parseQuery(convertToParamMap({ sort: 'relevance' }), CATEGORY).sort).toBe('recommended');
+  });
+});
+
+describe('canonicalQueryParams', () => {
+  it('keeps the filters in a fixed order, without sort and loaded pages (T-50)', () => {
+    const query = parseQuery(
+      convertToParamMap({
+        attr: ['size:3', 'color:12'],
+        brand: ['9', '4'],
+        inStock: 'true',
+        sort: 'priceDesc',
+        page: '3',
+      }),
+      CATEGORY,
+    );
+
+    expect(canonicalQueryParams(query, CATEGORY)).toEqual({
+      attr: ['color:12', 'size:3'],
+      brand: ['4', '9'],
+      inStock: 'true',
+    });
+  });
+
+  it('is empty for a page without filters', () => {
+    expect(canonicalQueryParams(parseQuery(convertToParamMap({ sort: 'newest' }), SALE), SALE)).toEqual({});
   });
 });

@@ -6,6 +6,8 @@ import {
 } from '@angular/ssr/node';
 import express from 'express';
 import { join } from 'node:path';
+import { originOf } from './app/core/seo/site-origin';
+import { robotsTxt } from './robots';
 import { SsrRequestContext } from './app/core/ssr-request-context';
 import { cacheControlFor } from './static-cache';
 
@@ -28,6 +30,37 @@ app.use((_req, res, next) => {
   next();
 });
 
+/** Where the server reaches the API (the same variable as app.config.server.ts). */
+const apiBaseUrl = (process.env['API_BASE_URL'] ?? 'http://localhost:5281').replace(/\/+$/, '');
+
+/**
+ * The sitemap is built by the API from the database (T-50); the site serves it at its own address, where search
+ * engines look for it. Cached for an hour, like the catalog behind it.
+ */
+app.get('/sitemap.xml', async (_req, res) => {
+  try {
+    const response = await fetch(`${apiBaseUrl}/api/sitemap.xml`, { signal: AbortSignal.timeout(10_000) });
+    if (!response.ok) throw new Error(`API answered ${response.status}`);
+    res
+      .status(200)
+      .type('application/xml; charset=utf-8')
+      .setHeader('Cache-Control', 'public, max-age=3600')
+      .send(await response.text());
+  } catch (error) {
+    console.error('Sitemap unavailable', error);
+    // 503 tells search engines to come back later instead of dropping the pages.
+    res.status(503).setHeader('Retry-After', '600').type('text/plain; charset=utf-8').send('');
+  }
+});
+
+/** robots.txt: personal pages stay out of search engines, and the sitemap address is given in full. */
+app.get('/robots.txt', (req, res) => {
+  res
+    .type('text/plain; charset=utf-8')
+    .setHeader('Cache-Control', 'public, max-age=86400')
+    .send(robotsTxt(siteOrigin(req)));
+});
+
 /**
  * Serve static files from /browser, with Cache-Control from cacheControlFor (static-cache.ts).
  */
@@ -48,6 +81,11 @@ app.use((req, res, next) => {
     .then((response) => (response ? writeResponseToNodeResponse(response, res) : next()))
     .catch(next);
 });
+
+/** כתובת האתר מ-SITE_URL, ואם אינה מוגדרת, מהבקשה (פיתוח מקומי). */
+function siteOrigin(req: express.Request): string {
+  return originOf(process.env['SITE_URL']) ?? `${req.protocol}://${req.get('host') ?? 'localhost'}`;
+}
 
 /** מחזיר את שרשרת הכתובות של הלקוח: ה-X-Forwarded-For שהתקבל ועוד הכתובת שהשרת רואה. */
 function forwardedFor(req: express.Request): string | undefined {
@@ -78,6 +116,11 @@ app.use(
  */
 if (isMainModule(import.meta.url) || process.env['pm_id']) {
   const port = process.env['PORT'] || 4000;
+  if (process.env['NODE_ENV'] === 'production' && !originOf(process.env['SITE_URL'])) {
+    // Behind a load balancer the request address may be an internal one; canonical links and robots.txt must use
+    // the same public address as the API's Store:PublicBaseUrl (the sitemap), D57.
+    console.warn('SITE_URL is not set: canonical links and robots.txt use the request address.');
+  }
   app.listen(port, (error) => {
     if (error) {
       throw error;

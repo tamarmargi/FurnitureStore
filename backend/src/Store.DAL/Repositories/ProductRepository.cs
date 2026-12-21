@@ -148,6 +148,19 @@ public sealed class ProductRepository(AppDbContext db) : IProductRepository
             .FirstOrDefaultAsync(ct);
     }
 
+    /// <summary>שאילתה אחת: מוצרים מפורסמים שיש להם שיוך לקטגוריה מוצגת, רק ה-Slug והתאריך, לפי ה-Id.</summary>
+    public async Task<IReadOnlyList<ProductSitemapRow>> ListPublicForSitemapAsync(
+        IReadOnlyCollection<int> visibleCategoryIds, CancellationToken ct)
+    {
+        return await db.Products
+            .AsNoTracking()
+            .Where(p => p.Status == ProductStatus.Published
+                        && p.Categories.Any(pc => visibleCategoryIds.Contains(pc.CategoryId)))
+            .OrderBy(p => p.Id)
+            .Select(p => new ProductSitemapRow(p.Slug, p.UpdatedAt))
+            .ToListAsync(ct);
+    }
+
     /// <summary>
     /// Projection אחד לעמוד המוצר, מפוצל לכמה שאילתות (AsSplitQuery): שאילתה לכל רשימה (תמונות, וריאציות, אפשרויות,
     /// תוספות, מאפיינים), במקום JOIN אחד שהיה מכפיל כל וריאציה בכל תמונה.

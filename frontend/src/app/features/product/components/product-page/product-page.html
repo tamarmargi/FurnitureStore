@@ -1,6 +1,6 @@
 @switch (state.status()) {
   @case ('notFound') {
-    <app-not-found-page />
+    <app-not-found-page pageTitle="המוצר אינו זמין" />
     @if (state.similar().length) {
       <section class="container similar" aria-labelledby="similar-title">
         <h2 id="similar-title">מוצרים דומים</h2>

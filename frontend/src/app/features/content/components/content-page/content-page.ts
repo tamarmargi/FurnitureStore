@@ -7,11 +7,11 @@ import {
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Meta, Title } from '@angular/platform-browser';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { catchError, map, Observable, of, switchMap } from 'rxjs';
 import { ApiError } from '../../../../core/api-error';
 import { isSitePath, SITE_LINKS } from '../../../../core/layout/site-links';
+import { SeoService } from '../../../../core/seo/seo.service';
 import { TransferCache } from '../../../../core/transfer-cached';
 import { ContentPage as ContentPageModel } from '../../../../models/site.model';
 import { ContentApiService } from '../../../../services/content-api.service';
@@ -39,8 +39,7 @@ export class ContentPage {
   private readonly api = inject(ContentApiService);
   private readonly transfer = inject(TransferCache);
   private readonly response = inject(RESPONSE_INIT, { optional: true });
-  private readonly title = inject(Title);
-  private readonly meta = inject(Meta);
+  private readonly seo = inject(SeoService);
   private readonly router = inject(Router);
 
   protected readonly links = SITE_LINKS;
@@ -75,24 +74,20 @@ export class ContentPage {
   }
 
   /**
-   * מציג את המצב, וקובע כותרת, תיאור למנועי חיפוש וסטטוס (503 בשגיאה; 404 נקבע בעמוד "לא נמצא" עצמו).
+   * מציג את המצב, וקובע את פרטי העמוד למנועי חיפוש (התיאור — מה שהמנהלת כתבה, או תחילת הטקסט) וסטטוס (503 בשגיאה;
+   * 404 ו-noindex נקבעים בעמוד "לא נמצא" עצמו).
    */
   private show(state: PageState): void {
     this.state.set(state);
     if (state.status === 'ready') {
-      this.title.setTitle(`${state.page.seoTitle || state.page.title} · פיניש`);
-      if (state.page.seoDescription) {
-        this.meta.updateTag({ name: 'description', content: state.page.seoDescription });
-      } else {
-        this.meta.removeTag('name="description"');
-      }
-      return;
-    }
-    this.meta.removeTag('name="description"');
-    if (state.status === 'notFound') {
-      this.title.setTitle('העמוד לא נמצא · פיניש');
+      const { page } = state;
+      this.seo.set({
+        title: page.seoTitle || page.title,
+        description: page.seoDescription || page.html,
+        canonical: `/page/${encodeURIComponent(page.slug)}`,
+      });
     } else if (state.status === 'error') {
-      this.title.setTitle('שגיאה בטעינת העמוד · פיניש');
+      this.seo.noindex('שגיאה בטעינת העמוד');
       if (this.response) this.response.status = 503;
     }
   }

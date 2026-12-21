@@ -11,9 +11,11 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
-import { Title } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
 import { categoryLink, SITE_LINKS } from '../../../../core/layout/site-links';
+import { SeoService } from '../../../../core/seo/seo.service';
+import { SITE_ORIGIN } from '../../../../core/seo/site-origin';
+import { breadcrumbJsonLd, productJsonLd } from '../../../../core/seo/structured-data';
 import { mainLabel, PRODUCT_LABELS } from '../../../../shared/labels';
 import { ProductCard } from '../../../catalog/components/product-card/product-card';
 import { LeadForm, ProductLeadType } from '../../../leads/components/lead-form/lead-form';
@@ -72,13 +74,30 @@ export class ProductPage {
     return !!p && !p.isPriceOnRequest && !this.state.variant()?.isAvailable;
   });
 
-  /** קובע את כותרת הלשונית לפי שם המוצר, וסוגר טופס פתוח כשעוברים למוצר אחר. */
+  /**
+   * קובע את פרטי העמוד למנועי חיפוש ולשיתוף (כותרת, תיאור, תמונה ראשית, נתוני מוצר ופירורי לחם), וסוגר טופס פתוח
+   * כשעוברים למוצר אחר.
+   */
   constructor() {
-    const title = inject(Title);
+    const seo = inject(SeoService);
+    const origin = inject(SITE_ORIGIN);
     effect(() => {
       const p = this.state.product();
-      if (p) title.setTitle(`${p.seoTitle || p.name} · פיניש`);
-      else if (this.state.status() === 'notFound') title.setTitle('המוצר אינו זמין · פיניש');
+      if (!p) return;
+      const path = `/product/${encodeURIComponent(p.slug)}`;
+      const crumbs = [
+        { name: 'עמוד הבית', path: SITE_LINKS.home },
+        ...p.breadcrumbs.map((b) => ({ name: b.name, path: categoryLink(b.path) })),
+        { name: p.name, path },
+      ];
+      seo.set({
+        title: p.seoTitle || p.name,
+        description: p.seoDescription || p.shortLine || p.description,
+        image: (p.images.find((i) => i.isMain) ?? p.images[0])?.url,
+        type: 'product',
+        canonical: path,
+        jsonLd: [productJsonLd(p, origin, path), breadcrumbJsonLd(crumbs, origin)],
+      });
     });
     effect(() => {
       this.state.product();

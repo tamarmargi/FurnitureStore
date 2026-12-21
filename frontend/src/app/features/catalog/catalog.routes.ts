@@ -30,7 +30,7 @@ export const catalogRoutes: Routes = [
   {
     path: 'search',
     title: 'חיפוש · פיניש',
-    data: { searchMode: true },
+    data: { searchMode: true, noindex: true },
     loadComponent: loadCatalogPage,
   },
 ];
