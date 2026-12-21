@@ -1,0 +1,34 @@
+<div class="head">
+  <h1>לוח בקרה</h1>
+  <div class="status">
+    @if (updatedAt(); as time) {
+      <span>עודכן ב-{{ time }}</span>
+    }
+    <button type="button" class="btn btn-outline" [disabled]="loading()" (click)="refresh()">
+      <app-icon name="refresh" />
+      {{ loading() ? 'טוען…' : 'רענון' }}
+    </button>
+  </div>
+</div>
+
+@if (failed()) {
+  <p class="error" role="alert">
+    {{ stats() ? 'לא הצלחנו לעדכן את המספרים. מוצגים המספרים האחרונים.' : 'לא הצלחנו לטעון את לוח הבקרה. נסו לרענן.' }}
+  </p>
+}
+
+@if (cards().length) {
+  <ul class="cards" aria-live="polite">
+    @for (card of cards(); track card.label) {
+      <li class="card" [class.alert]="card.alert">
+        <span class="label">{{ card.label }}</span>
+        <span class="value">{{ card.value }}</span>
+        @if (card.note) {
+          <span class="note">{{ card.note }}</span>
+        }
+      </li>
+    }
+  </ul>
+} @else if (loading()) {
+  <p class="muted">טוען את לוח הבקרה…</p>
+}

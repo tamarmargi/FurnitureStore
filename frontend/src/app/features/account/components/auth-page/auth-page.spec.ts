@@ -43,6 +43,7 @@ describe('AuthPage', () => {
           useValue: {
             known,
             isSignedIn: () => user() !== null,
+            currentUser: user,
             signedIn: (u: CurrentUser) => user.set(u),
           },
         },
@@ -75,6 +76,15 @@ describe('AuthPage', () => {
 
     expect(refreshes).toBe(1);
     expect(navigations.at(-1)?.url).toBe('/checkout');
+  });
+
+  it('takes an admin with no page to return to straight to the admin area', async () => {
+    await open('login', null);
+
+    (fixture.componentInstance as unknown as { done(u: CurrentUser): void }).done({ ...USER, isAdmin: true });
+    await fixture.whenStable();
+
+    expect(navigations.at(-1)?.url).toBe('/admin');
   });
 
   it('never returns to another site', async () => {

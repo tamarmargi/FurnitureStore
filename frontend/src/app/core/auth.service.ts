@@ -1,6 +1,6 @@
 import { DOCUMENT, isPlatformBrowser } from '@angular/common';
 import { computed, inject, Injectable, PLATFORM_ID, signal } from '@angular/core';
-import { Observable, tap } from 'rxjs';
+import { BehaviorSubject, filter, map, Observable, take, tap } from 'rxjs';
 import { clearCheckoutDraft, clearPendingCheckout } from '../features/checkout/checkout-draft';
 import { CurrentUser } from '../models/user.model';
 import { AccountApiService } from '../services/account-api.service';
@@ -23,18 +23,39 @@ export class AuthService {
   readonly known = signal(false);
   /** Bumped by every sign-in or sign-out here, so an older "who is signed in" answer cannot overwrite it. */
   private version = 0;
+  /** A "who is signed in" request is on its way. */
+  private loading = false;
+  /** The same as `known`, for code that waits for it outside an injection context (the admin guard). */
+  private readonly knownSubject = new BehaviorSubject(false);
 
   /** טוען את המשתמש המחובר מהשרת. כשאין התחברות (401) המצב נשאר "לא מחובר". */
   load(): void {
     const started = this.version;
+    this.loading = true;
     this.accountApi.me().subscribe({
       next: (user) => {
+        this.loading = false;
         if (started === this.version) this.setUser(user);
       },
       error: () => {
+        this.loading = false;
         if (started === this.version) this.setUser(null);
       },
     });
+  }
+
+  /** נפלט פעם אחת, ברגע שידוע מי מחובר (מיד, אם כבר ידוע), ואז מסתיים. */
+  whenKnown(): Observable<void> {
+    return this.knownSubject.pipe(
+      filter(Boolean),
+      take(1),
+      map(() => undefined),
+    );
+  }
+
+  /** טוען את המשתמש רק אם עוד לא ידוע ואין בקשה בדרך (למשל ה-Guard של הניהול, לפני שהמעטפת טענה). */
+  ensureLoaded(): void {
+    if (!this.known() && !this.loading) this.load();
   }
 
   /** מנקה את המשתמש המחובר, כשהשרת עונה 401 (העוגייה פגה או שהתנתקו במקום אחר). */
@@ -70,5 +91,6 @@ export class AuthService {
     }
     this.user.set(user);
     this.known.set(true);
+    this.knownSubject.next(true);
   }
 }

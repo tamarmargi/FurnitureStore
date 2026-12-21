@@ -57,13 +57,17 @@ export class AuthPage {
     return url === SITE_LINKS.account ? {} : { returnUrl: url };
   });
 
-  /** קובע את כותרת הלשונית לפי הלשונית, וממשיך מיד הלאה כשהמבקר כבר מחובר. */
+  /** קובע את כותרת הלשונית לפי הלשונית, וממשיך מיד הלאה כשהמבקר כבר מחובר (מנהלת — לממשק הניהול). */
   constructor() {
     const title = inject(Title);
     effect(() => title.setTitle(this.tab() === 'login' ? 'התחברות · פיניש' : 'הרשמה · פיניש'));
     effect(() => {
       if (this.auth.known() && this.auth.isSignedIn()) {
-        untracked(() => void this.router.navigateByUrl(this.returnUrl(), { replaceUrl: true }));
+        // An admin with no page to return to goes straight to the admin area (D58).
+        const url = this.returnUrl();
+        const target =
+          url === SITE_LINKS.account && this.auth.currentUser()?.isAdmin ? SITE_LINKS.admin : url;
+        untracked(() => void this.router.navigateByUrl(target, { replaceUrl: true }));
       }
     });
   }

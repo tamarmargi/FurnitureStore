@@ -2,6 +2,7 @@ import { Routes } from '@angular/router';
 
 // data.noindex: personal or empty pages that search engines should not keep (T-50, SeoService).
 import { accountRoutes } from './features/account/account.routes';
+import { adminRoutes } from './features/admin/admin.routes';
 import { catalogRoutes } from './features/catalog/catalog.routes';
 
 export const routes: Routes = [
@@ -13,6 +14,7 @@ export const routes: Routes = [
   },
   ...catalogRoutes,
   ...accountRoutes,
+  ...adminRoutes,
   {
     path: 'cart',
     title: 'סל הקניות · פיניש',

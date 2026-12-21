@@ -35,6 +35,7 @@ export class MobileMenu {
   readonly open = input(false);
   readonly menu = input<CategoryNode[]>([]);
   readonly signedIn = input(false);
+  readonly isAdmin = input(false);
   readonly closed = output<void>();
 
   protected readonly links = SITE_LINKS;

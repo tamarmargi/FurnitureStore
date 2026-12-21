@@ -14,6 +14,7 @@ import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { filter, map, skip } from 'rxjs';
 import { AuthService } from './core/auth.service';
 import { LoadingBar } from './core/layout/loading-bar/loading-bar';
+import { currentPath, isAdminPath } from './core/layout/current-url';
 import { DEFAULT_STORE_NAME, LayoutState } from './core/layout/layout.state';
 import { MainNav } from './core/layout/main-nav/main-nav';
 import { MobileMenu } from './core/layout/mobile-menu/mobile-menu';
@@ -56,13 +57,17 @@ export class App {
     () => this.layout.site()?.storeName || DEFAULT_STORE_NAME,
   );
   protected readonly mobileMenuOpen = signal(false);
+  protected readonly isAdmin = computed(() => this.auth.currentUser()?.isAdmin === true);
+  /** The page is in the admin area (/admin...), which has its own shell. */
+  protected readonly adminArea = computed(() => isAdminPath(this.url()));
+  private readonly url = currentPath();
   private readonly main = viewChild.required<ElementRef<HTMLElement>>('main');
 
   /** אחרי ה-hydration טוען את הסל ואת המשתמש, ובמעבר לעמוד חדש (לא בשינוי סינון) מעביר את הפוקוס לתוכן הראשי. */
   constructor() {
     afterNextRender(() => {
       this.cart.refresh();
-      this.auth.load();
+      this.auth.ensureLoaded();
     });
 
     // After moving to another page (not the first load), focus goes to the content so a screen reader announces
@@ -78,12 +83,18 @@ export class App {
         filter((newPage) => newPage),
         takeUntilDestroyed(inject(DestroyRef)),
       )
-      .subscribe(() => this.main().nativeElement.focus({ preventScroll: true }));
+      .subscribe(() => this.mainContent().focus({ preventScroll: true }));
   }
 
   /** מעביר את הפוקוס לתוכן הראשי. קישור "#main" רגיל היה טוען את דף הבית בגלל base href. */
   protected skipToMain(event: Event): void {
     event.preventDefault();
-    this.main().nativeElement.focus();
+    this.mainContent().focus();
+  }
+
+  /** התוכן הראשי: בממשק הניהול — ה-main של המעטפת שלו (בלי התפריט הצדדי), ובאתר — אזור התוכן. */
+  private mainContent(): HTMLElement {
+    const wrapper = this.main().nativeElement;
+    return wrapper.querySelector<HTMLElement>('#admin-main') ?? wrapper;
   }
 }

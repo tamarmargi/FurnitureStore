@@ -11,6 +11,7 @@ export const SITE_LINKS = {
   forgotPassword: '/account/forgot-password',
   showroom: '/store',
   contact: '/contact',
+  admin: '/admin',
 } as const;
 
 /** מחזיר את כתובת עמוד הקטגוריה לפי שרשרת ה-Slugs שלה. */

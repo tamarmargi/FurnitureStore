@@ -48,6 +48,9 @@
     </nav>
 
     <div class="more">
+      @if (isAdmin()) {
+        <a [routerLink]="links.admin">ממשק ניהול</a>
+      }
       <a
         [routerLink]="signedIn() ? links.account : links.login"
         [queryParams]="signedIn() ? null : loginReturn()"

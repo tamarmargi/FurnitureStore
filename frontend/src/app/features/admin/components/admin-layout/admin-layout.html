@@ -1,0 +1,61 @@
+<div class="admin" [class.menu-open]="menuOpen()">
+  <header class="topbar" [attr.inert]="menuOpen() ? '' : null">
+    <button
+      #burger
+      type="button"
+      class="burger"
+      aria-label="פתיחת תפריט הניהול"
+      aria-controls="admin-side"
+      [attr.aria-expanded]="menuOpen()"
+      (click)="openMenu()"
+    >
+      <app-icon name="menu" />
+    </button>
+    <img src="brand/logo-mark.webp" alt="פיניש · ניהול" width="136" height="36" />
+  </header>
+
+  <aside id="admin-side" class="side" (keydown.escape)="closeMenu()">
+    <button type="button" class="close" aria-label="סגירת תפריט הניהול" (click)="closeMenu()">
+      <app-icon name="close" />
+    </button>
+    <a class="logo" [routerLink]="links.admin">
+      <img src="brand/logo-full-light.webp" alt="פיניש · ניהול" width="164" height="80" />
+    </a>
+
+    <nav aria-label="ניהול">
+      <ul>
+        @for (item of nav; track item.link) {
+          <li>
+            <a
+              [routerLink]="item.link"
+              routerLinkActive="on"
+              [routerLinkActiveOptions]="{ exact: item.exact === true }"
+              ariaCurrentWhenActive="page"
+            >
+              <app-icon [name]="item.icon" />
+              {{ item.label }}
+            </a>
+          </li>
+        }
+      </ul>
+    </nav>
+
+    <div class="foot">
+      @if (auth.currentUser(); as user) {
+        <p class="who">{{ user.fullName }}</p>
+      }
+      <a [routerLink]="links.home"><app-icon name="store" /> לאתר</a>
+      <button type="button" [disabled]="signingOut()" (click)="signOut()">
+        <app-icon name="logout" /> התנתקות
+      </button>
+    </div>
+  </aside>
+
+  @if (menuOpen()) {
+    <div class="backdrop" aria-hidden="true" (click)="closeMenu()"></div>
+  }
+
+  <main id="admin-main" class="content" tabindex="-1" [attr.inert]="menuOpen() ? '' : null">
+    <router-outlet />
+  </main>
+</div>

@@ -24,6 +24,8 @@ export class SiteHeader {
   readonly cartCount = input<number | null>(null);
   readonly cartTotal = input<number | null>(null);
   readonly signedIn = input(false);
+  /** An admin sees a link to the admin area (D58). */
+  readonly isAdmin = input(false);
   readonly menuOpen = input(false);
   readonly openMenu = output<void>();
   /** The cart icon opens the side window (D52); a click with Ctrl/Cmd/Shift still follows the link. */

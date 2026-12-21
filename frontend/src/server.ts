@@ -53,6 +53,15 @@ app.get('/sitemap.xml', async (_req, res) => {
   }
 });
 
+/**
+ * The admin area is rendered in the browser only (D58), so the page the server sends has no noindex tag of its own:
+ * the header keeps it out of search engines.
+ */
+app.use('/admin', (_req, res, next) => {
+  res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+  next();
+});
+
 /** robots.txt: personal pages stay out of search engines, and the sitemap address is given in full. */
 app.get('/robots.txt', (req, res) => {
   res

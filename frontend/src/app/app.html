@@ -1,25 +1,33 @@
 <a class="skip" href="#main" (click)="skipToMain($event)">דלג לתוכן הראשי</a>
 <app-loading-bar [active]="loading.isLoading()" />
-<app-top-bar [messages]="layout.site()?.topBar ?? []" [phone]="layout.site()?.phone ?? ''" />
-<app-site-header
-  [storeName]="storeName()"
-  [cartCount]="cart.summary()?.itemCount ?? null"
-  [cartTotal]="cart.summary()?.total ?? null"
-  [signedIn]="auth.isSignedIn()"
-  [menuOpen]="mobileMenuOpen()"
-  (openMenu)="mobileMenuOpen.set(true)"
-  (openCart)="cart.openDrawer()"
-/>
-<app-main-nav [menu]="layout.menu()" />
-<main #main id="main" tabindex="-1">
+<!-- The admin area has a shell of its own (sidebar, D58): the site's header, menu, footer and cart stay out. -->
+@if (!adminArea()) {
+  <app-top-bar [messages]="layout.site()?.topBar ?? []" [phone]="layout.site()?.phone ?? ''" />
+  <app-site-header
+    [storeName]="storeName()"
+    [cartCount]="cart.summary()?.itemCount ?? null"
+    [cartTotal]="cart.summary()?.total ?? null"
+    [signedIn]="auth.isSignedIn()"
+    [isAdmin]="isAdmin()"
+    [menuOpen]="mobileMenuOpen()"
+    (openMenu)="mobileMenuOpen.set(true)"
+    (openCart)="cart.openDrawer()"
+  />
+  <app-main-nav [menu]="layout.menu()" />
+}
+<!-- In the admin area the shell has its own <main> (beside its sidebar), so this wrapper is not a landmark there. -->
+<div #main id="main" class="main" tabindex="-1" [attr.role]="adminArea() ? null : 'main'">
   <router-outlet />
-</main>
-<app-site-footer [storeName]="storeName()" [site]="layout.site()" [menu]="layout.menu()" />
-<app-mobile-menu
-  [open]="mobileMenuOpen()"
-  [menu]="layout.menu()"
-  [signedIn]="auth.isSignedIn()"
-  (closed)="mobileMenuOpen.set(false)"
-/>
-<app-mini-cart />
+</div>
+@if (!adminArea()) {
+  <app-site-footer [storeName]="storeName()" [site]="layout.site()" [menu]="layout.menu()" />
+  <app-mobile-menu
+    [open]="mobileMenuOpen()"
+    [menu]="layout.menu()"
+    [signedIn]="auth.isSignedIn()"
+    [isAdmin]="isAdmin()"
+    (closed)="mobileMenuOpen.set(false)"
+  />
+  <app-mini-cart />
+}
 <app-toast />

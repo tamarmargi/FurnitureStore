@@ -25,6 +25,10 @@ const PATHS = {
   chevronLeft: ['m15 6-6 6 6 6'],
   pause: ['M9 6v12M15 6v12'],
   play: ['M8 5v14l11-7z'],
+  dashboard: ['M4 4h7v7H4z', 'M13 4h7v4h-7z', 'M13 10h7v10h-7z', 'M4 13h7v7H4z'],
+  refresh: ['M20 11a8 8 0 1 0-2.3 5.7', 'M20 4v7h-7'],
+  logout: ['M10 5H5v14h5', 'M14 8l4 4-4 4', 'M18 12H9'],
+  store: ['M4 10v10h16V10', 'M3 10l2-6h14l2 6z', 'M10 20v-5h4v5'],
 } as const satisfies Record<string, readonly string[]>;
 
 export type IconName = keyof typeof PATHS;

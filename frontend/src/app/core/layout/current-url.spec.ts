@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { NavigationEnd, Router } from '@angular/router';
 import { Subject } from 'rxjs';
-import { injectLoginReturn } from './current-url';
+import { injectLoginReturn, isAdminPath } from './current-url';
 
 describe('injectLoginReturn', () => {
   const events = new Subject<unknown>();
@@ -31,5 +31,14 @@ describe('injectLoginReturn', () => {
 
     events.next(new NavigationEnd(2, '/order/abc', '/order/abc'));
     expect(value()).toBeNull();
+  });
+});
+
+describe('isAdminPath', () => {
+  it('is true for /admin and the pages under it only', () => {
+    expect(isAdminPath('/admin')).toBe(true);
+    expect(isAdminPath('/admin/orders')).toBe(true);
+    expect(isAdminPath('/administration')).toBe(false);
+    expect(isAdminPath('/')).toBe(false);
   });
 });

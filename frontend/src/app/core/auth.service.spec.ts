@@ -34,6 +34,37 @@ describe('AuthService', () => {
     expect(auth.currentUser()).toEqual(RACHEL);
   });
 
+  it('asks the server only once when the answer is already known or on its way', () => {
+    const slow = new Subject<CurrentUser>();
+    let requests = 0;
+    me = () => {
+      requests++;
+      return slow;
+    };
+
+    auth.ensureLoaded();
+    auth.ensureLoaded();
+    slow.next(RACHEL);
+    auth.ensureLoaded();
+
+    expect(requests).toBe(1);
+    expect(auth.currentUser()).toEqual(RACHEL);
+  });
+
+  it('tells once, when it becomes known who is signed in', () => {
+    const slow = new Subject<CurrentUser>();
+    me = () => slow;
+    let told = 0;
+    auth.whenKnown().subscribe(() => told++);
+
+    auth.load();
+    expect(told).toBe(0);
+    slow.next(RACHEL);
+    auth.whenKnown().subscribe(() => told++);
+
+    expect(told).toBe(2);
+  });
+
   it('knows a guest is not signed in', () => {
     me = () => throwError(() => new Error('401'));
 

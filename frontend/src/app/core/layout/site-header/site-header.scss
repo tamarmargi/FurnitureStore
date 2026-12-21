@@ -49,7 +49,8 @@
   gap: 18px;
 }
 
-.account {
+.account,
+.admin {
   display: flex;
   align-items: center;
   gap: 6px;
@@ -109,6 +110,7 @@
     max-width: 520px;
   }
   .account .label,
+  .admin .label,
   .cart .total {
     display: inline;
   }

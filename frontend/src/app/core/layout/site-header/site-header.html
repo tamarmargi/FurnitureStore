@@ -20,6 +20,12 @@
   <app-search-box class="search" />
 
   <div class="actions">
+    @if (isAdmin()) {
+      <a class="admin" [routerLink]="links.admin">
+        <app-icon name="dashboard" />
+        <span class="label">ממשק ניהול</span>
+      </a>
+    }
     <a
       class="account"
       [routerLink]="signedIn() ? links.account : links.login"
