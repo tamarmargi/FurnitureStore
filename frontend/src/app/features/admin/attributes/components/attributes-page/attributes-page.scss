@@ -1,0 +1,82 @@
+:host {
+  display: grid;
+  gap: 14px;
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  h1 {
+    margin: 0;
+    font-size: 28px;
+    color: var(--g8);
+  }
+}
+
+.hint {
+  margin: 0;
+  max-width: 80ch;
+  color: var(--mut);
+  font-size: 14px;
+}
+
+.message {
+  padding: 24px;
+  border-radius: 12px;
+  background: var(--white);
+  text-align: center;
+  color: var(--mut);
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--white);
+  border-radius: 14px;
+  overflow: hidden;
+  font-size: 14px;
+  th,
+  td {
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--line);
+    text-align: start;
+  }
+  thead th {
+    background: var(--g0);
+    color: var(--mut);
+    font-size: 13px;
+  }
+  .n {
+    text-align: center;
+  }
+  tbody th a {
+    font-weight: 700;
+    color: var(--g7);
+    &.open {
+      text-decoration: underline;
+    }
+  }
+  tr.hidden {
+    color: var(--mut);
+  }
+}
+
+.code {
+  display: block;
+  color: var(--mut);
+  font-size: 12px;
+  font-weight: 400;
+  text-align: end;
+}
+
+.tag {
+  padding: 2px 9px;
+  border-radius: 99px;
+  background: var(--au1);
+  color: var(--au7);
+  font-size: 12px;
+  font-weight: 700;
+}

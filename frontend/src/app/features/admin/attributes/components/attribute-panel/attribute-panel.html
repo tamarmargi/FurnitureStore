@@ -1,0 +1,149 @@
+<dialog #dialog class="panel" aria-labelledby="attribute-title" (cancel)="onCancel($event)" (close)="onClosed()">
+  <header class="top">
+    <h2 id="attribute-title">{{ isNew() ? 'מאפיין חדש' : draft().name || 'מאפיין' }}</h2>
+    <button type="button" class="close" aria-label="סגירה" (click)="close()"><app-icon name="close" /></button>
+  </header>
+
+  <div class="body">
+    @switch (status()) {
+      @case ('loading') {
+        <p class="muted">טוען…</p>
+      }
+      @case ('notFound') {
+        <p class="muted">המאפיין לא נמצא. ייתכן שנמחק.</p>
+      }
+      @case ('error') {
+        <p class="muted" role="alert">לא הצלחנו לטעון את המאפיין.</p>
+      }
+      @default {
+        @let d = draft();
+        @let s = saved();
+        @if (conflict(); as current) {
+          <div class="conflict" role="alert">
+            <p>
+              המאפיין נשמר בינתיים במקום אחר ("{{ current.name }}", {{ current.options.length }} ערכים). השינויים שלך עדיין
+              כאן ולא נשמרו; כדי לשמור צריך קודם לטעון את הגרסה העדכנית.
+            </p>
+            <button type="button" class="btn btn-outline" (click)="loadCurrent()">טעינת הגרסה העדכנית (השינויים שלי יימחקו)</button>
+          </div>
+        }
+        @if (error(); as e) {
+          <p class="error" role="alert">{{ e }}</p>
+        }
+
+        <fieldset class="lock" [disabled]="saving()">
+          <label class="field">
+            <span>שם</span>
+            <input type="text" maxlength="200" [value]="d.name" (input)="patch({ name: $any($event.target).value })" />
+          </label>
+          @if (isNew()) {
+            <label class="field">
+              <span>קוד לכתובות הסינון (רשות; ריק = נקבע לבד)</span>
+              <input type="text" dir="ltr" maxlength="50" placeholder="seat_count" [value]="d.code" (input)="patch({ code: $any($event.target).value })" />
+            </label>
+          } @else {
+            <p class="muted small">
+              קוד: <span dir="ltr">{{ d.code }}</span> · בשימוש ב-{{ s?.productCount }} מוצרים
+              @if (categoryNames()) {
+                · בקטגוריות: {{ categoryNames() }}
+              }
+            </p>
+          }
+
+          <label class="field">
+            <span>סוג</span>
+            <select (change)="patch({ dataType: $any($event.target).value })">
+              @for (t of allowedTypes(); track t.key) {
+                <option [value]="t.key" [selected]="t.key === d.dataType">{{ t.label }} — {{ t.hint }}</option>
+              }
+            </select>
+            @if (s?.typeLocked) {
+              <span class="hint">מוצרים כבר משתמשים במאפיין, ולכן אפשר לשנות את הסוג רק מ"בחירה מרשימה" ל"כמה ערכים".</span>
+            }
+          </label>
+
+          @if (d.dataType === 'Number') {
+            <label class="field">
+              <span>יחידה (רשות, למשל ס״מ)</span>
+              <input type="text" maxlength="20" [value]="d.unit" (input)="patch({ unit: $any($event.target).value })" />
+            </label>
+          }
+
+          <label class="inline">
+            <input type="checkbox" [checked]="d.isActive" (change)="patch({ isActive: $any($event.target).checked })" />
+            פעיל (מאפיין מוסתר לא מוצע במוצרים חדשים ולא מופיע במסננים ובמפרט)
+          </label>
+
+          @if (hasOptions()) {
+            <fieldset class="values">
+              <legend>ערכים</legend>
+              <p class="hint">הסדר כאן הוא הסדר במסננים ובטופס המוצר. גררו ערך או השתמשו בחצים.</p>
+              <ol>
+                @for (o of d.options; track $index; let i = $index; let first = $first; let last = $last) {
+                  <li
+                    [attr.draggable]="dragArmed() === i"
+                    [class.off]="!o.isActive"
+                    [class.dragging]="dragging() === i"
+                    [class.over]="over() === i && dragging() !== i"
+                    (dragstart)="onDragStart(i, $event)"
+                    (dragover)="onDragOver(i, $event)"
+                    (drop)="onDrop(i, $event)"
+                    (dragend)="onDragEnd()"
+                  >
+                    <span class="grip" aria-hidden="true" (mousedown)="dragArmed.set(i)" (mouseup)="dragArmed.set(null)">⋮⋮</span>
+                    @if (o.swatchUrl) {
+                      <img class="swatch" [src]="o.swatchUrl" alt="" width="28" height="28" />
+                    } @else if (o.hexColor) {
+                      <span class="swatch" [style.background]="o.hexColor" aria-hidden="true"></span>
+                    }
+                    <input type="text" maxlength="200" class="label" [attr.aria-label]="'ערך ' + (i + 1)" [value]="o.label" (input)="setValue(i, { label: $any($event.target).value })" />
+                    <label class="inline small">
+                      <input type="checkbox" [attr.aria-label]="'עיגול צבע ל' + (o.label || 'ערך ' + (i + 1))" [checked]="o.hexColor !== null" (change)="useColour(i, $any($event.target).checked)" />
+                      <span aria-hidden="true">צבע</span>
+                    </label>
+                    @if (o.hexColor !== null) {
+                      <input type="color" [attr.aria-label]="'צבע ' + (o.label || 'הערך')" [value]="o.hexColor" (input)="setValue(i, { hexColor: $any($event.target).value })" />
+                    }
+                    <label class="btn btn-outline small upload">
+                      {{ isUploading(o) ? 'מעלה…' : o.swatchUrl ? 'החלפת תמונת בד' : 'תמונת בד' }}
+                      <input #file type="file" accept="image/jpeg,image/png,image/webp" class="visually-hidden" [attr.aria-label]="'תמונת בד ל' + (o.label || 'ערך ' + (i + 1))" (change)="uploadSwatch(i, file)" />
+                    </label>
+                    @if (o.swatchUrl) {
+                      <button type="button" class="btn btn-outline small" (click)="setValue(i, { swatchUrl: null })">הסרת התמונה</button>
+                    }
+                    <span class="actions">
+                      <button type="button" class="icon-btn" [disabled]="first" [attr.aria-label]="'הזזת ' + (o.label || 'הערך') + ' למעלה'" (click)="moveValue(i, -1)">▲</button>
+                      <button type="button" class="icon-btn" [disabled]="last" [attr.aria-label]="'הזזת ' + (o.label || 'הערך') + ' למטה'" (click)="moveValue(i, 1)">▼</button>
+                      @if (o.productCount > 0) {
+                        <label class="inline small used">
+                          <input type="checkbox" [attr.aria-label]="'הסתרת ' + (o.label || 'הערך') + ' (בשימוש ב-' + o.productCount + ' מוצרים)'" [checked]="!o.isActive" (change)="setValue(i, { isActive: !$any($event.target).checked })" />
+                          <span aria-hidden="true">הסתרה (בשימוש ב-{{ o.productCount }} מוצרים)</span>
+                        </label>
+                      } @else {
+                        <button type="button" class="icon-btn" [attr.aria-label]="'מחיקת ' + (o.label || 'הערך')" (click)="removeValue(i)">✕</button>
+                      }
+                    </span>
+                  </li>
+                }
+              </ol>
+              <button type="button" class="btn btn-outline small" (click)="addValue()">+ הוספת ערך</button>
+            </fieldset>
+          }
+        </fieldset>
+
+        <div class="buttons">
+          <button type="button" class="btn btn-primary" [disabled]="saving() || uploading().size > 0 || !!conflict() || (!isNew() && !dirty())" (click)="save()">
+            {{ saving() ? 'שומר…' : isNew() ? 'יצירה' : 'שמירה' }}
+          </button>
+          @if (s) {
+            @if (s.productCount > 0) {
+              <span class="hint">בשימוש ב-{{ s.productCount }} מוצרים, ולכן אפשר רק להסתיר (בתיבה "פעיל").</span>
+            } @else {
+              <button type="button" class="btn btn-outline danger" [disabled]="saving()" (click)="remove()">מחיקת המאפיין</button>
+            }
+          }
+        </div>
+      }
+    }
+  </div>
+</dialog>

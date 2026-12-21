@@ -1,0 +1,57 @@
+<div class="head">
+  <h1>ספריית מאפיינים</h1>
+  <a class="btn btn-primary" routerLink="new">+ מאפיין חדש</a>
+</div>
+<p class="hint">
+  כל מאפיין כאן אפשר לשייך לכמה קטגוריות (בלשונית "מאפיינים" של הקטגוריה). מאפיין או ערך שמוצרים משתמשים בהם אי אפשר
+  למחוק, רק להסתיר.
+</p>
+
+@if (list.failed()) {
+  <div class="message" role="alert">
+    <p>לא הצלחנו לטעון את המאפיינים.</p>
+    <button type="button" class="btn btn-primary" (click)="list.reload()">נסו שוב</button>
+  </div>
+} @else if (list.items(); as items) {
+  @if (items.length) {
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">מאפיין</th>
+          <th scope="col">סוג</th>
+          <th scope="col" class="n">ערכים</th>
+          <th scope="col" class="n">קטגוריות</th>
+          <th scope="col" class="n">מוצרים</th>
+          <th scope="col">מצב</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (a of items; track a.id) {
+          <tr [class.hidden]="!a.isActive">
+            <th scope="row">
+              <a [routerLink]="[a.id]" routerLinkActive="open">{{ a.name }}</a>
+              <span class="code" dir="ltr">{{ a.code }}</span>
+            </th>
+            <td>{{ typeLabel(a.dataType) }}{{ a.unit ? ' · ' + a.unit : '' }}</td>
+            <td class="n">{{ a.dataType === 'Option' || a.dataType === 'MultiOption' ? a.optionCount : '—' }}</td>
+            <td class="n">{{ a.categoryCount }}</td>
+            <td class="n">{{ a.productCount }}</td>
+            <td>
+              @if (a.isActive) {
+                פעיל
+              } @else {
+                <span class="tag">מוסתר</span>
+              }
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  } @else {
+    <p class="message">אין עדיין מאפיינים. צרו את הראשון.</p>
+  }
+} @else {
+  <p class="message">טוען…</p>
+}
+
+<router-outlet />

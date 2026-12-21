@@ -70,6 +70,22 @@ export const adminRoutes: Routes = [
           import('./categories/components/category-edit-page/category-edit-page').then((m) => m.CategoryEditPage),
       },
       {
+        path: 'attributes',
+        title: 'ספריית מאפיינים · ניהול',
+        loadComponent: () =>
+          import('./attributes/components/attributes-page/attributes-page').then((m) => m.AttributesPage),
+        children: [
+          {
+            // "new" or an attribute id (T-49 client, D63).
+            path: ':id',
+            title: 'מאפיין · ניהול',
+            canDeactivate: [unsavedChangesGuard],
+            loadComponent: () =>
+              import('./attributes/components/attribute-panel/attribute-panel').then((m) => m.AttributePanel),
+          },
+        ],
+      },
+      {
         path: '**',
         title: 'העמוד לא נמצא · ניהול',
         loadComponent: () =>

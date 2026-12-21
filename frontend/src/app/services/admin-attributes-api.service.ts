@@ -26,4 +26,14 @@ export class AdminAttributesApiService {
   create(request: SaveAttributeRequest): Observable<AdminAttribute> {
     return this.http.post<AdminAttribute>('/api/admin/attributes', request);
   }
+
+  /** שומר מאפיין וכל הערכים שלו (ערך שלא נשלח נמחק, אם אף מוצר לא משתמש בו). 409 עם current, 422 כשאסור. */
+  update(id: number, request: SaveAttributeRequest): Observable<AdminAttribute> {
+    return this.http.put<AdminAttribute>(`/api/admin/attributes/${id}`, request);
+  }
+
+  /** מוחק מאפיין שאף מוצר לא משתמש בו. 422 כשהוא בשימוש. */
+  delete(id: number, rowVersion: string): Observable<void> {
+    return this.http.delete<void>(`/api/admin/attributes/${id}`, { params: { rowVersion } });
+  }
 }
