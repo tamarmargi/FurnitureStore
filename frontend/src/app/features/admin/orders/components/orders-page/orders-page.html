@@ -45,9 +45,9 @@
   </label>
   <label class="sort-choice">
     <span>מיון</span>
-    <select [value]="sortChoice()" (change)="onSortChoice($any($event.target).value)">
+    <select (change)="onSortChoice($any($event.target).value)">
       @for (choice of sortChoices; track choice.key) {
-        <option [value]="choice.key">{{ choice.label }}</option>
+        <option [value]="choice.key" [selected]="choice.key === sortChoice()">{{ choice.label }}</option>
       }
     </select>
   </label>
@@ -64,9 +64,9 @@
     <span>נבחרו {{ selectedCount() }}</span>
     <label>
       <span class="visually-hidden">סטטוס חדש</span>
-      <select [value]="bulkStatus()" (change)="bulkStatus.set($any($event.target).value)">
+      <select (change)="bulkStatus.set($any($event.target).value)">
         @for (status of bulkStatuses; track status) {
-          <option [value]="status">{{ statusLabels[status] }}</option>
+          <option [value]="status" [selected]="status === bulkStatus()">{{ statusLabels[status] }}</option>
         }
       </select>
     </label>

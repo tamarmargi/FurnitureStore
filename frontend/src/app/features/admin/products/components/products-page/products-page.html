@@ -1,5 +1,6 @@
 <div class="head">
   <h1>מוצרים</h1>
+  <a class="btn btn-primary" routerLink="/admin/products/new">+ מוצר חדש</a>
 </div>
 
 <div class="filters">
@@ -15,19 +16,19 @@
   </label>
   <label>
     <span>קטגוריה</span>
-    <select [value]="list.query().categoryId ?? ''" (change)="onFilter('categoryId', $any($event.target).value)">
-      <option value="">כל הקטגוריות</option>
+    <select (change)="onFilter('categoryId', $any($event.target).value)">
+      <option value="" [selected]="list.query().categoryId === null">כל הקטגוריות</option>
       @for (c of categories(); track c.id) {
-        <option [value]="c.id">{{ c.label }}</option>
+        <option [value]="c.id" [selected]="c.id === list.query().categoryId">{{ c.label }}</option>
       }
     </select>
   </label>
   <label>
     <span>מצב</span>
-    <select [value]="list.query().status[0] ?? ''" (change)="onFilter('status', $any($event.target).value)">
-      <option value="">הכול</option>
+    <select (change)="onFilter('status', $any($event.target).value)">
+      <option value="" [selected]="!list.query().status.length">הכול</option>
       @for (s of statuses; track s) {
-        <option [value]="s">{{ statusLabels[s] }}</option>
+        <option [value]="s" [selected]="list.query().status[0] === s">{{ statusLabels[s] }}</option>
       }
     </select>
   </label>
@@ -49,9 +50,9 @@
     <span>נבחרו {{ selectedCount() }}</span>
     <label>
       <span class="visually-hidden">פעולה</span>
-      <select [value]="action()" (change)="chooseAction($any($event.target).value)">
+      <select (change)="chooseAction($any($event.target).value)">
         @for (a of actions; track a.action) {
-          <option [value]="a.action">{{ a.label }}</option>
+          <option [value]="a.action" [selected]="a.action === action()">{{ a.label }}</option>
         }
       </select>
     </label>
@@ -77,14 +78,13 @@
         <label>
           <span class="visually-hidden">קטגוריה</span>
           <select
-            [value]="categoryId() ?? ''"
             (change)="categoryId.set($any($event.target).value ? +$any($event.target).value : null)"
             [attr.aria-invalid]="tried() && !!inputError()"
             [attr.aria-describedby]="tried() && inputError() ? 'bulk-error' : null"
           >
-            <option value="">בחירת קטגוריה…</option>
+            <option value="" [selected]="categoryId() === null">בחירת קטגוריה…</option>
             @for (c of categories(); track c.id) {
-              <option [value]="c.id">{{ c.label }}</option>
+              <option [value]="c.id" [selected]="c.id === categoryId()">{{ c.label }}</option>
             }
           </select>
         </label>
@@ -170,12 +170,13 @@
               }
             </td>
             <td>
-              @if (p.status === 'Published') {
-                <a class="name" [routerLink]="['/product', p.slug]" target="_blank" rel="noopener">{{ p.name }}</a>
-              } @else {
-                <span class="name">{{ p.name }}</span>
-              }
-              <span class="sub" dir="ltr">{{ p.sku || '—' }}</span>
+              <a class="name" [routerLink]="['/admin/products', p.id]">{{ p.name }}</a>
+              <span class="sub">
+                <span dir="ltr">{{ p.sku || '—' }}</span>
+                @if (p.status === 'Published') {
+                  · <a [routerLink]="['/product', p.slug]" target="_blank" rel="noopener">באתר</a>
+                }
+              </span>
             </td>
             <td class="price">
               @if (p.saleType === 'Quote') {

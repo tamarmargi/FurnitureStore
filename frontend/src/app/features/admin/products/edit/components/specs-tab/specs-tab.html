@@ -1,0 +1,123 @@
+@let d = state.draft();
+<section aria-labelledby="size-title">
+  <h3 id="size-title">מידות ואחריות</h3>
+  <div class="grid">
+    <label>
+      <span>רוחב (ס״מ)</span>
+      <input type="number" inputmode="numeric" min="1" max="10000" step="1" data-field="width" [value]="d.width ?? ''" (input)="state.patch({ width: intOf($any($event.target).value) })" [attr.aria-invalid]="!!state.problemFor('Width')" />
+      @if (state.problemFor('Width'); as e) {
+        <span class="error">{{ e }}</span>
+      }
+    </label>
+    <label>
+      <span>עומק (ס״מ)</span>
+      <input type="number" inputmode="numeric" min="1" max="10000" step="1" data-field="depth" [value]="d.depth ?? ''" (input)="state.patch({ depth: intOf($any($event.target).value) })" [attr.aria-invalid]="!!state.problemFor('Depth')" />
+      @if (state.problemFor('Depth'); as e) {
+        <span class="error">{{ e }}</span>
+      }
+    </label>
+    <label>
+      <span>גובה (ס״מ)</span>
+      <input type="number" inputmode="numeric" min="1" max="10000" step="1" data-field="height" [value]="d.height ?? ''" (input)="state.patch({ height: intOf($any($event.target).value) })" [attr.aria-invalid]="!!state.problemFor('Height')" />
+      @if (state.problemFor('Height'); as e) {
+        <span class="error">{{ e }}</span>
+      }
+    </label>
+    <label>
+      <span>אחריות (שנים)</span>
+      <input type="number" inputmode="numeric" min="0" max="50" step="1" data-field="warrantyyears" [value]="d.warrantyYears ?? ''" (input)="state.patch({ warrantyYears: intOf($any($event.target).value) })" [attr.aria-invalid]="!!state.problemFor('WarrantyYears')" />
+      @if (state.problemFor('WarrantyYears'); as e) {
+        <span class="error">{{ e }}</span>
+      }
+    </label>
+    <label class="wide">
+      <span>הוראות טיפול ותחזוקה</span>
+      <textarea rows="4" maxlength="20000" [value]="d.careInstructions ?? ''" (input)="state.patch({ careInstructions: textOf($any($event.target).value) })"></textarea>
+    </label>
+  </div>
+</section>
+
+<section aria-labelledby="attributes-title">
+  <h3 id="attributes-title">מאפיינים</h3>
+  @if (!d.categoryIds.length) {
+    <p class="hint">בחרו קטגוריה בלשונית "פרטים כלליים", והמאפיינים שלה יופיעו כאן.</p>
+  } @else if (!state.infoAttributes().length) {
+    <p class="hint">לקטגוריות של המוצר אין מאפייני מידע.</p>
+  }
+  @if (state.problemFor('Attributes'); as e) {
+    <p class="error">{{ e }}</p>
+  }
+  <div class="grid">
+    @for (a of state.infoAttributes(); track a.attributeId) {
+      @if (shown(a)) {
+        @let v = valueOf(a.attributeId);
+        @let problem = problemOf(a.attributeId);
+        @switch (a.dataType) {
+          @case ('Option') {
+            <label>
+              <span>{{ a.name }}{{ a.isRequired ? ' (חובה)' : '' }}</span>
+              <select [attr.data-field]="fieldOf(a.attributeId)" [attr.aria-invalid]="!!problem" (change)="setOption(a.attributeId, $any($event.target).value)">
+                <option value="" [selected]="!v?.optionIds?.length">—</option>
+                @for (o of a.options; track o.id) {
+                  @if (o.isActive || v?.optionIds?.includes(o.id)) {
+                    <option [value]="o.id" [selected]="v?.optionIds?.[0] === o.id">{{ o.label }}</option>
+                  }
+                }
+              </select>
+              @if (problem) {
+                <span class="error">{{ problem }}</span>
+              }
+            </label>
+          }
+          @case ('MultiOption') {
+            <fieldset>
+              <legend>{{ a.name }}{{ a.isRequired ? ' (חובה)' : '' }}</legend>
+              @for (o of a.options; track o.id) {
+                @if (o.isActive || v?.optionIds?.includes(o.id)) {
+                  <label class="inline">
+                    <input type="checkbox" [attr.data-field]="$first ? fieldOf(a.attributeId) : null" [attr.aria-invalid]="$first && !!problem" [checked]="!!v?.optionIds?.includes(o.id)" (change)="toggleOption(a.attributeId, o.id, $any($event.target).checked)" />
+                    {{ o.label }}
+                  </label>
+                }
+              }
+              @if (problem) {
+                <span class="error">{{ problem }}</span>
+              }
+            </fieldset>
+          }
+          @case ('Number') {
+            <label>
+              <span>{{ a.name }}{{ a.unit ? ' (' + a.unit + ')' : '' }}{{ a.isRequired ? ' (חובה)' : '' }}</span>
+              <input type="number" inputmode="decimal" step="any" [attr.data-field]="fieldOf(a.attributeId)" [attr.aria-invalid]="!!problem" [value]="v?.number ?? ''" (input)="setNumber(a.attributeId, $any($event.target).value)" />
+              @if (problem) {
+                <span class="error">{{ problem }}</span>
+              }
+            </label>
+          }
+          @case ('Boolean') {
+            <label>
+              <span>{{ a.name }}{{ a.isRequired ? ' (חובה)' : '' }}</span>
+              <select [attr.data-field]="fieldOf(a.attributeId)" [attr.aria-invalid]="!!problem" (change)="setBool(a.attributeId, $any($event.target).value)">
+                <option value="" [selected]="v?.bool === null || v?.bool === undefined">—</option>
+                <option value="true" [selected]="v?.bool === true">כן</option>
+                <option value="false" [selected]="v?.bool === false">לא</option>
+              </select>
+              @if (problem) {
+                <span class="error">{{ problem }}</span>
+              }
+            </label>
+          }
+          @default {
+            <label>
+              <span>{{ a.name }}{{ a.isRequired ? ' (חובה)' : '' }}</span>
+              <input type="text" maxlength="500" [attr.data-field]="fieldOf(a.attributeId)" [attr.aria-invalid]="!!problem" [value]="v?.text ?? ''" (input)="setValue(a.attributeId, { text: textOf($any($event.target).value) })" />
+              @if (problem) {
+                <span class="error">{{ problem }}</span>
+              }
+            </label>
+          }
+        }
+      }
+    }
+  </div>
+</section>

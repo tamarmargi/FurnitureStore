@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { adminGuard } from './admin.guard';
+import { unsavedChangesGuard } from './products/edit/unsaved-changes.guard';
 
 /**
  * The admin area, /admin (T-40 client, D58): admins only, rendered in the browser only (app.routes.server.ts) and
@@ -45,6 +46,14 @@ export const adminRoutes: Routes = [
         title: 'מוצרים · ניהול',
         loadComponent: () =>
           import('./products/components/products-page/products-page').then((m) => m.ProductsPage),
+      },
+      {
+        // "new" or a product id (T-42 client, D61).
+        path: 'products/:id',
+        title: 'עריכת מוצר · ניהול',
+        canDeactivate: [unsavedChangesGuard],
+        loadComponent: () =>
+          import('./products/edit/components/product-edit-page/product-edit-page').then((m) => m.ProductEditPage),
       },
       {
         path: '**',

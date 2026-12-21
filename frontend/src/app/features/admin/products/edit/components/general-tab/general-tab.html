@@ -1,0 +1,116 @@
+@let d = state.draft();
+<div class="grid">
+  <label class="wide">
+    <span>שם המוצר (חובה)</span>
+    <input
+      type="text"
+      maxlength="200"
+      data-field="name"
+      [value]="d.name"
+      (input)="state.patch({ name: $any($event.target).value })"
+      [attr.aria-invalid]="!!state.problemFor('Name')"
+    />
+    @if (state.problemFor('Name'); as e) {
+      <span class="error">{{ e }}</span>
+    }
+  </label>
+
+  <label>
+    <span>מק״ט (חובה לפרסום)</span>
+    <input
+      type="text"
+      dir="ltr"
+      maxlength="64"
+      data-field="sku"
+      [value]="d.sku"
+      (input)="state.patch({ sku: $any($event.target).value })"
+      [attr.aria-invalid]="!!state.problemFor('Sku')"
+    />
+    @if (state.problemFor('Sku'); as e) {
+      <span class="error">{{ e }}</span>
+    }
+  </label>
+
+  <fieldset>
+    <legend>סוג מכירה</legend>
+    <label class="inline">
+      <input type="radio" name="saleType" data-field="saletype" [attr.aria-invalid]="!!state.problemFor('SaleType')" [checked]="d.saleType === 'Purchase'" (change)="state.patch({ saleType: 'Purchase' })" />
+      קנייה באתר
+    </label>
+    <label class="inline">
+      <input type="radio" name="saleType" [checked]="d.saleType === 'Quote'" (change)="state.patch({ saleType: 'Quote' })" />
+      מחיר לפי הצעה
+    </label>
+    @if (state.problemFor('SaleType'); as e) {
+      <span class="error">{{ e }}</span>
+    }
+  </fieldset>
+
+  <label class="wide">
+    <span>שורת תיאור קצרה (מתחת לשם)</span>
+    <input
+      type="text"
+      maxlength="500"
+      [value]="d.shortLine ?? ''"
+      (input)="state.patch({ shortLine: textOf($any($event.target).value) })"
+    />
+  </label>
+
+  <label class="wide">
+    <span>תיאור</span>
+    <textarea
+      rows="6"
+      maxlength="20000"
+      [value]="d.description ?? ''"
+      (input)="state.patch({ description: textOf($any($event.target).value) })"
+    ></textarea>
+  </label>
+
+  <fieldset class="wide">
+    <legend>תוויות</legend>
+    @for (l of labels; track l.key) {
+      <label class="inline">
+        <input type="checkbox" [checked]="d.labels.includes(l.key)" (change)="toggleLabel(l.key, $any($event.target).checked)" />
+        {{ l.label }}
+      </label>
+    }
+  </fieldset>
+
+  <fieldset class="wide">
+    <legend>קטגוריות (חובה, לפחות אחת)</legend>
+    @if (categories() === null) {
+      <p class="error">לא הצלחנו לטעון את הקטגוריות.</p>
+    } @else {
+      <div class="categories">
+        @for (c of categories(); track c.id) {
+          <label class="inline" [style.padding-inline-start.px]="c.depth * 16">
+            <input
+              type="checkbox"
+              [attr.data-field]="$first ? 'categoryids' : null"
+              [attr.aria-invalid]="$first && !!state.problemFor('CategoryIds')"
+              [checked]="d.categoryIds.includes(c.id)"
+              (change)="toggleCategory(c.id, $any($event.target).checked)"
+            />
+            {{ c.name }}
+          </label>
+        }
+      </div>
+    }
+    @if (state.problemFor('CategoryIds'); as e) {
+      <span class="error">{{ e }}</span>
+    }
+    @if (chosen().length > 1) {
+      <label>
+        <span>קטגוריה ראשית (לפירורי הלחם ולכתובת אחרי מחיקה)</span>
+        <select data-field="primarycategoryid" [attr.aria-invalid]="!!state.problemFor('PrimaryCategoryId')" (change)="setPrimary(+$any($event.target).value)">
+          @for (c of chosen(); track c.id) {
+            <option [value]="c.id" [selected]="c.id === d.primaryCategoryId">{{ c.name }}</option>
+          }
+        </select>
+      </label>
+    }
+    @if (state.problemFor('PrimaryCategoryId'); as e) {
+      <span class="error">{{ e }}</span>
+    }
+  </fieldset>
+</div>

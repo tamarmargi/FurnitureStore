@@ -91,14 +91,17 @@ export function priceExample(
 /** A category in a flat list for a select, with its depth for indenting. */
 export interface CategoryOption {
   id: number;
+  /** The name with "— " per level, for a select. */
   label: string;
+  /** The name alone (with "(מוסתרת)" for a hidden category). */
+  name: string;
   depth: number;
 }
 
 /** משטח את עץ הקטגוריות לרשימה לפי הסדר, עם רווח לפני כל רמה ("— " לכל רמה). */
 export function categoryOptions(nodes: readonly AdminCategoryNode[], depth = 0): CategoryOption[] {
-  return nodes.flatMap((node) => [
-    { id: node.id, label: `${'— '.repeat(depth)}${node.name}${node.isVisible ? '' : ' (מוסתרת)'}`, depth },
-    ...categoryOptions(node.children, depth + 1),
-  ]);
+  return nodes.flatMap((node) => {
+    const name = `${node.name}${node.isVisible ? '' : ' (מוסתרת)'}`;
+    return [{ id: node.id, label: `${'— '.repeat(depth)}${name}`, name, depth }, ...categoryOptions(node.children, depth + 1)];
+  });
 }

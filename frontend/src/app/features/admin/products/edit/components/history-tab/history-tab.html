@@ -1,0 +1,35 @@
+@if (failed()) {
+  <p class="error" role="alert">לא הצלחנו לטעון את ההיסטוריה.</p>
+} @else if (entries(); as list) {
+  @if (list.length) {
+    <ol class="log">
+      @for (e of list; track e.id) {
+        <li>
+          <div class="head">
+            <strong>{{ actions[e.action] ?? e.action }}</strong>
+            <span class="hint">{{ formatDateTime(e.changedAt) }} · {{ e.changedBy }}</span>
+            @if (e.canRestore) {
+              <button type="button" class="btn btn-outline" (click)="restoreRequested.emit(e)">שחזור הגרסה הזו</button>
+            }
+          </div>
+          @if (e.changes.length) {
+            <ul class="changes">
+              @for (c of e.changes; track c.field) {
+                <li>
+                  <span class="field">{{ fieldNames[c.field] ?? c.field }}</span>
+                  @if (c.before !== null || c.after !== null) {
+                    : <s>{{ c.before ?? '—' }}</s> ← {{ c.after ?? '—' }}
+                  }
+                </li>
+              }
+            </ul>
+          }
+        </li>
+      }
+    </ol>
+  } @else {
+    <p class="hint">אין שינויים ב-90 הימים האחרונים.</p>
+  }
+} @else {
+  <p class="hint">טוען…</p>
+}

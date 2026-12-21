@@ -1,0 +1,98 @@
+@let d = state.draft();
+<section aria-labelledby="images-title">
+  <h3 id="images-title">תמונות ({{ d.images.length }} מתוך {{ maxImages }})</h3>
+  <p class="hint">התמונה הראשית מוצגת ברשימות ובשיתוף. גררו תמונה כדי לשנות את הסדר, או השתמשו בחצים.</p>
+
+  <div class="add">
+    <label class="btn btn-outline upload" [class.busy]="uploading()">
+      {{ uploading() ? 'מעלה…' : 'העלאת תמונות' }}
+      <input
+        #files
+        type="file"
+        accept="image/jpeg,image/png,image/webp"
+        multiple
+        class="visually-hidden"
+        [disabled]="uploading()"
+        (change)="upload(files)"
+      />
+    </label>
+    <label class="link">
+      <span class="visually-hidden">קישור לתמונה</span>
+      <input type="url" dir="ltr" placeholder="https://… או /media/…" [value]="link()" (input)="link.set($any($event.target).value)" (keydown.enter)="addLink()" />
+    </label>
+    <button type="button" class="btn btn-outline" (click)="addLink()">הוספת קישור</button>
+  </div>
+  @if (uploadError(); as e) {
+    <p class="error" role="alert">{{ e }}</p>
+  }
+  @if (state.problemFor('Images'); as e) {
+    <p class="error" data-field="images" tabindex="-1">{{ e }}</p>
+  }
+
+  <ol class="gallery">
+    @for (img of d.images; track $index; let i = $index; let first = $first; let last = $last) {
+      <li
+        draggable="true"
+        [class.main]="img.isMain"
+        [class.dragging]="dragging() === i"
+        [class.over]="over() === i && dragging() !== i"
+        (dragstart)="onDragStart(i, $event)"
+        (dragover)="onDragOver(i, $event)"
+        (drop)="onDrop(i, $event)"
+        (dragend)="onDragEnd()"
+      >
+        <img [src]="img.url" [alt]="img.alt ?? ''" width="120" height="120" loading="lazy" />
+        <div class="fields">
+          <label>
+            <span>טקסט חלופי (מה רואים בתמונה)</span>
+            <input type="text" maxlength="200" [value]="img.alt ?? ''" (input)="setImage(i, { alt: textOf($any($event.target).value) })" />
+          </label>
+          @if (colourOptions().length) {
+            <label>
+              <span>שייכת לצבע</span>
+              <select
+                [attr.data-field]="'images[' + i + '].optionid'"
+                [attr.aria-invalid]="!!state.problemFor('Images[' + i + '].OptionId')"
+                (change)="setImage(i, { optionId: $any($event.target).value ? +$any($event.target).value : null })"
+              >
+                <option value="" [selected]="img.optionId === null">לכל הצבעים</option>
+                @for (o of colourOptions(); track o.id) {
+                  <option [value]="o.id" [selected]="o.id === img.optionId">{{ o.label }}</option>
+                }
+              </select>
+            </label>
+          }
+          @if (state.problemFor('Images[' + i + '].OptionId'); as e) {
+            <span class="error">{{ e }}</span>
+          }
+          @if (state.problemFor('Images[' + i + '].Url'); as e) {
+            <span class="error" tabindex="-1" [attr.data-field]="'images[' + i + '].url'">{{ e }}</span>
+          }
+        </div>
+        <div class="row-actions">
+          @if (img.isMain) {
+            <span class="tag">ראשית</span>
+          } @else {
+            <button type="button" class="btn btn-outline small" (click)="makeMain(i)">תמונה ראשית</button>
+          }
+          <button type="button" class="icon-btn" [disabled]="first" [attr.aria-label]="'הזזת תמונה ' + (i + 1) + ' קדימה'" (click)="move(i, -1)">→</button>
+          <button type="button" class="icon-btn" [disabled]="last" [attr.aria-label]="'הזזת תמונה ' + (i + 1) + ' אחורה'" (click)="move(i, 1)">←</button>
+          <button type="button" class="icon-btn" [attr.aria-label]="'הסרת תמונה ' + (i + 1)" (click)="remove(i)">✕</button>
+        </div>
+      </li>
+    } @empty {
+      <li class="empty">אין עדיין תמונות. תמונה ראשית נדרשת לפרסום.</li>
+    }
+  </ol>
+</section>
+
+<section aria-labelledby="video-title">
+  <h3 id="video-title">סרטון</h3>
+  <label>
+    <span>קישור לסרטון (רשות)</span>
+    <input type="url" dir="ltr" data-field="videourl" [value]="d.videoUrl ?? ''" (input)="state.patch({ videoUrl: textOf($any($event.target).value) })" [attr.aria-invalid]="!!state.problemFor('VideoUrl')" />
+    @if (state.problemFor('VideoUrl'); as e) {
+      <span class="error">{{ e }}</span>
+    }
+  </label>
+</section>

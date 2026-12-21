@@ -1,0 +1,35 @@
+.slug {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  direction: ltr;
+  input {
+    flex: 1 1 220px;
+  }
+  .prefix {
+    color: var(--mut);
+  }
+}
+
+.preview {
+  display: grid;
+  gap: 4px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--white);
+  .url {
+    color: var(--g5);
+    font-size: 13px;
+    text-align: end;
+  }
+  .title {
+    color: #1a0dab;
+    font-size: 18px;
+  }
+  .desc {
+    color: var(--ink);
+    font-size: 14px;
+  }
+}

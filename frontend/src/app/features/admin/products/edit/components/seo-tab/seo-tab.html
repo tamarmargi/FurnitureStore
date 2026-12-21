@@ -1,0 +1,34 @@
+@let d = state.draft();
+<div class="grid">
+  <label class="wide">
+    <span>כתובת המוצר באתר</span>
+    <span class="slug">
+      <span dir="ltr" class="prefix">/product/</span>
+      <input type="text" dir="ltr" maxlength="200" data-field="slug" [value]="d.slug" (change)="onSlug($any($event.target).value)" [attr.aria-invalid]="!!state.problemFor('Slug')" />
+      <button type="button" class="btn btn-outline" [disabled]="suggesting() || !d.name.trim()" (click)="suggest()">הצעה מהשם</button>
+    </span>
+    @if (state.problemFor('Slug'); as e) {
+      <span class="error">{{ e }}</span>
+    } @else if (slugChanged()) {
+      <span class="hint">הכתובת הישנה תפנה לחדשה (301), כך שקישורים קיימים ימשיכו לעבוד.</span>
+    } @else if (!d.slug) {
+      <span class="hint">{{ state.saved() ? 'ריק = הכתובת הנוכחית נשארת.' : 'ריק = תיווצר מהשם בשמירה הראשונה.' }}</span>
+    }
+  </label>
+
+  <label class="wide">
+    <span>כותרת למנועי חיפוש ({{ (d.seoTitle ?? '').length }}/200, ריק = שם המוצר)</span>
+    <input type="text" maxlength="200" [value]="d.seoTitle ?? ''" (input)="state.patch({ seoTitle: textOf($any($event.target).value) })" />
+  </label>
+
+  <label class="wide">
+    <span>תיאור למנועי חיפוש ({{ (d.seoDescription ?? '').length }}/500, מוצגים כ-160 תווים)</span>
+    <textarea rows="3" maxlength="500" [value]="d.seoDescription ?? ''" (input)="state.patch({ seoDescription: textOf($any($event.target).value) })"></textarea>
+  </label>
+
+  <div class="wide preview" aria-label="תצוגה מקדימה בתוצאות החיפוש">
+    <span class="url" dir="ltr">…/product/{{ d.slug || '…' }}</span>
+    <span class="title">{{ previewTitle() }}</span>
+    <span class="desc">{{ previewDescription() }}</span>
+  </div>
+</div>

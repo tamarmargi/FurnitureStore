@@ -54,7 +54,7 @@ public sealed partial class SaveProductRequestValidator : AbstractValidator<Save
             .WithMessage("סטטוס לא מוכר. אפשר: Draft, Published, Hidden.");
         RuleFor(r => r.Labels)
             .Must(l => l is null || l.All(x => ProductEditRules.ParseLabel(x) is not null))
-            .WithMessage("תווית לא מוכרת. אפשר: New, BestSeller, CustomMade.");
+            .WithMessage("תווית לא מוכרת. אפשר: New, BestSeller, CustomMade, WeeklyDeal.");
 
         RuleFor(r => r.WarrantyYears).InclusiveBetween(0, 50).When(r => r.WarrantyYears is not null)
             .WithMessage("האחריות חייבת להיות בין 0 ל-50 שנים.");

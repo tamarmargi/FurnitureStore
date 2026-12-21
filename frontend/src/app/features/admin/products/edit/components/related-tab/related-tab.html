@@ -1,0 +1,63 @@
+<section aria-labelledby="linked-title">
+  <h3 id="linked-title">מוצרים מקושרים ({{ linked().length }} מתוך {{ maxRelated }})</h3>
+  @if (linked().length) {
+    <table>
+      <tbody>
+        @for (r of linked(); track r.productId) {
+          <tr>
+            <th scope="row">{{ names()[r.productId] ?? '…' }}</th>
+            <td>
+              <select [attr.aria-label]="'סוג הקישור של ' + (names()[r.productId] ?? '')" (change)="setType(r.productId, $any($event.target).value)">
+                @for (t of types; track t.key) {
+                  <option [value]="t.key" [selected]="t.key === r.type">{{ t.label }}</option>
+                }
+              </select>
+            </td>
+            <td>
+              <button type="button" class="icon-btn" [attr.aria-label]="'הסרת ' + (names()[r.productId] ?? 'המוצר')" (click)="remove(r.productId)">✕</button>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  } @else {
+    <p class="hint">אין עדיין מוצרים מקושרים. אם לא מקשרים, האתר מציע מוצרים דומים מאותה קטגוריה.</p>
+  }
+  @if (state.problemIn('Related'); as e) {
+    <p class="error" data-field="related" tabindex="-1">{{ e }}</p>
+  }
+</section>
+
+<section aria-labelledby="add-related-title">
+  <h3 id="add-related-title">הוספה</h3>
+  <div class="grid">
+    <label>
+      <span>חיפוש מוצר (שם או מק״ט)</span>
+      <input type="search" (input)="onSearch($any($event.target).value)" />
+    </label>
+    <label>
+      <span>להוסיף בתור</span>
+      <select [value]="addAs()" (change)="addAs.set($any($event.target).value)">
+        @for (t of types; track t.key) {
+          <option [value]="t.key">{{ t.label }}</option>
+        }
+      </select>
+    </label>
+  </div>
+  <div aria-live="polite">
+    @if (searching()) {
+      <p class="hint">מחפש…</p>
+    } @else if (results().length) {
+      <ul class="results">
+        @for (p of results(); track p.id) {
+          <li>
+            <span>{{ p.name }} <span class="hint" dir="ltr">{{ p.sku }}</span></span>
+            <button type="button" class="btn btn-outline" [disabled]="isLinked(p.id) || linked().length >= maxRelated" (click)="add(p)">
+              {{ isLinked(p.id) ? 'מקושר' : 'הוספה' }}
+            </button>
+          </li>
+        }
+      </ul>
+    }
+  </div>
+</section>

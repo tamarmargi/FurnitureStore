@@ -54,10 +54,10 @@ describe('categoryOptions', () => {
     const tree = [categoryNode(1, 'סלון', [categoryNode(2, 'ספות', [categoryNode(3, 'פינתיות')])]), categoryNode(4, 'ישן', [], false)];
 
     expect(categoryOptions(tree)).toEqual([
-      { id: 1, label: 'סלון', depth: 0 },
-      { id: 2, label: '— ספות', depth: 1 },
-      { id: 3, label: '— — פינתיות', depth: 2 },
-      { id: 4, label: 'ישן (מוסתרת)', depth: 0 },
+      { id: 1, label: 'סלון', name: 'סלון', depth: 0 },
+      { id: 2, label: '— ספות', name: 'ספות', depth: 1 },
+      { id: 3, label: '— — פינתיות', name: 'פינתיות', depth: 2 },
+      { id: 4, label: 'ישן (מוסתרת)', name: 'ישן (מוסתרת)', depth: 0 },
     ]);
   });
 });

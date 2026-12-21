@@ -116,7 +116,7 @@ export class ProductsPage {
     priceExample(this.action(), this.percent(), this.list.selectedItems()),
   );
   protected readonly categoryName = computed(
-    () => this.categories().find((c) => c.id === this.categoryId())?.label.replace(/^(— )+/, '') ?? '',
+    () => this.categories().find((c) => c.id === this.categoryId())?.name ?? '',
   );
   protected readonly failures = computed(() =>
     (this.result()?.results ?? [])

@@ -1,0 +1,163 @@
+@switch (state.status()) {
+  @case ('loading') {
+    <p class="muted">טוען את המוצר…</p>
+  }
+  @case ('notFound') {
+    <div class="message">
+      <p>המוצר לא נמצא. ייתכן שנמחק.</p>
+      <a class="btn btn-primary" routerLink="/admin/products">לרשימת המוצרים</a>
+    </div>
+  }
+  @case ('error') {
+    <div class="message" role="alert">
+      <p>לא הצלחנו לטעון את המוצר.</p>
+      <a class="btn btn-primary" routerLink="/admin/products">לרשימת המוצרים</a>
+    </div>
+  }
+  @default {
+    @let saved = state.saved();
+    @let d = state.draft();
+    <header class="top">
+      <a class="back" routerLink="/admin/products">→ כל המוצרים</a>
+      <div class="title">
+        <h1>{{ saved ? d.name || 'מוצר ללא שם' : 'מוצר חדש' }}</h1>
+        <span class="badge" [attr.data-status]="saved?.status ?? 'Draft'">{{ statusLabels[saved?.status ?? 'Draft'] }}</span>
+        @if (state.dirty()) {
+          <span class="unsaved">· יש שינויים שלא נשמרו</span>
+        }
+      </div>
+      @if (saved) {
+        <p class="muted small">
+          עודכן לאחרונה {{ formatDateTime(saved.updatedAt) }}{{ saved.updatedBy ? ' ע״י ' + saved.updatedBy : '' }}
+        </p>
+      }
+      <div class="actions">
+        @switch (saved?.status ?? 'Draft') {
+          @case ('Draft') {
+            <button type="button" class="btn btn-outline" [disabled]="state.saving()" (click)="save('Draft')">שמירת טיוטה</button>
+            <button type="button" class="btn btn-primary" [disabled]="state.saving()" (click)="save('Published')">פרסום באתר</button>
+          }
+          @case ('Published') {
+            <button type="button" class="btn btn-primary" [disabled]="state.saving()" (click)="save()">שמירה</button>
+            <button type="button" class="btn btn-outline" [disabled]="state.saving()" (click)="save('Hidden')">שמירה והסתרה מהאתר</button>
+          }
+          @case ('Hidden') {
+            <button type="button" class="btn btn-primary" [disabled]="state.saving()" (click)="save()">שמירה</button>
+            <button type="button" class="btn btn-outline" [disabled]="state.saving()" (click)="save('Published')">שמירה והצגה באתר</button>
+          }
+        }
+        @if (saved) {
+          @if (saved.status === 'Published') {
+            <a class="btn btn-outline" [href]="saved.sitePath" target="_blank" rel="noopener">צפייה באתר</a>
+          }
+          <button type="button" class="btn btn-outline" (click)="duplicate()">שכפול</button>
+          <button type="button" class="btn btn-outline danger" (click)="askDelete()">מחיקה</button>
+        }
+        @if (state.saving()) {
+          <span class="muted" role="status">שומר…</span>
+        }
+      </div>
+    </header>
+
+    <div class="outcome" tabindex="-1">
+      @if (state.conflict(); as current) {
+        <div class="conflict" role="alert">
+          <p>
+            המוצר נשמר בינתיים במקום אחר{{ current.updatedBy ? ' (ע״י ' + current.updatedBy + ')' : '' }}, ב-{{
+              formatDateTime(current.updatedAt)
+            }}. השינויים שלך עדיין במסך ולא נשמרו.
+          </p>
+          <div class="row">
+            <button type="button" class="btn btn-outline" (click)="state.loadCurrent()">טעינת הגרסה העדכנית (השינויים שלי יימחקו)</button>
+            <button type="button" class="btn btn-primary" (click)="state.keepMine()">להמשיך עם השינויים שלי</button>
+          </div>
+        </div>
+      }
+      @if (state.problems().length) {
+        <div class="problems" role="alert">
+          <p>יש לתקן לפני השמירה:</p>
+          <ul>
+            @for (p of state.problems(); track $index) {
+              <li>
+                <button type="button" class="link" (click)="goToProblem(p)">{{ p.message }}</button>
+              </li>
+            }
+          </ul>
+        </div>
+      }
+      @if (state.message(); as m) {
+        <p class="note" role="status">{{ m }}</p>
+      }
+    </div>
+
+    <div class="tabs" role="tablist" aria-label="חלקי הטופס">
+      @for (t of tabs(); track t.key) {
+        <button
+          type="button"
+          role="tab"
+          [id]="'tab-' + t.key"
+          [attr.aria-selected]="tab() === t.key"
+          [attr.aria-controls]="tab() === t.key ? 'panel-' + t.key : null"
+          [tabindex]="tab() === t.key ? 0 : -1"
+          [class.has-problem]="problemTabs().has(t.key)"
+          (click)="tab.set(t.key)"
+          (keydown)="onTabKey($event)"
+        >
+          {{ t.label }}
+          @if (problemTabs().has(t.key)) {
+            <span class="dot" aria-hidden="true">•</span>
+            <span class="visually-hidden">(יש מה לתקן)</span>
+          }
+        </button>
+      }
+    </div>
+
+    <div class="tab-panel" role="tabpanel" [id]="'panel-' + tab()" [attr.aria-labelledby]="'tab-' + tab()">
+      <!-- Locked while saving: the answer replaces the form, so nothing typed meanwhile would be kept. -->
+      <fieldset class="lock" [disabled]="state.saving()">
+      @switch (tab()) {
+        @case ('general') {
+          <app-product-general-tab />
+        }
+        @case ('price') {
+          <app-product-price-tab />
+        }
+        @case ('images') {
+          <app-product-images-tab />
+        }
+        @case ('specs') {
+          <app-product-specs-tab />
+        }
+        @case ('delivery') {
+          <app-product-delivery-tab />
+        }
+        @case ('related') {
+          <app-product-related-tab />
+        }
+        @case ('seo') {
+          <app-product-seo-tab />
+        }
+        @case ('history') {
+          @if (saved) {
+            <app-product-history-tab [productId]="saved.id" [version]="savedVersion()" (restoreRequested)="restore($event)" />
+          }
+        }
+      }
+      </fieldset>
+    </div>
+
+    <dialog #deleteDialog class="confirm" aria-labelledby="delete-title" (cancel)="onDeleteCancel($event)">
+      <h2 id="delete-title">מחיקת "{{ saved?.name }}"</h2>
+      <p class="warning">
+        המחיקה סופית ואי אפשר לבטל אותה. הזמנות קודמות ישמרו את השם והמחיר, והכתובת של המוצר תפנה לקטגוריה הראשית שלו.
+        אם המוצר אמור לחזור, עדיף להסתיר אותו.
+      </p>
+      <div class="row">
+        <button type="button" class="btn btn-danger" [disabled]="deleting()" (click)="confirmDelete()">
+          {{ deleting() ? 'מוחק…' : 'מחיקה' }}
+        </button>
+        <button type="button" class="btn btn-outline" autofocus [disabled]="deleting()" (click)="closeDelete()">ביטול</button>
+      </div>
+    </dialog>
+  }
+}

@@ -1,0 +1,225 @@
+@let d = state.draft();
+@if (d.saleType === 'Quote') {
+  <p class="hint">המוצר במחיר לפי הצעה: הלקוח שולח בקשה להצעת מחיר, והמחירים כאן לא מוצגים באתר.</p>
+}
+
+<section aria-labelledby="variants-title">
+  <h3 id="variants-title">{{ hasVariantAttributes() ? 'וריאציות' : 'מחיר ומלאי' }}</h3>
+  @if (state.problemFor('Variants'); as e) {
+    <p class="error" data-field="variants" tabindex="-1">{{ e }}</p>
+  }
+
+  @if (!hasVariantAttributes()) {
+    @let v = single();
+    <div class="grid">
+      <label>
+        <span>מק״ט (חובה לפרסום)</span>
+        <input type="text" dir="ltr" maxlength="64" data-field="variants[0].sku" [value]="v?.sku ?? ''" (input)="setSingle({ sku: textOf($any($event.target).value) })" [attr.aria-invalid]="!!state.problemFor('Variants[0].Sku')" />
+        @if (state.problemFor('Variants[0].Sku'); as e) {
+          <span class="error">{{ e }}</span>
+        }
+      </label>
+      <label>
+        <span>מחיר (₪)</span>
+        <input type="number" inputmode="decimal" min="0" step="0.01" data-field="variants[0].price" [value]="v?.price ?? ''" (input)="setSingle({ price: numberOf($any($event.target).value) })" [attr.aria-invalid]="!!state.problemFor('Variants[0].Price')" />
+        @if (state.problemFor('Variants[0].Price'); as e) {
+          <span class="error">{{ e }}</span>
+        }
+      </label>
+      <label>
+        <span>מחיר מבצע (₪, רשות)</span>
+        <input type="number" inputmode="decimal" min="0" step="0.01" data-field="variants[0].saleprice" [value]="v?.salePrice ?? ''" (input)="setSingle({ salePrice: numberOf($any($event.target).value) })" [attr.aria-invalid]="!!state.problemFor('Variants[0].SalePrice')" />
+        @if (state.problemFor('Variants[0].SalePrice'); as e) {
+          <span class="error">{{ e }}</span>
+        }
+      </label>
+      <label>
+        <span>מלאי (ריק = ייצור לפי הזמנה)</span>
+        <input type="number" inputmode="numeric" min="0" step="1" data-field="variants[0].stock" [value]="v?.stock ?? ''" (input)="setSingle({ stock: intOf($any($event.target).value) })" [attr.aria-invalid]="!!state.problemFor('Variants[0].Stock')" />
+        @if (state.problemFor('Variants[0].Stock'); as e) {
+          <span class="error">{{ e }}</span>
+        }
+      </label>
+      <label class="inline">
+        <input type="checkbox" [checked]="v?.isAvailable !== false" (change)="setSingle({ isAvailable: $any($event.target).checked })" />
+        זמין לקנייה
+      </label>
+    </div>
+  } @else {
+    <p class="hint">סמנו את הערכים של כל מאפיין ולחצו "צור את כל השילובים". וריאציות שכבר קיימות נשארות כמו שהן.</p>
+    @for (a of state.variantAttributes(); track a.attributeId) {
+      <fieldset>
+        <legend>{{ a.name }}</legend>
+        <div class="row-actions">
+          @for (o of a.options; track o.id) {
+            @if (o.isActive || pickedFor(a).includes(o.id)) {
+              <label class="inline">
+                <input type="checkbox" [checked]="pickedFor(a).includes(o.id)" (change)="togglePick(a, o.id, $any($event.target).checked)" />
+                @if (o.hexColor) {
+                  <span class="swatch" [style.background]="o.hexColor" aria-hidden="true"></span>
+                }
+                {{ o.label }}
+              </label>
+            }
+          }
+        </div>
+      </fieldset>
+    }
+    <div class="row-actions">
+      <button type="button" class="btn btn-outline" [disabled]="generating()" (click)="generate()">
+        {{ generating() ? 'יוצר…' : 'צור את כל השילובים' }}
+      </button>
+      @if (generateError(); as e) {
+        <span class="hint" role="status">{{ e }}</span>
+      }
+    </div>
+
+    @if (d.variants.length) {
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">וריאציה</th>
+            <th scope="col">מק״ט</th>
+            <th scope="col">מחיר (₪)</th>
+            <th scope="col">מבצע (₪)</th>
+            <th scope="col">מלאי</th>
+            <th scope="col">זמין</th>
+            <th scope="col"><span class="visually-hidden">הסרה</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (v of d.variants; track $index; let i = $index) {
+            <tr>
+              <th scope="row">
+                {{ optionLabels(v) || '—' }}
+                @if (!v.options.length) {
+                  <span class="error">חסרים ערכים: צרו שילובים או הסירו את השורה.</span>
+                }
+                @if (state.problemFor('Variants[' + i + '].Options'); as e) {
+                  <span class="error" [attr.data-field]="'variants[' + i + '].options'" tabindex="-1">{{ e }}</span>
+                }
+                @for (field of ['Sku', 'Price', 'SalePrice', 'Stock']; track field) {
+                  @if (state.problemFor('Variants[' + i + '].' + field); as e) {
+                    <span class="error">{{ e }}</span>
+                  }
+                }
+              </th>
+              <td>
+                <input type="text" dir="ltr" [attr.data-field]="'variants[' + i + '].sku'" [attr.aria-label]="'מק״ט ' + optionLabels(v)" [value]="v.sku ?? ''" (input)="setVariant(i, { sku: textOf($any($event.target).value) })" [attr.aria-invalid]="!!state.problemFor('Variants[' + i + '].Sku')" />
+              </td>
+              <td>
+                <input type="number" inputmode="decimal" min="0" step="0.01" [attr.data-field]="'variants[' + i + '].price'" [attr.aria-label]="'מחיר ' + optionLabels(v)" [value]="v.price ?? ''" (input)="setVariant(i, { price: numberOf($any($event.target).value) })" [attr.aria-invalid]="!!state.problemFor('Variants[' + i + '].Price')" />
+              </td>
+              <td>
+                <input type="number" inputmode="decimal" min="0" step="0.01" [attr.data-field]="'variants[' + i + '].saleprice'" [attr.aria-label]="'מחיר מבצע ' + optionLabels(v)" [value]="v.salePrice ?? ''" (input)="setVariant(i, { salePrice: numberOf($any($event.target).value) })" [attr.aria-invalid]="!!state.problemFor('Variants[' + i + '].SalePrice')" />
+              </td>
+              <td>
+                <input type="number" inputmode="numeric" min="0" step="1" placeholder="לפי הזמנה" [attr.data-field]="'variants[' + i + '].stock'" [attr.aria-label]="'מלאי ' + optionLabels(v)" [value]="v.stock ?? ''" (input)="setVariant(i, { stock: intOf($any($event.target).value) })" [attr.aria-invalid]="!!state.problemFor('Variants[' + i + '].Stock')" />
+              </td>
+              <td>
+                <input type="checkbox" [attr.aria-label]="'זמין ' + optionLabels(v)" [checked]="v.isAvailable !== false" (change)="setVariant(i, { isAvailable: $any($event.target).checked })" />
+              </td>
+              <td>
+                <button type="button" class="icon-btn" [attr.aria-label]="'הסרת ' + (optionLabels(v) || 'הווריאציה')" (click)="removeVariant(i)">✕</button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  }
+</section>
+
+@if (state.priceOptionAttributes().length) {
+  <section aria-labelledby="price-options-title">
+    <h3 id="price-options-title">אפשרויות מחיר</h3>
+    <p class="hint">הלקוח בוחר ערך אחד מכל אפשרות, והמחיר משתנה לפי התוספת (אפשר גם שלילית).</p>
+    @for (a of state.priceOptionAttributes(); track a.attributeId) {
+      <fieldset>
+        <legend>{{ a.name }}</legend>
+        <table>
+          <tbody>
+            @for (o of a.options; track o.id) {
+              @let po = priceOption(a.attributeId, o.id);
+              @if (o.isActive || po) {
+                <tr>
+                  <td>
+                    <label class="inline">
+                      <input type="checkbox" [checked]="!!po" (change)="setPriceOption(a.attributeId, o.id, { offered: $any($event.target).checked })" />
+                      {{ o.label }}
+                    </label>
+                  </td>
+                  <td>
+                    @if (po) {
+                      @let pi = priceOptionIndex(a.attributeId, o.id);
+                      <input
+                        type="number"
+                        inputmode="decimal"
+                        step="0.01"
+                        [attr.data-field]="'priceoptions[' + pi + ']'"
+                        [attr.aria-label]="'תוספת למחיר ' + o.label"
+                        [attr.aria-invalid]="!!state.problemIn('PriceOptions[' + pi + ']')"
+                        [value]="po.priceDelta"
+                        (change)="setPriceOption(a.attributeId, o.id, { priceDelta: numberOf($any($event.target).value) ?? 0 })"
+                      />
+                      @if (state.problemIn('PriceOptions[' + pi + ']'); as e) {
+                        <span class="error">{{ e }}</span>
+                      }
+                    }
+                  </td>
+                  <td>
+                    @if (po) {
+                      <label class="inline">
+                        <input type="checkbox" [checked]="po.isAvailable" (change)="setPriceOption(a.attributeId, o.id, { isAvailable: $any($event.target).checked })" />
+                        זמין
+                      </label>
+                    }
+                  </td>
+                </tr>
+              }
+            }
+          </tbody>
+        </table>
+      </fieldset>
+    }
+  </section>
+}
+
+<section aria-labelledby="addons-title">
+  <h3 id="addons-title">תוספות</h3>
+  <p class="hint">תיבות סימון שהלקוח יכול להוסיף להזמנה, למשל מזרן או פינוי רהיט ישן.</p>
+  @if (d.addons.length) {
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">שם</th>
+          <th scope="col">מחיר (₪)</th>
+          <th scope="col">פעילה</th>
+          <th scope="col"><span class="visually-hidden">הסרה</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (a of d.addons; track $index; let i = $index) {
+          <tr>
+            <td>
+              <input type="text" maxlength="200" aria-label="שם התוספת" [attr.data-field]="'addons[' + i + '].name'" [value]="a.name ?? ''" (input)="setAddon(i, { name: $any($event.target).value })" [attr.aria-invalid]="!!state.problemFor('Addons[' + i + '].Name')" />
+            </td>
+            <td>
+              <input type="number" inputmode="decimal" step="0.01" aria-label="מחיר התוספת" [attr.data-field]="'addons[' + i + '].pricedelta'" [attr.aria-invalid]="!!state.problemFor('Addons[' + i + '].PriceDelta')" [value]="a.priceDelta" (change)="setAddon(i, { priceDelta: numberOf($any($event.target).value) ?? 0 })" />
+              @if (state.problemFor('Addons[' + i + '].PriceDelta'); as e) {
+                <span class="error">{{ e }}</span>
+              }
+            </td>
+            <td>
+              <input type="checkbox" aria-label="תוספת פעילה" [checked]="a.isActive" (change)="setAddon(i, { isActive: $any($event.target).checked })" />
+            </td>
+            <td>
+              <button type="button" class="icon-btn" aria-label="הסרת התוספת" (click)="removeAddon(i)">✕</button>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  }
+  <button type="button" class="btn btn-outline" (click)="addAddon()">+ תוספת</button>
+</section>
