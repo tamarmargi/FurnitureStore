@@ -8,6 +8,7 @@ import {
   inject,
   Injector,
   input,
+  isDevMode,
   OnInit,
   output,
   signal,
@@ -26,6 +27,9 @@ import { emailLike, formFieldOf, israeliPhone, notBlank } from '../../../../shar
 /** The forms on the product page: a question on any product (F10) or a quote request for a made-to-order one (F11). */
 export type ProductLeadType = 'question' | 'quote';
 
+/** Every form: the product page's two, and the contact page's (F24, D68), which is about no product. */
+export type LeadFormType = ProductLeadType | 'contact';
+
 /** Field lengths, the same as the server's (CreateLeadRequestValidator). */
 export const LEAD_LIMITS = {
   name: 200,
@@ -35,10 +39,11 @@ export const LEAD_LIMITS = {
   dimensions: 200,
 } as const;
 
-/** What the customer sees after sending (D53). */
-export const LEAD_SENT_MESSAGE: Record<ProductLeadType, string> = {
+/** What the customer sees after sending (D53, D68). */
+export const LEAD_SENT_MESSAGE: Record<LeadFormType, string> = {
   question: 'השאלה נשלחה, נחזור אליך בהקדם.',
   quote: 'הבקשה להצעת מחיר נשלחה, נחזור אליך בהקדם.',
+  contact: 'הפנייה נשלחה, נחזור אליך בהקדם.',
 };
 
 type FieldName = 'name' | 'phone' | 'email' | 'message' | 'city' | 'desiredDimensions' | 'consent';
@@ -47,11 +52,12 @@ type FieldName = 'name' | 'phone' | 'email' | 'message' | 'city' | 'desiredDimen
 let nextFormId = 0;
 
 /**
- * The lead form on the product page (T-25, F10, F11, D53): name, phone and the consent box (never ticked in advance)
- * always; a question adds an optional email and the question, a quote request the city, the desired dimensions and
- * notes. The product's current choices go with it. Checked here as on the server, and the server's own messages per
- * field are shown too. After sending, a short message appears and the form closes. The Turnstile check (F39) runs
- * in the background when the store has a site key.
+ * The lead form (T-25, F10, F11, F24, D53, D68): name, phone and the consent box (never ticked in advance) always; a
+ * question adds an optional email and the question, a quote request the city, the desired dimensions and notes, and
+ * the contact page's form an optional email and the message (no product). On the product page the product's current
+ * choices go with it. Checked here as on the server, and the server's own messages per field are shown too. After
+ * sending, a short message appears (unless the page shows its own) and the page decides what follows. The Turnstile
+ * check (F39) runs in the background when the store has a site key.
  */
 @Component({
   selector: 'app-lead-form',
@@ -68,8 +74,13 @@ export class LeadForm implements OnInit {
   private readonly turnstile = viewChild(Turnstile);
   private sending$: Subscription | null = null;
 
-  readonly type = input.required<ProductLeadType>();
-  readonly productId = input.required<number>();
+  readonly type = input.required<LeadFormType>();
+  /** The product asked about: required for a question or a quote (the server refuses them without it); null on the contact page. */
+  readonly productId = input<number | null>(null);
+  /** Shows a "ביטול" button (the product page closes the form with it). */
+  readonly cancellable = input(true);
+  /** The page shows its own thank-you, so no short message pops up. */
+  readonly quiet = input(false);
   /** The choices on the product page ("צבע": "אפור"), for the store's email. */
   readonly options = input<Record<string, string>>({});
   readonly sent = output<void>();
@@ -91,6 +102,7 @@ export class LeadForm implements OnInit {
   protected readonly submitLabel = computed(() => {
     if (this.sending()) return 'שולח…';
     if (this.turnstileStatus() === 'waiting') return 'רגע…';
+    if (this.type() === 'contact') return 'שליחת הפנייה';
     return this.isQuote() ? 'שלחו לי הצעת מחיר' : 'שליחת השאלה';
   });
 
@@ -109,8 +121,11 @@ export class LeadForm implements OnInit {
     inject(DestroyRef).onDestroy(() => this.sending$?.unsubscribe());
   }
 
-  /** קובע את שדות החובה לפי סוג הטופס, כדי שהשגיאה תופיע כבר ביציאה מהשדה. */
+  /** קובע את שדות החובה לפי סוג הטופס (ומזהיר בפיתוח כששאלה או הצעת מחיר נבנו בלי מוצר). */
   ngOnInit(): void {
+    if (isDevMode() && this.type() !== 'contact' && this.productId() === null) {
+      console.error(`app-lead-form: a "${this.type()}" form needs [productId].`);
+    }
     this.applyTypeRules();
   }
 
@@ -128,7 +143,9 @@ export class LeadForm implements OnInit {
       case 'email':
         return control.errors['email'] ? 'כתובת המייל אינה תקינה.' : 'כתובת המייל ארוכה מדי.';
       case 'message':
-        if (control.errors['required']) return this.isQuote() ? 'יש לכתוב הערה.' : 'יש לכתוב את השאלה.';
+        if (control.errors['required']) {
+          return this.isQuote() ? 'יש לכתוב הערה.' : this.type() === 'contact' ? 'יש לכתוב הודעה.' : 'יש לכתוב את השאלה.';
+        }
         return `הטקסט ארוך מדי (עד ${LEAD_LIMITS.message} תווים).`;
       case 'city':
         return control.errors['required'] ? 'יש להזין עיר.' : 'שם העיר ארוך מדי.';
@@ -166,7 +183,7 @@ export class LeadForm implements OnInit {
     this.send();
   }
 
-  /** השדה שחובה לפי הסוג: השאלה בשאלה, העיר בהצעת מחיר. */
+  /** השדה שחובה לפי הסוג: השאלה בשאלה ובצור קשר (ההודעה), העיר בהצעת מחיר. */
   private applyTypeRules(): void {
     const { message, city } = this.form.controls;
     const quote = this.isQuote();
@@ -191,8 +208,8 @@ export class LeadForm implements OnInit {
     const options = this.options();
     const request: CreateLeadRequest = {
       type: this.type(),
-      productId: this.productId(),
-      options: Object.keys(options).length ? options : null,
+      productId: this.type() === 'contact' ? null : this.productId(),
+      options: this.type() !== 'contact' && Object.keys(options).length ? options : null,
       name: v.name.trim(),
       phone: v.phone.trim(),
       email: quote ? null : v.email.trim() || null,
@@ -208,7 +225,7 @@ export class LeadForm implements OnInit {
     this.sending$ = this.api.create(request).subscribe({
       next: () => {
         this.setSending(false);
-        this.toast.show(LEAD_SENT_MESSAGE[this.type()]);
+        if (!this.quiet()) this.toast.show(LEAD_SENT_MESSAGE[this.type()]);
         this.sent.emit();
       },
       error: (error: unknown) => {

@@ -97,6 +97,8 @@
     <label [for]="id + '-message'">
       @if (isQuote()) {
         הערות <span class="optional">(לא חובה)</span>
+      } @else if (type() === 'contact') {
+        ההודעה שלך
       } @else {
         השאלה שלך
       }
@@ -105,7 +107,7 @@
       [id]="id + '-message'"
       formControlName="message"
       [attr.aria-required]="isQuote() ? null : 'true'"
-      rows="3"
+      [rows]="type() === 'contact' ? 5 : 3"
       [maxLength]="limits.message"
       [attr.aria-invalid]="errorOf('message') ? 'true' : null"
       [attr.aria-describedby]="errorOf('message') ? id + '-message-error' : null"
@@ -150,8 +152,10 @@
     >
       {{ submitLabel() }}
     </button>
-    <button type="button" class="cancel" [disabled]="sending()" (click)="cancelled.emit()">
-      ביטול
-    </button>
+    @if (cancellable()) {
+      <button type="button" class="cancel" [disabled]="sending()" (click)="cancelled.emit()">
+        ביטול
+      </button>
+    }
   </div>
 </form>

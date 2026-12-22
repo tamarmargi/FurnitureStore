@@ -24,7 +24,7 @@ public sealed class SitemapService(
     ICatalogCache cache) : ISitemapService
 {
     /// <summary>The fixed pages, in the order they appear in the file.</summary>
-    private static readonly string[] FixedPaths = ["/", "/store", "/sale"];
+    private static readonly string[] FixedPaths = ["/", "/store", "/contact", "/sale"];
 
     /// <summary>מחזיר את הרשימה מה-Cache, וטוען אותה מהמסד רק כשאין בו.</summary>
     public Task<IReadOnlyList<SitemapEntryDto>> GetEntriesAsync(CancellationToken ct) =>

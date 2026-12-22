@@ -54,6 +54,13 @@ export const routes: Routes = [
       ),
   },
   {
+    // F24, D68.
+    path: 'contact',
+    title: 'צור קשר · פיניש',
+    loadComponent: () =>
+      import('./features/content/components/contact-page/contact-page').then((m) => m.ContactPage),
+  },
+  {
     path: 'page/:slug',
     loadComponent: () =>
       import('./features/content/components/content-page/content-page').then((m) => m.ContentPage),

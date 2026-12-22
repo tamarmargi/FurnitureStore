@@ -1,0 +1,53 @@
+<div class="container page">
+  <header class="intro">
+    <span class="eyebrow">צור קשר</span>
+    <h1>נשמח לעזור</h1>
+    <p>שאלה על מוצר, על הזמנה או על משלוח? השאירו פרטים ונחזור אליכם בהקדם, או התקשרו אלינו.</p>
+  </header>
+
+  <div class="contact">
+    <section class="form-card" aria-labelledby="contact-form-title">
+      <h2 id="contact-form-title">{{ sent() ? 'תודה!' : 'השאירו פרטים' }}</h2>
+      @if (sent()) {
+        <div class="thanks" tabindex="-1">
+          <p>{{ sentMessage }}</p>
+          <button type="button" class="btn btn-outline" (click)="another()">שליחת פנייה נוספת</button>
+        </div>
+      } @else if (ready()) {
+        <app-lead-form type="contact" [cancellable]="false" [quiet]="true" (sent)="onSent()" />
+      } @else {
+        <p class="form-loading" aria-hidden="true">טוען את הטופס…</p>
+      }
+    </section>
+
+    <aside class="layout side" aria-labelledby="contact-details-title">
+      <h2 id="contact-details-title">פרטי החנות</h2>
+      <dl class="details">
+        @if (phone()) {
+          <div>
+            <dt><app-icon name="phone" /> טלפון</dt>
+            <dd><a [href]="tel()" dir="ltr">{{ phone() }}</a></dd>
+          </div>
+        }
+        @if (address()) {
+          <div>
+            <dt><app-icon name="pin" /> כתובת</dt>
+            <dd>
+              {{ address() }}
+              @if (waze(); as url) {
+                <br /><a [href]="url" target="_blank" rel="noopener">ניווט ב-Waze<span class="visually-hidden"> (נפתח בלשונית חדשה)</span></a>
+              }
+            </dd>
+          </div>
+        }
+        @if (hours()) {
+          <div>
+            <dt><app-icon name="clock" /> שעות פתיחה</dt>
+            <dd class="hours">{{ hours() }}</dd>
+          </div>
+        }
+      </dl>
+      <a class="btn btn-outline" [routerLink]="links.showroom">לעמוד אולם התצוגה</a>
+    </aside>
+  </div>
+</div>

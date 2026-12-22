@@ -90,6 +90,7 @@ public sealed class SeoApiTests(ApiFixture fixture) : IAsyncLifetime
         Assert.Equal(paths.Count, paths.Distinct().Count());
         Assert.Contains("/", paths);
         Assert.Contains("/store", paths);
+        Assert.Contains("/contact", paths);
         Assert.Contains("/sale", paths);
         Assert.Contains("/page/about", paths);
         Assert.DoesNotContain("/page/terms", paths);

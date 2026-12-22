@@ -6,7 +6,7 @@ import { ToastService } from '../../../../core/toast/toast.service';
 import { Turnstile } from '../../../../core/turnstile/turnstile';
 import { CreateLeadRequest } from '../../../../models/lead.model';
 import { LeadsApiService } from '../../../../services/leads-api.service';
-import { LEAD_SENT_MESSAGE, LeadForm, ProductLeadType } from './lead-form';
+import { LEAD_SENT_MESSAGE, LeadForm, LeadFormType } from './lead-form';
 
 describe('LeadForm', () => {
   let fixture: ComponentFixture<LeadForm>;
@@ -20,7 +20,7 @@ describe('LeadForm', () => {
   const submitButton = () => el().querySelector<HTMLButtonElement>('button[type="submit"]')!;
 
   /** פותח טופס מהסוג שניתן. */
-  async function open(type: ProductLeadType): Promise<void> {
+  async function open(type: LeadFormType): Promise<void> {
     fixture = TestBed.createComponent(LeadForm);
     fixture.componentRef.setInput('type', type);
     fixture.componentRef.setInput('productId', 42);
@@ -246,5 +246,39 @@ describe('LeadForm', () => {
     pending.next();
     pending.complete();
     expect(states).toEqual([true, false]);
+  });
+
+  it('on the contact page: a message about no product, without the page choices, no cancel button and no short message', async () => {
+    fixture = TestBed.createComponent(LeadForm);
+    fixture.componentRef.setInput('type', 'contact');
+    fixture.componentRef.setInput('options', { צבע: 'אפור' });
+    fixture.componentRef.setInput('cancellable', false);
+    fixture.componentRef.setInput('quiet', true);
+    fixture.componentInstance.sent.subscribe(() => sent++);
+    await fixture.whenStable();
+
+    expect(el().textContent).toContain('ההודעה שלך');
+    expect(el().querySelector('.cancel')).toBeNull();
+    expect(submitButton().textContent?.trim()).toBe('שליחת הפנייה');
+    await submit();
+    expect(errors()).toContain('יש לכתוב הודעה.');
+
+    type('name', 'דנה');
+    type('phone', '0501234567');
+    type('email', 'dana@example.com');
+    type('message', 'מתי אתם פתוחים בחג?');
+    field('consent').click();
+    await submit();
+
+    expect(requests[0]).toMatchObject({
+      type: 'contact',
+      productId: null,
+      options: null,
+      email: 'dana@example.com',
+      message: 'מתי אתם פתוחים בחג?',
+      city: null,
+    });
+    expect(sent).toBe(1);
+    expect(TestBed.inject(ToastService).message()).toBeNull();
   });
 });
