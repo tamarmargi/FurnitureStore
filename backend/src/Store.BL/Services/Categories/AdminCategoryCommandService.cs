@@ -6,6 +6,7 @@ using Store.BL.Domain;
 using Store.BL.Dtos.Categories;
 using Store.BL.Mapping;
 using Store.BL.Results;
+using Store.BL.Services.ChangeLog;
 using Store.BL.Validation;
 using Store.DAL.Entities;
 using Store.DAL.Repositories;
@@ -40,6 +41,7 @@ public sealed class AdminCategoryCommandService(
     ICatalogCache catalogCache,
     IValidator<SaveCategoryRequest> saveValidator,
     IValidator<ReorderCategoriesRequest> reorderValidator,
+    IChangeRecorder changes,
     ILogger<AdminCategoryCommandService> logger) : IAdminCategoryCommandService
 {
     /// <summary>השמירה נכשלה (RowVersion או Slug שנתפס באותו רגע): מבטל את הטרנזקציה, והתוצאה נקבעת אחרי טעינה מחדש.</summary>
@@ -68,6 +70,10 @@ public sealed class AdminCategoryCommandService(
             category.SortOrder = request.SortOrder
                 ?? all.Where(c => c.ParentId == request.ParentId).Select(c => c.SortOrder + 10).DefaultIfEmpty(10).Max();
             categories.Add(category);
+            await SaveOrAbortAsync(token);
+            // The id is known only now: the log entry is saved in the same transaction, right after.
+            changes.Record(ChangeLogTypes.Category, category.Id, category.Name, ChangeLogActions.Created,
+                FieldChanges.Between(null, Describe(category, all)));
             await SaveOrAbortAsync(token);
 
             tree = TreeOf(all.Append(category));
@@ -109,7 +115,10 @@ public sealed class AdminCategoryCommandService(
             }
 
             var oldUrls = tree.UrlsOfSubtree(id);
+            var before = Describe(category, all);
             Apply(category, request, slug);
+            changes.Record(ChangeLogTypes.Category, id, category.Name, ChangeLogActions.Updated,
+                FieldChanges.Between(before, Describe(category, all)));
             var newTree = TreeOf(all);
             var moved = oldUrls
                 .Where(u => newTree.UrlOf(u.Key) != u.Value)
@@ -203,6 +212,14 @@ public sealed class AdminCategoryCommandService(
                 await categories.AddRedirectsAsync(redirects, DateTime.UtcNow, token);
             }
 
+            var removed = Describe(category, all).ToList();
+            if (targetId is { } moveTo)
+            {
+                removed.Add(("המוצרים ותתי-הקטגוריות הועברו אל", all.FirstOrDefault(c => c.Id == moveTo)?.Name));
+            }
+
+            changes.Record(ChangeLogTypes.Category, id, category.Name, ChangeLogActions.Deleted,
+                FieldChanges.Between(removed, null));
             categories.Remove(category);
             await SaveOrAbortAsync(token);
             return new CategoryResult<AdminCategoryDto>.Success(deleted);
@@ -237,11 +254,15 @@ public sealed class AdminCategoryCommandService(
                 return new CategoryResult<IReadOnlyList<AdminCategoryNodeDto>>.Conflict([]);
             }
 
+            var order = string.Join(", ", siblings.Values.OrderBy(c => c.SortOrder).ThenBy(c => c.Id).Select(c => c.Name));
             for (var i = 0; i < request.Ids.Count; i++)
             {
                 siblings[request.Ids[i]].SortOrder = (i + 1) * 10;
             }
 
+            var parent = all.FirstOrDefault(c => c.Id == request.ParentId);
+            changes.Record(ChangeLogTypes.Category, parent?.Id ?? 0, parent?.Name ?? "הקטגוריות הראשיות", ChangeLogActions.Reordered,
+                FieldChanges.Between([("סדר", order)], [("סדר", string.Join(", ", request.Ids.Select(i => siblings[i].Name)))]));
             await SaveOrAbortAsync(token);
             return new CategoryResult<IReadOnlyList<AdminCategoryNodeDto>>.Success([]);
         }, ct);
@@ -385,6 +406,21 @@ public sealed class AdminCategoryCommandService(
         category.SeoTitle = Trimmed(request.SeoTitle);
         category.SeoDescription = Trimmed(request.SeoDescription);
     }
+
+    /// <summary>הקטגוריה כפי שהיומן מציג אותה (D70): כל שדה בתווית בעברית, והאב לפי שמו.</summary>
+    private static IReadOnlyList<(string Label, string? Value)> Describe(Category c, IReadOnlyList<Category> all) =>
+    [
+        ("שם", c.Name),
+        ("כתובת", c.Slug),
+        ("קטגוריית אב", c.ParentId is { } parentId ? all.FirstOrDefault(p => p.Id == parentId)?.Name : "—"),
+        ("מוצגת באתר", FieldChanges.YesNo(c.IsVisible)),
+        ("מוצגת בתפריט", FieldChanges.YesNo(c.ShowInMenu)),
+        ("טקסט עליון", c.TopText),
+        ("תמונה", c.ImageUrl),
+        ("באנר", c.BannerUrl),
+        ("כותרת לגוגל", c.SeoTitle),
+        ("תיאור לגוגל", c.SeoDescription),
+    ];
 
     /// <summary>העץ מהקטגוריות שבזיכרון (כולל שינויים שעוד לא נשמרו).</summary>
     private static CategoryTree TreeOf(IEnumerable<Category> all) => new(all.Select(c => (c.Id, c.ParentId, c.Slug)));

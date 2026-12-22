@@ -93,7 +93,7 @@ public sealed class AdminCategoryCommandServiceTests
 
     /// <summary>השירות עם ה-Validators האמיתיים.</summary>
     private AdminCategoryCommandService Service() => new(_repository, _runner, _cache, new SaveCategoryRequestValidator(),
-        new ReorderCategoriesRequestValidator(), NullLogger<AdminCategoryCommandService>.Instance);
+        new ReorderCategoriesRequestValidator(), new FakeChangeRecorder(), NullLogger<AdminCategoryCommandService>.Instance);
 
     /// <summary>עדכון של הקטגוריה 1 עם ה-RowVersion שנטען.</summary>
     private static SaveCategoryRequest Update() =>

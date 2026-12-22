@@ -4,6 +4,7 @@ using Store.BL.Domain;
 using Store.BL.Dtos.Common;
 using Store.BL.Dtos.Coupons;
 using Store.BL.Results;
+using Store.BL.Services.ChangeLog;
 using Store.BL.Validation;
 using Store.DAL.Entities;
 using Store.DAL.Repositories;
@@ -65,6 +66,7 @@ public sealed class AdminCouponCommandService(
     ICouponRepository coupons,
     IAdminCategoryRepository categories,
     IValidator<SaveCouponRequest> validator,
+    IChangeRecorder changeRecorder,
     ILogger<AdminCouponCommandService> logger) : IAdminCouponCommandService
 {
     private const string CodeTakenMessage = "כבר יש קופון עם הקוד הזה.";
@@ -87,7 +89,9 @@ public sealed class AdminCouponCommandService(
         }
 
         logger.LogInformation("Coupon {CouponId} created", coupon.Id);
-        return new CouponResult<AdminCouponDto>.Success((await LoadAsync(coupon.Id, ct))!);
+        var created = (await LoadAsync(coupon.Id, ct))!;
+        await RecordAsync(created.Id, created.Code, ChangeLogActions.Created, null, created, ct);
+        return new CouponResult<AdminCouponDto>.Success(created);
     }
 
     /// <summary>RowVersion חובה. המכסה לא קטנה ממספר השימושים עד עכשיו.</summary>
@@ -118,6 +122,7 @@ public sealed class AdminCouponCommandService(
                 $"הקופון כבר שימש {coupon.UsedCount} פעמים. המכסה לא יכולה להיות קטנה מזה.");
         }
 
+        var before = await LoadAsync(id, ct);
         Apply(coupon, request);
         if (!await coupons.TrySaveChangesAsync(ct))
         {
@@ -125,7 +130,9 @@ public sealed class AdminCouponCommandService(
         }
 
         logger.LogInformation("Coupon {CouponId} updated", id);
-        return new CouponResult<AdminCouponDto>.Success((await LoadAsync(id, ct))!);
+        var updated = (await LoadAsync(id, ct))!;
+        await RecordAsync(id, updated.Code, ChangeLogActions.Updated, before, updated, ct);
+        return new CouponResult<AdminCouponDto>.Success(updated);
     }
 
     /// <summary>רק קופון שאף הזמנה לא השתמשה בו; סלים שבחרו בו מאבדים אותו.</summary>
@@ -150,6 +157,8 @@ public sealed class AdminCouponCommandService(
         }
 
         var deleted = (await LoadAsync(id, ct))!;
+        changeRecorder.Record(ChangeLogTypes.Coupon, id, deleted.Code, ChangeLogActions.Deleted,
+            FieldChanges.Between(Describe(deleted), null));
         coupons.Remove(coupon);
         if (!await coupons.TrySaveChangesAsync(ct))
         {
@@ -191,6 +200,32 @@ public sealed class AdminCouponCommandService(
             ? new CouponResult<AdminCouponDto>.Invalid(nameof(SaveCouponRequest.Code), CodeTakenMessage)
             : new CouponResult<AdminCouponDto>.Conflict(current);
     }
+
+    /// <summary>
+    /// רושם ביומן יצירה או עדכון שכבר נשמרו (D70): המזהה וקטגוריית הקופון ידועים רק אחרי השמירה, ולכן הרשומה נשמרת מיד
+    /// אחריה.
+    /// </summary>
+    private async Task RecordAsync(int id, string code, string action, AdminCouponDto? before, AdminCouponDto after,
+        CancellationToken ct)
+    {
+        changeRecorder.Record(ChangeLogTypes.Coupon, id, code, action,
+            FieldChanges.Between(before is null ? null : Describe(before), Describe(after)));
+        await changeRecorder.SaveAsync(ct);
+    }
+
+    /// <summary>הקופון כפי שהיומן מציג אותו (D70).</summary>
+    private static IReadOnlyList<(string Label, string? Value)> Describe(AdminCouponDto c) =>
+    [
+        ("קוד", c.Code),
+        ("סוג", c.Type == nameof(CouponType.Percent) ? "אחוז הנחה" : "סכום קבוע"),
+        ("ערך", FieldChanges.Number(c.Value)),
+        ("הזמנה מינימלית", FieldChanges.Number(c.MinOrderAmount)),
+        ("חל על", c.CategoryName ?? "כל החנות"),
+        ("מתאריך", FieldChanges.Date(c.ValidFrom)),
+        ("עד תאריך", FieldChanges.Date(c.ValidTo)),
+        ("מספר שימושים מרבי", c.UsageLimit?.ToString(System.Globalization.CultureInfo.InvariantCulture)),
+        ("פעיל", FieldChanges.YesNo(c.IsActive)),
+    ];
 
     /// <summary>הקופון כפי שהוא במסד עכשיו.</summary>
     private async Task<AdminCouponDto?> LoadAsync(int id, CancellationToken ct) =>

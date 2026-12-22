@@ -20,6 +20,7 @@ export const HISTORY_ACTIONS: Record<string, string> = {
   'Bulk.MoveCategory': 'העברה לקטגוריה',
   'Bulk.Hide': 'הסתרה',
   'Bulk.Show': 'הצגה',
+  'Bulk.Delete': 'מחיקה',
 };
 
 /** The field names in the log, in Hebrew (an unknown one is shown as it is). */
@@ -53,7 +54,15 @@ export const HISTORY_FIELDS: Record<string, string> = {
   Attributes: 'מאפיינים',
   Images: 'תמונות',
   Related: 'מוצרים משלימים',
+  // The bulk actions' values (AdminProductCommandService).
+  Percent: 'אחוז',
+  CategoryId: 'קטגוריה',
 };
+
+/** שם השדה בעברית. השרת כותב את המפתחות באות ראשונה קטנה (name, sku), ולכן ההשוואה בלי תלות באות הראשונה. */
+export function historyFieldLabel(field: string): string {
+  return HISTORY_FIELDS[field] ?? HISTORY_FIELDS[field.charAt(0).toUpperCase() + field.slice(1)] ?? field;
+}
 
 /**
  * "היסטוריה" (T-42 client, R7, F26): the product's changes in the last 90 days — who, when and which fields (before
@@ -76,7 +85,7 @@ export class HistoryTab {
   protected readonly entries = signal<ProductHistoryEntry[] | null>(null);
   protected readonly failed = signal(false);
   protected readonly actions = HISTORY_ACTIONS;
-  protected readonly fieldNames = HISTORY_FIELDS;
+  protected readonly fieldLabel = historyFieldLabel;
   protected readonly formatDateTime = formatDateTime;
 
   /** טוען את היומן בכל פעם שהמוצר או הגרסה שלו משתנים. */

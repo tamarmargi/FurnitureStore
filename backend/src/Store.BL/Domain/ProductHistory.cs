@@ -24,8 +24,28 @@ public static class ProductHistory
     public static string Serialize(IReadOnlyList<ProductChangeDto> changes, SaveProductRequest? snapshot) =>
         JsonSerializer.Serialize(new Entry(changes, snapshot), Json);
 
-    /// <summary>השינויים שברשומה. רשימה ריקה כשאין תוכן או שהוא לא בפורמט הזה.</summary>
-    public static IReadOnlyList<ProductChangeDto> ReadChanges(string? diffJson) => Read(diffJson)?.Changes ?? [];
+    /// <summary>The changes only, without the full version (cheaper to read in a long list).</summary>
+    private sealed record ChangesOnly(IReadOnlyList<ProductChangeDto>? Changes);
+
+    /// <summary>
+    /// השינויים שברשומה, בלי לבנות את הגרסה המלאה. רשימה ריקה כשאין תוכן או שהוא לא בפורמט הזה.
+    /// </summary>
+    public static IReadOnlyList<ProductChangeDto> ReadChanges(string? diffJson)
+    {
+        if (string.IsNullOrWhiteSpace(diffJson))
+        {
+            return [];
+        }
+
+        try
+        {
+            return JsonSerializer.Deserialize<ChangesOnly>(diffJson, Json)?.Changes ?? [];
+        }
+        catch (JsonException)
+        {
+            return [];
+        }
+    }
 
     /// <summary>הגרסה המלאה שברשומה, או null.</summary>
     public static SaveProductRequest? ReadSnapshot(string? diffJson) => Read(diffJson)?.Snapshot;

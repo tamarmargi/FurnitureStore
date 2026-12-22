@@ -168,6 +168,13 @@ export const adminRoutes: Routes = [
         loadComponent: () => import('./users/components/users-page/users-page').then((m) => m.UsersPage),
       },
       {
+        // R7, D70.
+        path: 'change-log',
+        title: 'יומן שינויים · ניהול',
+        loadComponent: () =>
+          import('./change-log/components/change-log-page/change-log-page').then((m) => m.ChangeLogPage),
+      },
+      {
         path: '**',
         title: 'העמוד לא נמצא · ניהול',
         loadComponent: () =>

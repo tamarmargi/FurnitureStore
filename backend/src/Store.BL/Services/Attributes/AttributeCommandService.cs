@@ -5,6 +5,7 @@ using Store.BL.Caching;
 using Store.BL.Domain;
 using Store.BL.Dtos.Attributes;
 using Store.BL.Results;
+using Store.BL.Services.ChangeLog;
 using Store.BL.Validation;
 using Store.DAL.Entities;
 using Store.DAL.Repositories;
@@ -36,6 +37,7 @@ public sealed class AttributeCommandService(
     ITransactionRunner transactions,
     ICatalogCache catalogCache,
     IValidator<SaveAttributeRequest> validator,
+    IChangeRecorder changeRecorder,
     ILogger<AttributeCommandService> logger) : IAttributeCommandService
 {
     /// <summary>השמירה נכשלה (RowVersion, או קוד או שם ערך שנתפסו באותו רגע): מבטל את הטרנזקציה.</summary>
@@ -70,9 +72,13 @@ public sealed class AttributeCommandService(
             if (code is null)
             {
                 attribute.Code = $"a{attribute.Id}";
-                await SaveOrAbortAsync(token);
             }
 
+            // The id (and the generated code) are known only now: the log entry joins the second save, same transaction.
+            changeRecorder.Record(ChangeLogTypes.Attribute, attribute.Id, attribute.Name, ChangeLogActions.Created,
+                FieldChanges.Between(null, Describe(AttributeQueryService.ToDetails(attribute, new Dictionary<int, int>(), 0, []))));
+            await SaveOrAbortAsync(token);
+            // After the last save, so the row version sent back is the current one.
             return new AttributeResult<AdminAttributeDto>.Success(
                 AttributeQueryService.ToDetails(attribute, new Dictionary<int, int>(), 0, []));
         }, ct);
@@ -146,6 +152,7 @@ public sealed class AttributeCommandService(
                 }
             }
 
+            var before = Describe(AttributeQueryService.ToDetails(attribute, optionUsage, productCount, linked));
             var renamed = new Dictionary<AttributeOption, string>();
             var added = new List<AttributeOption>();
             if (SyncOptions(attribute, request.Options ?? [], optionUsage, renamed, added) is { } invalid)
@@ -176,6 +183,8 @@ public sealed class AttributeCommandService(
                 attribute.Options.Add(option);
             }
 
+            changeRecorder.Record(ChangeLogTypes.Attribute, id, attribute.Name, ChangeLogActions.Updated,
+                FieldChanges.Between(before, Describe(AttributeQueryService.ToDetails(attribute, optionUsage, productCount, linked))));
             await SaveOrAbortAsync(token);
 
             var usageAfter = optionUsage.Where(u => attribute.Options.Any(o => o.Id == u.Key))
@@ -214,6 +223,8 @@ public sealed class AttributeCommandService(
                     $"{productCount} מוצרים משתמשים במאפיין, ולכן אי אפשר למחוק אותו. אפשר להסתיר אותו במקום.");
             }
 
+            changeRecorder.Record(ChangeLogTypes.Attribute, id, attribute.Name, ChangeLogActions.Deleted,
+                FieldChanges.Between(Describe(details), null));
             attributes.Remove(attribute);
             await SaveOrAbortAsync(token);
             return new AttributeResult<AdminAttributeDto>.Success(details);
@@ -360,4 +371,34 @@ public sealed class AttributeCommandService(
     private static byte[] RequireRowVersion(string? rowVersion) =>
         RowVersions.Decode(rowVersion) ??
         throw new Exceptions.ValidationException("RowVersion", "חסר RowVersion תקין. יש לטעון מחדש.");
+
+    /// <summary>
+    /// המאפיין כפי שהיומן מציג אותו (D70): השדות, רשימת הערכים לפי הסדר, ושורה לכל ערך עם הצבע או התמונה ואם הוא מוסתר.
+    /// </summary>
+    private static IReadOnlyList<(string Label, string? Value)> Describe(AdminAttributeDto a)
+    {
+        var fields = new List<(string Label, string? Value)>
+        {
+            ("שם", a.Name),
+            ("קוד", a.Code),
+            ("סוג", a.DataType switch
+            {
+                nameof(AttributeDataType.Option) => "בחירה מרשימה",
+                nameof(AttributeDataType.MultiOption) => "כמה ערכים מרשימה",
+                nameof(AttributeDataType.Number) => "מספר",
+                nameof(AttributeDataType.Boolean) => "כן/לא",
+                _ => "טקסט חופשי",
+            }),
+            ("יחידה", a.Unit),
+            ("פעיל", FieldChanges.YesNo(a.IsActive)),
+            ("ערכים", string.Join(", ", a.Options.Select(o => o.Label))),
+        };
+        foreach (var o in a.Options)
+        {
+            var look = o.HexColor is { } hex ? $"צבע {hex}" : o.SwatchUrl is not null ? "תמונת בד" : "בלי צבע";
+            fields.Add(($"ערך \"{o.Label}\"", o.IsActive ? look : $"{look} (מוסתר)"));
+        }
+
+        return fields;
+    }
 }

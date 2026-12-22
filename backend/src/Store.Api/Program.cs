@@ -19,6 +19,8 @@ builder.WebHost.ConfigureKestrel(options => options.AddServerHeader = false);
 builder.Services.AddStoreSecurity(builder.Configuration);
 
 builder.Services.AddControllers();
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<Store.BL.Services.ChangeLog.IAdminActor, Store.Api.Http.HttpAdminActor>();
 builder.Services.AddOpenApi();
 
 // כל שגיאה חוזרת כ-ProblemDetails אחיד. ה-traceId זהה ל-TraceId שבלוג, כדי שאפשר יהיה למצוא את השגיאה לפי צילום מסך.

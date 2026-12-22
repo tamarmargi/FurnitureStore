@@ -6,14 +6,19 @@ namespace Store.DAL.Configurations;
 
 internal sealed class AdminChangeLogConfiguration : IEntityTypeConfiguration<AdminChangeLog>
 {
-    /// <summary>יומן שינויים, עם אינדקס להיסטוריה של ישות אחת ולמחיקת רשומות ישנות מ-90 יום.</summary>
+    /// <summary>
+    /// יומן שינויים, עם אינדקסים להיסטוריה של ישות אחת, ליומן המרכזי (הכול או לפי סוג, מהחדש לישן) ולמחיקת רשומות ישנות
+    /// מ-90 יום.
+    /// </summary>
     public void Configure(EntityTypeBuilder<AdminChangeLog> builder)
     {
         builder.Property(l => l.EntityType).HasMaxLength(100).IsRequired();
         builder.Property(l => l.Action).HasMaxLength(50).IsRequired();
         builder.Property(l => l.ChangedBy).HasMaxLength(FieldLengths.UserName).IsRequired();
+        builder.Property(l => l.EntityName).HasMaxLength(FieldLengths.Name);
         builder.HasIndex(l => new { l.EntityType, l.EntityId, l.ChangedAt }).IsDescending(false, false, true);
         builder.HasIndex(l => l.ChangedAt);
+        builder.HasIndex(l => new { l.EntityType, l.ChangedAt });
     }
 }
 

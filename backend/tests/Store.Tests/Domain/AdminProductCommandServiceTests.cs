@@ -80,6 +80,8 @@ public sealed class AdminProductCommandServiceTests
         public Task<AdminChangeLog?> GetAsync(string entityType, int entityId, long id, CancellationToken ct) =>
             throw new NotSupportedException();
         public Task<int> PurgeAsync(DateTime beforeUtc, CancellationToken ct) => throw new NotSupportedException();
+        public Task<Page<ChangeLogRow>> QueryAsync(ChangeLogFilter filter, CancellationToken ct) => throw new NotSupportedException();
+        public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
     }
 
     /// <summary>עץ קטגוריות ריק.</summary>

@@ -6,6 +6,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Store.BL.Dtos.Account;
 using Store.BL.Results;
+using Store.BL.Services.ChangeLog;
 using Store.BL.Services.Email;
 using Store.BL.Validation;
 using Store.DAL.Entities;
@@ -54,6 +55,7 @@ public sealed class AdminUserService(
     ITransactionRunner transactions,
     IOptions<StoreOptions> storeOptions,
     IValidator<AddAdminUserRequest> addValidator,
+    IChangeRecorder changeRecorder,
     ILogger<AdminUserService> logger) : IAdminUserService
 {
     private const string AlreadyAdminMessage = "המייל הזה כבר שייך למנהל.";
@@ -76,11 +78,13 @@ public sealed class AdminUserService(
         var email = request.Email!.Trim();
 
         AdminUserResult result;
+        var resent = false;
         try
         {
             result = await transactions.RunAsync<AdminUserResult>(async _ =>
             {
                 transactions.ClearTracking();
+                resent = false;
                 if (await FindAdminAsync(currentUserId) is null)
                 {
                     return new AdminUserResult.Forbidden();
@@ -90,6 +94,7 @@ public sealed class AdminUserService(
                 if (user is not null && await userManager.IsInRoleAsync(user, AuthConstants.AdminRole))
                 {
                     // מנהל שעוד לא קבע סיסמה (למשל הקישור פג): שולחים את המייל שוב.
+                    resent = user.PasswordHash is null;
                     return user.PasswordHash is null
                         ? new AdminUserResult.Success(ToDto(user, currentUserId))
                         : new AdminUserResult.Invalid(nameof(request.Email), AlreadyAdminMessage);
@@ -125,6 +130,7 @@ public sealed class AdminUserService(
         if (result is AdminUserResult.Success success)
         {
             await QueueInviteAsync((await userManager.FindByIdAsync(success.User.Id.ToString()))!, currentUserId, ct);
+            await RecordAsync(success.User, resent ? ChangeLogActions.InviteResent : ChangeLogActions.Invited, ct);
         }
 
         return result;
@@ -150,7 +156,21 @@ public sealed class AdminUserService(
         }
 
         await QueueInviteAsync(user, currentUserId, ct);
-        return new AdminUserResult.Success(ToDto(user, currentUserId));
+        var dto = ToDto(user, currentUserId);
+        await RecordAsync(dto, ChangeLogActions.InviteResent, ct);
+        return new AdminUserResult.Success(dto);
+    }
+
+    /// <summary>
+    /// רושם ביומן פעולה על משתמש ניהול שכבר בוצעה (D70): השם והמייל שלו. ב-Identity השמירה נעשית בתוך הפעולה, ולכן
+    /// הרשומה נשמרת מיד אחריה.
+    /// </summary>
+    private async Task RecordAsync(AdminUserDto user, string action, CancellationToken ct)
+    {
+        IReadOnlyList<(string Label, string? Value)> fields = [("שם", user.FullName), ("מייל", user.Email)];
+        changeRecorder.Record(ChangeLogTypes.AdminUser, user.Id, user.FullName, action,
+            action == ChangeLogActions.Removed ? FieldChanges.Between(fields, null) : FieldChanges.Between(null, fields));
+        await changeRecorder.SaveAsync(ct);
     }
 
     /// <summary>מייל עם קישור לקביעת סיסמה (מנגנון איפוס הסיסמה, D21), לתור. בלוג רק מזהים.</summary>
@@ -209,9 +229,10 @@ public sealed class AdminUserService(
             return new AdminUserResult.Success(before);
         }, IsolationLevel.Serializable, ct);
 
-        if (result is AdminUserResult.Success)
+        if (result is AdminUserResult.Success removed)
         {
             logger.LogInformation("Admin role removed from user {UserId} by {AdminId}", userId, currentUserId);
+            await RecordAsync(removed.User, ChangeLogActions.Removed, ct);
         }
 
         return result;
@@ -239,7 +260,9 @@ public sealed class AdminUserService(
         Ensure(await userManager.SetLockoutEndDateAsync(user, null), "clear lockout");
         Ensure(await userManager.UpdateSecurityStampAsync(user), "refresh security stamp");
         logger.LogInformation("Admin {UserId} unlocked and signed out by {AdminId}", userId, currentUserId);
-        return new AdminUserResult.Success(ToDto(user, currentUserId));
+        var unlocked = ToDto(user, currentUserId);
+        await RecordAsync(unlocked, ChangeLogActions.Unlocked, ct);
+        return new AdminUserResult.Success(unlocked);
     }
 
     /// <summary>משתמש בתפקיד מנהל לפי מזהה, מהמסד, או null.</summary>

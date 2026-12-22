@@ -5,6 +5,7 @@ using Store.BL.Caching;
 using Store.BL.Domain;
 using Store.BL.Dtos.Attributes;
 using Store.BL.Results;
+using Store.BL.Services.ChangeLog;
 using Store.BL.Validation;
 using Store.DAL.Entities;
 using Store.DAL.Repositories;
@@ -30,6 +31,7 @@ public sealed class CategoryAttributeCommandService(
     ITransactionRunner transactions,
     ICatalogCache catalogCache,
     IValidator<UpdateCategoryAttributesRequest> validator,
+    IChangeRecorder changeRecorder,
     ILogger<CategoryAttributeCommandService> logger) : ICategoryAttributeCommandService
 {
     /// <summary>השמירה נכשלה (RowVersion): מבטל את הטרנזקציה.</summary>
@@ -108,6 +110,7 @@ public sealed class CategoryAttributeCommandService(
                     }
                 }
 
+                var before = DescribeBindings(category.CategoryAttributes, library);
                 foreach (var binding in replaced)
                 {
                     attributes.RemoveBinding(binding);
@@ -143,6 +146,11 @@ public sealed class CategoryAttributeCommandService(
                     binding.ShowInSpecs = r.ShowInSpecs;
                     binding.SortOrder = (i + 1) * 10;
                 }
+
+                // Removed bindings are only marked deleted and still sit in the collection until saved: leave them out.
+                changeRecorder.Record(ChangeLogTypes.CategoryAttributes, categoryId, category.Name, ChangeLogActions.Updated,
+                    FieldChanges.Between(before, DescribeBindings(
+                        category.CategoryAttributes.Where(b => attributeIds.Contains(b.AttributeId)), library)));
 
                 // השיוכים בטבלה אחרת; עדכון הזמן של הקטגוריה מקדם את ה-RowVersion שלה, כדי ששמירה מתחרה תזוהה.
                 category.UpdatedAt = DateTime.UtcNow;
@@ -217,4 +225,24 @@ public sealed class CategoryAttributeCommandService(
 
         return null;
     }
+
+    /// <summary>
+    /// השיוכים כפי שהיומן מציג אותם (D70): שורה לכל מאפיין, בשמו, עם ההגדרות שלו ומקומו בסדר. שיוך שהוסר נעלם מהרשימה.
+    /// </summary>
+    private static IReadOnlyList<(string Label, string? Value)> DescribeBindings(IEnumerable<CategoryAttribute> bindings,
+        IReadOnlyDictionary<int, CatalogAttribute> library) =>
+        bindings.OrderBy(b => b.SortOrder).Select((b, i) =>
+        {
+            // The name with the code: two attributes may share a name.
+            var name = library.TryGetValue(b.AttributeId, out var a) ? $"{a.Name} ({a.Code})" : $"מאפיין {b.AttributeId}";
+            var parts = new List<string>
+            {
+                b.Usage switch { AttributeUsage.Variant => "וריאציות", AttributeUsage.PriceOption => "אפשרות מחיר", _ => "מידע" },
+            };
+            if (b.IsRequired) parts.Add("חובה");
+            if (b.IsFilter) parts.Add("מסנן באתר");
+            if (b.ShowInSpecs) parts.Add("במפרט");
+            parts.Add($"מקום {i + 1}");
+            return (name, (string?)string.Join(", ", parts));
+        }).ToList();
 }

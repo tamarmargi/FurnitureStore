@@ -293,6 +293,7 @@ public sealed class AdminProductEditService(
                 {
                     EntityType = ProductHistory.EntityType,
                     EntityId = product.Id,
+                    EntityName = product.Name.Length > 200 ? product.Name[..200] : product.Name,
                     Action = action,
                     DiffJson = ProductHistory.Serialize(ProductHistory.Diff(before, snapshot), snapshot),
                     ChangedBy = actor,

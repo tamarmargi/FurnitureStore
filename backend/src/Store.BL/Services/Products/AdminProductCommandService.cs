@@ -103,6 +103,13 @@ public sealed class AdminProductCommandService(
         }
     }
 
+    /// <summary>מוסיף לרשומה את שם המוצר, כדי שהיומן המרכזי יציג אותו גם אחרי מחיקה או שינוי שם (D70).</summary>
+    private static AdminChangeLog Named(AdminChangeLog entry, string name)
+    {
+        entry.EntityName = name.Length > 200 ? name[..200] : name;
+        return entry;
+    }
+
     /// <summary>
     /// רשומה ביומן של המוצר: הפעולה (Bulk.ChangePrice וכו') והאחוז או הקטגוריה, בלי גרסה לשחזור (רק טופס העריכה שומר
     /// גרסה מלאה).
@@ -314,7 +321,7 @@ public sealed class AdminProductCommandService(
                 return new Attempt(Outcome.Invalid, product.Status, product.RowVersion, error);
             }
 
-            changeLog.Add(log());
+            changeLog.Add(Named(log(), product.Name));
             var saved = await products.TrySaveChangesAsync(ct);
             if (saved == ProductSaveResult.Saved)
             {
@@ -376,7 +383,7 @@ public sealed class AdminProductCommandService(
 
                 products.Remove(product);
                 // רשומה חדשה בכל ניסיון: ניסיון חוזר של ה-Execution Strategy לא מקבל אובייקט שכבר נשמר (עם Id).
-                changeLog.Add(log());
+                changeLog.Add(Named(log(), product.Name));
                 if (await products.TrySaveChangesAsync(token) != ProductSaveResult.Saved)
                 {
                     throw new SaveFailedException();

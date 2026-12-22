@@ -76,6 +76,8 @@ public static class DependencyInjection
         services.AddScoped<IDashboardQueryService, DashboardQueryService>();
         services.AddScoped<ILeadCommandService, LeadCommandService>();
         services.AddScoped<IAdminLeadQueryService, AdminLeadQueryService>();
+        services.AddScoped<Services.ChangeLog.IChangeRecorder, Services.ChangeLog.ChangeRecorder>();
+        services.AddScoped<Services.ChangeLog.IChangeLogQueryService, Services.ChangeLog.ChangeLogQueryService>();
         services.AddScoped<IAdminLeadCommandService, AdminLeadCommandService>();
         services.AddScoped<ICatalogQueryService, CatalogQueryService>();
         services.AddScoped<ISitemapService, SitemapService>();

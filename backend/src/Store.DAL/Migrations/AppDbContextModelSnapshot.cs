@@ -175,6 +175,10 @@ namespace Store.DAL.Migrations
                     b.Property<int>("EntityId")
                         .HasColumnType("int");
 
+                    b.Property<string>("EntityName")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
                     b.Property<string>("EntityType")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -183,6 +187,8 @@ namespace Store.DAL.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("ChangedAt");
+
+                    b.HasIndex("EntityType", "ChangedAt");
 
                     b.HasIndex("EntityType", "EntityId", "ChangedAt")
                         .IsDescending(false, false, true);

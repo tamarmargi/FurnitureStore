@@ -16,7 +16,7 @@
             <ul class="changes">
               @for (c of e.changes; track c.field) {
                 <li>
-                  <span class="field">{{ fieldNames[c.field] ?? c.field }}</span>
+                  <span class="field">{{ fieldLabel(c.field) }}</span>
                   @if (c.before !== null || c.after !== null) {
                     : <s>{{ c.before ?? '—' }}</s> ← {{ c.after ?? '—' }}
                   }

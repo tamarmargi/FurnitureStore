@@ -1,0 +1,88 @@
+<div class="head">
+  <h1>יומן שינויים</h1>
+</div>
+<p class="hint">כל השינויים בממשק הניהול ב-90 הימים האחרונים: מי שינה, מתי, ומה היה לפני ואחרי.</p>
+
+<div class="filters">
+  <label>
+    <span class="visually-hidden">סוג</span>
+    <select (change)="onType($any($event.target).value)">
+      <option value="" [selected]="!list.filters().type">כל הסוגים</option>
+      @for (t of types; track t.key) {
+        <option [value]="t.key" [selected]="list.filters().type === t.key">{{ t.label }}</option>
+      }
+    </select>
+  </label>
+  <label class="search">
+    <span class="visually-hidden">חיפוש לפי שם הפריט</span>
+    <input type="search" placeholder="שם הפריט" maxlength="100" [value]="searchText()" (input)="onSearch($any($event.target).value)" />
+  </label>
+  <label class="date">
+    <span>מתאריך</span>
+    <input type="date" [value]="list.filters().from ?? ''" [attr.max]="list.filters().to" (change)="onDate('from', $any($event.target).value)" />
+  </label>
+  <label class="date">
+    <span>עד תאריך</span>
+    <input type="date" [value]="list.filters().to ?? ''" [attr.min]="list.filters().from" (change)="onDate('to', $any($event.target).value)" />
+  </label>
+</div>
+
+@switch (list.status()) {
+  @case ('error') {
+    <div class="message" role="alert">
+      <p>לא הצלחנו לטעון את היומן.</p>
+      <button type="button" class="btn btn-primary" (click)="list.reload()">נסו שוב</button>
+    </div>
+  }
+  @default {
+    @if (list.result(); as result) {
+      @if (result.items.length) {
+        <ol class="log" [attr.aria-busy]="list.status() === 'loading'">
+          @for (e of result.items; track e.id) {
+            @let link = entryLink(e);
+            <li>
+              <div class="entry-head">
+                <span class="tag">{{ typeLabel(e.entityType) }}</span>
+                @if (link) {
+                  <a [routerLink]="link">{{ e.entityName ?? '#' + e.entityId }}</a>
+                } @else {
+                  <strong>{{ e.entityName ?? '#' + e.entityId }}</strong>
+                }
+                <span>· {{ actionLabel(e.action) }}</span>
+                <span class="who">{{ formatDateTime(e.changedAt) }} · {{ e.changedBy }}</span>
+              </div>
+              @if (e.changes.length) {
+                <ul class="changes">
+                  @for (c of e.changes; track $index) {
+                    <li>
+                      <span class="field">{{ fieldLabel(e, c.field) }}</span>:
+                      @if (c.before !== null) {
+                        <span class="visually-hidden">היה:</span>
+                        <s>{{ c.before }}</s>
+                        <span aria-hidden="true">←</span><span class="visually-hidden">שונה ל</span>
+                      }
+                      {{ c.after ?? '—' }}
+                    </li>
+                  }
+                </ul>
+              }
+            </li>
+          }
+        </ol>
+        @if (list.pageCount() > 1) {
+          <nav class="pager" aria-label="עמודים">
+            <button type="button" class="btn btn-outline" [disabled]="list.filters().page <= 1" (click)="goToPage(list.filters().page - 1)">הקודם</button>
+            <span>עמוד {{ list.filters().page }} מתוך {{ list.pageCount() }}</span>
+            <button type="button" class="btn btn-outline" [disabled]="list.filters().page >= list.pageCount()" (click)="goToPage(list.filters().page + 1)">הבא</button>
+          </nav>
+        }
+      } @else if (result.total > 0) {
+        <p class="message">טוען…</p>
+      } @else {
+        <p class="message">אין שינויים שמתאימים לסינון.</p>
+      }
+    } @else {
+      <p class="message">טוען…</p>
+    }
+  }
+}

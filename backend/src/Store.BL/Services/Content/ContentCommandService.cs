@@ -5,6 +5,7 @@ using Store.BL.Domain;
 using Store.BL.Dtos.Content;
 using Store.BL.Mapping;
 using Store.BL.Results;
+using Store.BL.Services.ChangeLog;
 using Store.BL.Validation;
 using Store.DAL.Entities;
 using Store.DAL.Repositories;
@@ -44,6 +45,7 @@ public sealed class ContentCommandService(
     IValidator<UpdateTopBarRequest> topBarValidator,
     IValidator<SaveBannerRequest> bannerValidator,
     IValidator<UpdateContentPageRequest> pageValidator,
+    IChangeRecorder changeRecorder,
     ILogger<ContentCommandService> logger) : IContentCommandService
 {
     /// <summary>שדות ריקים נשמרים ריקים; רווחים מסביב נמחקים; תמונות ריקות או כפולות מסוננות.</summary>
@@ -59,7 +61,8 @@ public sealed class ContentCommandService(
             (request.ShowroomImages ?? []).Select(u => u.Trim()).Distinct(StringComparer.Ordinal).ToList());
 
         return await SaveSettingAsync(SiteSettingValues.StoreDetailsKey, SiteSettingValues.Serialize(value),
-            request.RowVersion, actor, ContentMapping.ToStoreDetails, ct);
+            request.RowVersion, actor, ContentMapping.ToStoreDetails, ChangeLogTypes.StoreDetails, "פרטי החנות",
+            DescribeStoreDetails, ct);
     }
 
     /// <summary>ההודעות נשמרות לפי הסדר שנשלח, בלי רווחים מסביב; קישור ריק נשמר כ-null.</summary>
@@ -74,7 +77,7 @@ public sealed class ContentCommandService(
             .ToList());
 
         return await SaveSettingAsync(SiteSettingValues.TopBarKey, SiteSettingValues.Serialize(value),
-            request.RowVersion, actor, ContentMapping.ToTopBar, ct);
+            request.RowVersion, actor, ContentMapping.ToTopBar, ChangeLogTypes.TopBar, "פס עליון", DescribeTopBar, ct);
     }
 
     /// <summary>שומר ומנקה את ה-Cache, כדי שהבאנר יופיע מיד (אם הוא בתוך התאריכים).</summary>
@@ -92,7 +95,12 @@ public sealed class ContentCommandService(
 
         cache.Invalidate();
         logger.LogInformation("Banner {BannerId} created", banner.Id);
-        return ContentMapping.ToAdminBanner(banner, DateTime.UtcNow);
+        var created = ContentMapping.ToAdminBanner(banner, DateTime.UtcNow);
+        // The id is known only after saving: the log entry follows in its own save.
+        changeRecorder.Record(ChangeLogTypes.Banner, banner.Id, BannerName(created), ChangeLogActions.Created,
+            FieldChanges.Between(null, DescribeBanner(created)));
+        await changeRecorder.SaveAsync(ct);
+        return created;
     }
 
     /// <summary>RowVersion חובה בעדכון; RowVersion ישן מחזיר את הבאנר העדכני.</summary>
@@ -113,7 +121,11 @@ public sealed class ContentCommandService(
             return new ContentSaveResult<AdminBannerDto>.Conflict(ContentMapping.ToAdminBanner(banner, DateTime.UtcNow));
         }
 
+        var before = ContentMapping.ToAdminBanner(banner, DateTime.UtcNow);
         Apply(banner, request);
+        var after = ContentMapping.ToAdminBanner(banner, DateTime.UtcNow);
+        changeRecorder.Record(ChangeLogTypes.Banner, id, BannerName(after), ChangeLogActions.Updated,
+            FieldChanges.Between(DescribeBanner(before), DescribeBanner(after)));
         if (!await content.TrySaveChangesAsync(ct))
         {
             return await BannerConflictAsync(id, ct);
@@ -140,6 +152,8 @@ public sealed class ContentCommandService(
             return new ContentSaveResult<AdminBannerDto>.Conflict(deleted);
         }
 
+        changeRecorder.Record(ChangeLogTypes.Banner, id, BannerName(deleted), ChangeLogActions.Deleted,
+            FieldChanges.Between(DescribeBanner(deleted), null));
         content.RemoveBanner(banner);
         if (!await content.TrySaveChangesAsync(ct))
         {
@@ -172,11 +186,22 @@ public sealed class ContentCommandService(
             return new ContentSaveResult<AdminContentPageDto>.Conflict(ContentMapping.ToAdminPage(page));
         }
 
+        var before = DescribePage(page);
+        var oldHtml = page.Html;
         page.Title = request.Title!.Trim();
         page.Html = ContentRules.SanitizeHtml(request.Html);
         page.SeoTitle = string.IsNullOrWhiteSpace(request.SeoTitle) ? null : request.SeoTitle.Trim();
         page.SeoDescription = string.IsNullOrWhiteSpace(request.SeoDescription) ? null : request.SeoDescription.Trim();
         page.UpdatedBy = actor;
+        var pageChanges = FieldChanges.Between(before, DescribePage(page)).ToList();
+        if (page.Html != oldHtml)
+        {
+            // The text itself is too long for the log: only that it changed (and whether it is empty now).
+            pageChanges.Add(new Dtos.Products.ProductChangeDto("התוכן", oldHtml.Length == 0 ? "ריק" : "הגרסה הקודמת",
+                page.Html.Length == 0 ? "ריק" : "גרסה חדשה"));
+        }
+
+        changeRecorder.Record(ChangeLogTypes.ContentPage, page.Id, page.Title, ChangeLogActions.Updated, pageChanges);
 
         if (!await content.TrySaveChangesAsync(ct))
         {
@@ -196,7 +221,8 @@ public sealed class ContentCommandService(
     /// שמירה של הגדרה אחת: בלי RowVersion = שמירה ראשונה (409 אם כבר נשמרה); עם RowVersion = עדכון (409 אם השתנתה).
     /// </summary>
     private async Task<ContentSaveResult<T>> SaveSettingAsync<T>(string key, string json, string? rowVersion, string actor,
-        Func<SiteSettingRow?, T> map, CancellationToken ct)
+        Func<SiteSettingRow?, T> map, string logType, string logName,
+        Func<T, IReadOnlyList<(string Label, string? Value)>> describe, CancellationToken ct)
     {
         var setting = await content.FindSettingForUpdateAsync(key, ct);
         var expected = rowVersion is null ? null : RowVersions.Decode(rowVersion);
@@ -217,9 +243,11 @@ public sealed class ContentCommandService(
             return new ContentSaveResult<T>.Conflict(map(ToRow(setting)));
         }
 
+        var before = describe(map(setting.Value.Length == 0 ? null : ToRow(setting)));
         setting.Value = json;
         setting.UpdatedAt = DateTime.UtcNow;
         setting.UpdatedBy = actor;
+        changeRecorder.Record(logType, 0, logName, ChangeLogActions.Updated, FieldChanges.Between(before, describe(map(ToRow(setting)))));
 
         if (!await content.TrySaveChangesAsync(ct))
         {
@@ -230,6 +258,46 @@ public sealed class ContentCommandService(
         cache.Invalidate();
         return new ContentSaveResult<T>.Success(map(ToRow(setting)));
     }
+
+    /// <summary>פרטי החנות כפי שהיומן מציג אותם (D70); תמונות האולם לפי שם הקובץ, בסדר שלהן.</summary>
+    private static IReadOnlyList<(string Label, string? Value)> DescribeStoreDetails(StoreDetailsDto d) =>
+    [
+        ("כתובת", d.Address),
+        ("טלפון", d.Phone),
+        ("שעות פתיחה", d.OpeningHours.Replace('\n', ' ')),
+        ("תמונות האולם", string.Join(", ", d.ShowroomImages.Select(u => u[(u.LastIndexOf('/') + 1)..]))),
+    ];
+
+    /// <summary>הפס העליון כפי שהיומן מציג אותו: שורה לכל הודעה לפי מקומה, עם הקישור ואם היא מוסתרת.</summary>
+    private static IReadOnlyList<(string Label, string? Value)> DescribeTopBar(TopBarDto bar) =>
+        bar.Messages.Select((m, i) => ($"הודעה {i + 1}",
+            (string?)$"{m.Text}{(m.LinkUrl is null ? "" : $" → {m.LinkUrl}")}{(m.IsActive ? "" : " (מוסתרת)")}")).ToList();
+
+    /// <summary>באנר כפי שהיומן מציג אותו.</summary>
+    private static IReadOnlyList<(string Label, string? Value)> DescribeBanner(AdminBannerDto b) =>
+    [
+        ("כותרת", b.Title),
+        ("טקסט", b.Text),
+        ("טקסט הכפתור", b.ButtonText),
+        ("קישור", b.LinkUrl),
+        ("תמונה למחשב", b.DesktopImageUrl),
+        ("תמונה למובייל", b.MobileImageUrl),
+        ("מתאריך", FieldChanges.Date(b.StartsOn)),
+        ("עד תאריך", FieldChanges.Date(b.EndsOn)),
+        ("מקום בסדר", b.SortOrder.ToString(System.Globalization.CultureInfo.InvariantCulture)),
+        ("פעיל", FieldChanges.YesNo(b.IsActive)),
+    ];
+
+    /// <summary>השם של באנר ביומן: הכותרת, או "באנר ללא כותרת".</summary>
+    private static string BannerName(AdminBannerDto b) => string.IsNullOrWhiteSpace(b.Title) ? "באנר ללא כותרת" : b.Title;
+
+    /// <summary>עמוד תוכן כפי שהיומן מציג אותו (התוכן עצמו נבדק בנפרד).</summary>
+    private static IReadOnlyList<(string Label, string? Value)> DescribePage(ContentPage page) =>
+    [
+        ("כותרת", page.Title),
+        ("כותרת לגוגל", page.SeoTitle),
+        ("תיאור לגוגל", page.SeoDescription),
+    ];
 
     /// <summary>מעתיק את שדות הבקשה לבאנר. התאריכים לפי שעון ישראל: מתחילת יום ההתחלה ועד סוף יום הסיום.</summary>
     private static void Apply(Banner banner, SaveBannerRequest request)
