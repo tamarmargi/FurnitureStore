@@ -134,6 +134,20 @@ export const adminRoutes: Routes = [
         ],
       },
       {
+        path: 'coupons',
+        title: 'קופונים · ניהול',
+        loadComponent: () => import('./coupons/components/coupons-page/coupons-page').then((m) => m.CouponsPage),
+        children: [
+          {
+            // "new" (with ?copy= to duplicate) or a coupon id (T-47 client, D65).
+            path: ':id',
+            title: 'קופון · ניהול',
+            canDeactivate: [unsavedChangesGuard],
+            loadComponent: () => import('./coupons/components/coupon-panel/coupon-panel').then((m) => m.CouponPanel),
+          },
+        ],
+      },
+      {
         path: '**',
         title: 'העמוד לא נמצא · ניהול',
         loadComponent: () =>

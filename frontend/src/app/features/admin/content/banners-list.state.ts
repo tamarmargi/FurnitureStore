@@ -4,7 +4,7 @@ import { catchError, concatMap, finalize, from, map, of, Subject, switchMap, tap
 import { AdminBanner, SaveBannerRequest } from '../../../models/admin-content.model';
 import { AdminContentApiService } from '../../../services/admin-content-api.service';
 import { moveItem } from '../../../shared/move-item';
-import { conflictCurrent, errorMessage } from './content-forms';
+import { conflictCurrent, errorMessage } from '../admin-forms';
 
 /** The gap between banners' sort numbers, so a new banner can go last without renumbering. */
 export const SORT_STEP = 10;

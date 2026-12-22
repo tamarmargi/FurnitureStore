@@ -21,7 +21,7 @@ import { Icon } from '../../../../../shared/components/icon/icon';
 import { HasUnsavedChanges } from '../../../../../shared/unsaved-changes.guard';
 import { formatDateTime } from '../../../orders/order-labels';
 import { BannersListState } from '../../banners-list.state';
-import { conflictCurrent, DraftForm, errorMessage, isSafeUrl, orNull } from '../../content-forms';
+import { conflictCurrent, DraftForm, errorMessage, isSafeUrl, orNull } from '../../../admin-forms';
 import { ImageField } from '../image-field/image-field';
 
 /** The banner in the form (empty text = none). */

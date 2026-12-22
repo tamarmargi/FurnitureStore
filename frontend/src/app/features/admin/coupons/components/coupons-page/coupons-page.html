@@ -1,0 +1,83 @@
+<div class="head">
+  <h1>קופונים</h1>
+  <a class="btn btn-primary" routerLink="new" queryParamsHandling="preserve">+ קופון חדש</a>
+</div>
+<p class="hint">
+  קופון לא חל על מוצרים שכבר במבצע, ולא על דמי המשלוח. קופון שכבר שימש בהזמנה אי אפשר למחוק, רק להשבית.
+</p>
+
+<nav class="tabs" aria-label="מצב הקופונים">
+  @for (tab of tabs; track tab.label) {
+    <a
+      [routerLink]="[]"
+      [queryParams]="{ state: tab.key, page: null }"
+      queryParamsHandling="merge"
+      [class.on]="list.filters().state === tab.key"
+      [attr.aria-current]="list.filters().state === tab.key ? 'page' : null"
+      >{{ tab.label }}</a
+    >
+  }
+</nav>
+
+<label class="search">
+  <span class="visually-hidden">חיפוש לפי תחילת הקוד</span>
+  <input type="search" dir="ltr" placeholder="חיפוש קוד" maxlength="30" [value]="list.filters().q ?? ''" (input)="onSearch($any($event.target).value)" />
+</label>
+
+@switch (list.status()) {
+  @case ('error') {
+    <div class="message" role="alert">
+      <p>לא הצלחנו לטעון את הקופונים.</p>
+      <button type="button" class="btn btn-primary" (click)="list.reload()">נסו שוב</button>
+    </div>
+  }
+  @default {
+    @if (list.result(); as result) {
+      @if (result.items.length) {
+        <table [attr.aria-busy]="list.status() === 'loading'">
+          <thead>
+            <tr>
+              <th scope="col">קוד</th>
+              <th scope="col">הנחה</th>
+              <th scope="col">חל על</th>
+              <th scope="col">מינימום</th>
+              <th scope="col">תוקף</th>
+              <th scope="col" class="n">שימושים</th>
+              <th scope="col">מצב</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (c of result.items; track c.id) {
+              <tr [class.off]="c.state !== 'Active'">
+                <th scope="row">
+                  <a dir="ltr" [routerLink]="[c.id]" routerLinkActive="open" queryParamsHandling="preserve">{{ c.code }}</a>
+                </th>
+                <td>{{ discountText(c) }}</td>
+                <td>{{ c.categoryName ?? 'כל החנות' }}</td>
+                <td>{{ c.minOrderAmount ? c.minOrderAmount.toLocaleString('he-IL') + ' ₪' : '—' }}</td>
+                <td>{{ validityText(c) }}</td>
+                <td class="n">{{ usageText(c) }}</td>
+                <td><span class="tag" [class.live]="c.state === 'Active'">{{ stateLabels[c.state] }}</span></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+        @if (list.pageCount() > 1) {
+          <nav class="pager" aria-label="עמודים">
+            <button type="button" class="btn btn-outline" [disabled]="list.filters().page <= 1" (click)="goToPage(list.filters().page - 1)">הקודם</button>
+            <span>עמוד {{ list.filters().page }} מתוך {{ list.pageCount() }}</span>
+            <button type="button" class="btn btn-outline" [disabled]="list.filters().page >= list.pageCount()" (click)="goToPage(list.filters().page + 1)">הבא</button>
+          </nav>
+        }
+      } @else if (list.filters().q || list.filters().state) {
+        <p class="message">אין קופונים שמתאימים לסינון.</p>
+      } @else {
+        <p class="message">אין עדיין קופונים. צרו את הראשון.</p>
+      }
+    } @else {
+      <p class="message">טוען…</p>
+    }
+  }
+}
+
+<router-outlet />

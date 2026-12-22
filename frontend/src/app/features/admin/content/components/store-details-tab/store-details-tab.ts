@@ -6,7 +6,7 @@ import { AdminImagesApiService } from '../../../../../services/admin-images-api.
 import { moveItem } from '../../../../../shared/move-item';
 import { HasUnsavedChanges } from '../../../../../shared/unsaved-changes.guard';
 import { formatDateTime } from '../../../orders/order-labels';
-import { conflictCurrent, DraftForm, errorMessage, focusMoved, isSafeUrl } from '../../content-forms';
+import { conflictCurrent, DraftForm, errorMessage, focusMoved, isSafeUrl } from '../../../admin-forms';
 import { MAX_IMAGE_BYTES } from '../image-field/image-field';
 
 /** The most showroom pictures the server keeps. */

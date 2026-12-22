@@ -15,7 +15,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { DomSanitizer } from '@angular/platform-browser';
-import { isSafeUrl } from '../../content-forms';
+import { isSafeUrl } from '../../../admin-forms';
 
 /** A toolbar button: a formatting command, a block type to turn the current paragraph into, or a link action. */
 export interface EditorTool {

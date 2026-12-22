@@ -1,0 +1,130 @@
+<dialog #dialog class="panel" aria-labelledby="coupon-title" (cancel)="onCancel($event)" (close)="onClosed()">
+  <header class="top">
+    <h2 id="coupon-title">{{ isNew() ? 'קופון חדש' : 'קופון ' + (saved()?.code ?? '') }}</h2>
+    <button type="button" class="close" aria-label="סגירה" [disabled]="saving()" (click)="close()"><app-icon name="close" /></button>
+  </header>
+
+  <div class="body">
+    @switch (status()) {
+      @case ('loading') {
+        <p class="muted">טוען…</p>
+      }
+      @case ('notFound') {
+        <p class="muted">הקופון לא נמצא. ייתכן שנמחק.</p>
+      }
+      @case ('error') {
+        <p class="muted" role="alert">לא הצלחנו לטעון את הקופון.</p>
+      }
+      @default {
+        @let d = form.draft();
+        @let s = saved();
+        @if (s) {
+          <p class="muted small">
+            {{ stateLabels[s.state] }} · שימושים: {{ s.usedCount }}{{ s.usageLimit ? ' מתוך ' + s.usageLimit : '' }} ·
+            עודכן {{ formatDateTime(s.updatedAt) }}
+            @if (form.dirty()) {
+              · <span class="unsaved">יש שינויים שלא נשמרו</span>
+            }
+          </p>
+        } @else if (copiedFrom(); as from) {
+          <p class="muted small">עותק של <span dir="ltr">{{ from }}</span> — צריך קוד חדש.</p>
+        }
+        @if (conflict(); as current) {
+          <div class="conflict" role="alert">
+            <p>
+              הקופון נשמר בינתיים במקום אחר ({{ formatDateTime(current.updatedAt) }}). השינויים שלך עדיין כאן ולא נשמרו;
+              כדי לשמור צריך קודם לטעון את הגרסה העדכנית.
+            </p>
+            <button type="button" class="btn btn-outline" (click)="loadCurrent()">טעינת הגרסה העדכנית (השינויים שלי יימחקו)</button>
+          </div>
+        }
+        @if (error(); as e) {
+          <p class="error" role="alert">{{ e }}</p>
+        }
+
+        <fieldset class="lock" [disabled]="saving()">
+          @let bad = errorField();
+          <div class="code-row">
+            <label class="field">
+              <span>קוד</span>
+              <input id="coupon-Code" type="text" dir="ltr" class="code" maxlength="30" autocomplete="off" spellcheck="false" aria-describedby="coupon-code-hint" [attr.aria-invalid]="bad === 'Code' || null" [value]="d.code" (input)="form.patch({ code: $any($event.target).value })" />
+            </label>
+            <button type="button" class="btn btn-outline small" (click)="generate()">קוד אקראי</button>
+          </div>
+          <p class="hint" id="coupon-code-hint">4 עד 30 אותיות באנגלית, ספרות ומקפים (לא בהתחלה, לא בסוף ולא שניים ברצף). הלקוח מקליד אותו בסל.</p>
+
+          <fieldset class="group">
+            <legend>הנחה</legend>
+            <div class="types">
+              @for (t of types; track t.key) {
+                <label class="inline">
+                  <input type="radio" name="coupon-type" [checked]="d.type === t.key" (change)="form.patch({ type: t.key })" />
+                  {{ t.label }}
+                </label>
+              }
+            </div>
+            <label class="field">
+              <span>{{ d.type === 'Percent' ? 'אחוז (1–90)' : 'סכום בש״ח' }}</span>
+              <input id="coupon-Value" type="number" inputmode="decimal" min="1" [attr.max]="d.type === 'Percent' ? 90 : 100000" step="any" [attr.aria-invalid]="bad === 'Value' || null" [value]="d.value" (input)="form.patch({ value: $any($event.target).value })" />
+            </label>
+          </fieldset>
+
+          <div class="grid">
+            <label class="field">
+              <span>חל על</span>
+              <select id="coupon-CategoryId" aria-describedby="coupon-category-hint" [disabled]="categoriesFailed()" [attr.aria-invalid]="bad === 'CategoryId' || null" (change)="form.patch({ categoryId: $any($event.target).value ? +$any($event.target).value : null })">
+                <option value="" [selected]="d.categoryId === null">כל החנות</option>
+                @for (c of categoryOptions(); track c.id) {
+                  <option [value]="c.id" [selected]="d.categoryId === c.id">{{ c.label }}</option>
+                }
+              </select>
+              @if (categoriesFailed()) {
+                <span class="hint warn" id="coupon-category-hint">לא הצלחנו לטעון את הקטגוריות, ולכן אי אפשר לשנות אותן עכשיו. הבחירה השמורה נשארת.</span>
+              } @else if (categories() === null) {
+                <span class="hint" id="coupon-category-hint">טוען קטגוריות…</span>
+              } @else {
+                <span class="hint" id="coupon-category-hint">קטגוריה כוללת גם את תתי-הקטגוריות שלה.</span>
+              }
+            </label>
+            <label class="field">
+              <span>הזמנה מינימלית בש״ח (רשות)</span>
+              <input id="coupon-MinOrderAmount" type="number" inputmode="decimal" min="1" step="any" aria-describedby="coupon-min-hint" [attr.aria-invalid]="bad === 'MinOrderAmount' || null" [value]="d.minOrderAmount" (input)="form.patch({ minOrderAmount: $any($event.target).value })" />
+              <span class="hint" id="coupon-min-hint">לפי כל הסל, לפני משלוח.</span>
+            </label>
+            <label class="field">
+              <span>בתוקף מתאריך</span>
+              <input id="coupon-ValidFrom" type="date" min="2020-01-01" max="2100-12-31" [attr.aria-invalid]="bad === 'ValidFrom' || null" [value]="d.validFrom" (input)="form.patch({ validFrom: $any($event.target).value })" />
+            </label>
+            <label class="field">
+              <span>עד תאריך (כולל)</span>
+              <input id="coupon-ValidTo" type="date" max="2100-12-31" [attr.min]="d.validFrom || '2020-01-01'" [attr.aria-invalid]="bad === 'ValidTo' || null" [value]="d.validTo" (input)="form.patch({ validTo: $any($event.target).value })" />
+            </label>
+            <label class="field">
+              <span>מספר שימושים מרבי (רשות)</span>
+              <input id="coupon-UsageLimit" type="number" inputmode="numeric" min="1" step="1" aria-describedby="coupon-limit-hint" [attr.aria-invalid]="bad === 'UsageLimit' || null" [value]="d.usageLimit" (input)="form.patch({ usageLimit: $any($event.target).value })" />
+              <span class="hint" id="coupon-limit-hint">ריק = בלי הגבלה.</span>
+            </label>
+          </div>
+          <label class="inline">
+            <input type="checkbox" [checked]="d.isActive" (change)="form.patch({ isActive: $any($event.target).checked })" />
+            פעיל
+          </label>
+        </fieldset>
+
+        <div class="buttons">
+          <button type="button" class="btn btn-primary" [disabled]="saving() || !!conflict() || (!isNew() && !form.dirty())" (click)="save()">
+            {{ saving() ? 'שומר…' : isNew() ? 'יצירה' : 'שמירה' }}
+          </button>
+          @if (s) {
+            <button type="button" class="btn btn-outline" [disabled]="saving()" (click)="duplicate()">שכפול</button>
+            @if (s.orderCount > 0) {
+              <span class="hint">שימש ב-{{ s.orderCount }} הזמנות, ולכן אפשר רק להשבית (בתיבה "פעיל").</span>
+            } @else {
+              <button type="button" class="btn btn-outline danger" [disabled]="saving()" (click)="remove()">מחיקת הקופון</button>
+            }
+          }
+        </div>
+      }
+    }
+  </div>
+</dialog>

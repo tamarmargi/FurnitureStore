@@ -1,6 +1,6 @@
 import { DOCUMENT } from '@angular/common';
 import { afterNextRender, computed, DestroyRef, inject, Injector, signal, WritableSignal } from '@angular/core';
-import { ApiError } from '../../../core/api-error';
+import { ApiError } from '../../core/api-error';
 
 /**
  * A form's working copy and the copy last loaded or saved, to tell whether there are unsaved changes; while there

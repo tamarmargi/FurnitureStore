@@ -5,7 +5,7 @@ import { AdminContentApiService } from '../../../../../services/admin-content-ap
 import { moveItem } from '../../../../../shared/move-item';
 import { HasUnsavedChanges } from '../../../../../shared/unsaved-changes.guard';
 import { formatDateTime } from '../../../orders/order-labels';
-import { conflictCurrent, DraftForm, errorMessage, focusMoved, isSafeUrl, orNull } from '../../content-forms';
+import { conflictCurrent, DraftForm, errorMessage, focusMoved, isSafeUrl, orNull } from '../../../admin-forms';
 
 /** The most messages the server keeps, and the longest message. */
 export const MAX_TOP_BAR_MESSAGES = 10;

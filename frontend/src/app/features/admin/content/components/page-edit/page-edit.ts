@@ -9,7 +9,7 @@ import { AdminContentPage } from '../../../../../models/admin-content.model';
 import { AdminContentApiService } from '../../../../../services/admin-content-api.service';
 import { HasUnsavedChanges } from '../../../../../shared/unsaved-changes.guard';
 import { formatDateTime } from '../../../orders/order-labels';
-import { conflictCurrent, DraftForm, errorMessage, orNull } from '../../content-forms';
+import { conflictCurrent, DraftForm, errorMessage, orNull } from '../../../admin-forms';
 import { RichTextEditor } from '../rich-text-editor/rich-text-editor';
 
 /** The page in the form. */

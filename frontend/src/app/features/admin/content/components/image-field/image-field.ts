@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, input, output, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AdminImagesApiService, ImageFolder } from '../../../../../services/admin-images-api.service';
-import { errorMessage } from '../../content-forms';
+import { errorMessage } from '../../../admin-forms';
 
 /** The largest image the server accepts (D40). */
 export const MAX_IMAGE_BYTES = 20 * 1024 * 1024;

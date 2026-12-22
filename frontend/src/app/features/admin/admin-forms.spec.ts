@@ -1,5 +1,5 @@
-import { ApiError } from '../../../core/api-error';
-import { conflictCurrent, errorMessage, isSafeUrl, orNull } from './content-forms';
+import { ApiError } from '../../core/api-error';
+import { conflictCurrent, errorMessage, isSafeUrl, orNull } from './admin-forms';
 
 describe('content form helpers', () => {
   it('accepts https links and site paths only, like the server', () => {

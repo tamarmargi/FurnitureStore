@@ -3,7 +3,7 @@ import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AdminBanner } from '../../../../../models/admin-content.model';
 import { formatDate, todayInIsrael } from '../../../orders/order-labels';
 import { BannersListState } from '../../banners-list.state';
-import { focusMoved } from '../../content-forms';
+import { focusMoved } from '../../../admin-forms';
 
 /** מצב הבאנר במילים: מוצג עכשיו, כבוי, עוד לא התחיל או הסתיים (לפי התאריך של היום בישראל). */
 export function bannerState(b: AdminBanner, today = todayInIsrael()): { label: string; live: boolean } {
