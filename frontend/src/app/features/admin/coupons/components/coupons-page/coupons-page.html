@@ -21,7 +21,7 @@
 
 <label class="search">
   <span class="visually-hidden">חיפוש לפי תחילת הקוד</span>
-  <input type="search" dir="ltr" placeholder="חיפוש קוד" maxlength="30" [value]="list.filters().q ?? ''" (input)="onSearch($any($event.target).value)" />
+  <input type="search" dir="ltr" placeholder="חיפוש קוד" maxlength="30" [value]="searchText()" (input)="onSearch($any($event.target).value)" />
 </label>
 
 @switch (list.status()) {

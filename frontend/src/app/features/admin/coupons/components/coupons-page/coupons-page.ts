@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { debounceTime, filter, map, Subject } from 'rxjs';
+import { searchBox } from '../../../admin-forms';
 import { SEARCH_DEBOUNCE_MS } from '../../../orders/components/orders-page/orders-page';
 import { COUPON_STATE_LABELS, COUPON_TABS, discountText, usageText, validityText } from '../../coupon-labels';
 import { CouponsListState } from '../../coupons-list.state';
@@ -28,6 +29,8 @@ export class CouponsPage {
   protected readonly validityText = validityText;
   protected readonly usageText = usageText;
   private readonly searches = new Subject<string>();
+  /** The search box's text as typed (the address, in capitals, updates it only when they differ). */
+  protected readonly searchText = searchBox(() => this.list.filters().q, (text) => text.trim().toUpperCase() || null);
 
   /** מחפש אחרי הפסקה קצרה בהקלדה, כדי לשלוח בקשה אחת. */
   constructor() {
@@ -43,6 +46,7 @@ export class CouponsPage {
 
   /** שולח את טקסט החיפוש לחיפוש המושהה. */
   protected onSearch(value: string): void {
+    this.searchText.set(value);
     this.searches.next(value);
   }
 

@@ -1,5 +1,5 @@
 import { DOCUMENT } from '@angular/common';
-import { afterNextRender, computed, DestroyRef, inject, Injector, signal, WritableSignal } from '@angular/core';
+import { afterNextRender, computed, DestroyRef, effect, inject, Injector, signal, untracked, WritableSignal } from '@angular/core';
 import { ApiError } from '../../core/api-error';
 
 /**
@@ -74,6 +74,22 @@ export function focusMoved(host: HTMLElement, injector: Injector, index: number,
     },
     { injector },
   );
+}
+
+/**
+ * הטקסט של תיבת חיפוש שקשורה לכתובת, בלי לכתוב לתוכה בזמן הקלדה: מתעדכן מהכתובת רק כשהחיפוש שם שונה ממה שהוקלד
+ * (אחרי normalize), למשל ב-Back או בניקוי הסינון — כך רווח בסוף ("דנה ") לא נמחק אחרי ההשהיה. ליצור בשדה של קומפוננטה.
+ */
+export function searchBox(
+  source: () => string | null,
+  normalize: (text: string) => string | null = (text) => text.trim() || null,
+): WritableSignal<string> {
+  const text = signal(untracked(source) ?? '');
+  effect(() => {
+    const q = source();
+    if (untracked(() => normalize(text())) !== q) text.set(q ?? '');
+  });
+  return text;
 }
 
 /** מחרוזת ריקה (אחרי ניקוי רווחים) הופכת ל-null, לשדות רשות. */

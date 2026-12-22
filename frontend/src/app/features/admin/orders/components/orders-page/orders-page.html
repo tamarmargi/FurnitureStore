@@ -21,7 +21,7 @@
       type="search"
       placeholder="מס׳ הזמנה, טלפון או שם"
       maxlength="100"
-      [value]="list.filters().q ?? ''"
+      [value]="searchText()"
       (input)="onSearch($any($event.target).value)"
     />
   </label>

@@ -1,0 +1,44 @@
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  select {
+    min-height: 44px;
+    padding: 8px 12px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--white);
+    font: inherit;
+  }
+}
+
+.phone {
+  display: block;
+  color: var(--mut);
+  font-size: 13px;
+  font-weight: 400;
+  text-align: end;
+}
+
+.about {
+  display: grid;
+  gap: 2px;
+  max-width: 420px;
+  .muted {
+    color: var(--mut);
+    font-size: 13px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.tag.spam {
+  margin-inline-start: 4px;
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+
+.note {
+  margin-inline-start: 4px;
+}

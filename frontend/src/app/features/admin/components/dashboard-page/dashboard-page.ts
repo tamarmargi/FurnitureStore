@@ -123,7 +123,8 @@ export function cardsOf(s: DashboardStats): DashboardCard[] {
       query: { tab: 'waiting' },
     },
     { label: 'הובלות היום', value: count(s.deliveriesToday), alert: false },
-    { label: 'פניות חדשות', value: count(s.newLeads), alert: false },
+    // The count leaves out suspected spam, and so does the list it opens.
+    { label: 'פניות חדשות', value: count(s.newLeads), alert: false, link: '/admin/leads', query: { spam: 'false' } },
     {
       label: 'תשלומים לבדיקה',
       value: count(s.paymentsNeedingAttention),

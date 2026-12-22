@@ -5,6 +5,7 @@ import { debounceTime, filter, map, Subject } from 'rxjs';
 import { ApiError } from '../../../../../core/api-error';
 import { AdminOrderListItem, BulkUpdateResult, OrderStatusName } from '../../../../../models/admin-order.model';
 import { ShekelPipe } from '../../../../../shared/pipes/shekel.pipe';
+import { searchBox } from '../../../admin-forms';
 import {
   BULK_STATUSES,
   formatDate,
@@ -55,6 +56,8 @@ export class OrdersPage {
   ];
 
   private readonly searches = new Subject<string>();
+  /** The search box's text as typed (the address updates it only when they differ). */
+  protected readonly searchText = searchBox(() => this.list.filters().q);
   protected readonly bulkStatus = signal<OrderStatusName>(BULK_STATUSES[0]);
   protected readonly bulkBusy = signal(false);
   protected readonly bulkResult = signal<BulkUpdateResult | null>(null);
@@ -119,6 +122,7 @@ export class OrdersPage {
 
   /** שולח את טקסט החיפוש (אחרי ההמתנה). */
   protected onSearch(value: string): void {
+    this.searchText.set(value);
     this.searches.next(value);
   }
 

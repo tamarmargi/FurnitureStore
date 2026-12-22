@@ -148,6 +148,20 @@ export const adminRoutes: Routes = [
         ],
       },
       {
+        path: 'leads',
+        title: 'פניות · ניהול',
+        loadComponent: () => import('./leads/components/leads-page/leads-page').then((m) => m.LeadsPage),
+        children: [
+          {
+            // A lead id (T-24 admin client, D66).
+            path: ':id',
+            title: 'פנייה · ניהול',
+            canDeactivate: [unsavedChangesGuard],
+            loadComponent: () => import('./leads/components/lead-panel/lead-panel').then((m) => m.LeadPanel),
+          },
+        ],
+      },
+      {
         path: '**',
         title: 'העמוד לא נמצא · ניהול',
         loadComponent: () =>

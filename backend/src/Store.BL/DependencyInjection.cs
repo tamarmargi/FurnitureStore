@@ -75,6 +75,8 @@ public static class DependencyInjection
         services.AddSingleton<IContentCache, MemoryContentCache>();
         services.AddScoped<IDashboardQueryService, DashboardQueryService>();
         services.AddScoped<ILeadCommandService, LeadCommandService>();
+        services.AddScoped<IAdminLeadQueryService, AdminLeadQueryService>();
+        services.AddScoped<IAdminLeadCommandService, AdminLeadCommandService>();
         services.AddScoped<ICatalogQueryService, CatalogQueryService>();
         services.AddScoped<ISitemapService, SitemapService>();
         services.AddScoped<ICartQueryService, CartQueryService>();

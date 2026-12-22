@@ -1,0 +1,114 @@
+<div class="head">
+  <h1>פניות</h1>
+</div>
+<p class="hint">שאלות על מוצרים, בקשות להצעת מחיר ופניות מטופס צור קשר. פנייה שנחשדה כספאם מסומנת בתגית.</p>
+
+<nav class="tabs" aria-label="סטטוס הפניות">
+  @for (tab of tabs; track tab.key) {
+    <a
+      [routerLink]="[]"
+      [queryParams]="{ tab: tab.key === tabs[0].key ? null : tab.key, page: null }"
+      queryParamsHandling="merge"
+      [class.on]="list.filters().tab === tab.key"
+      [attr.aria-current]="list.filters().tab === tab.key ? 'page' : null"
+      >{{ tab.label }}</a
+    >
+  }
+</nav>
+
+@if (list.filters().noSpam) {
+  <p class="hint">
+    מוצגות רק פניות שלא נחשדו כספאם (כמו בספירה בלוח הבקרה).
+    <a [routerLink]="[]" [queryParams]="{ spam: null, page: null }" queryParamsHandling="merge">להצגת כל הפניות</a>
+  </p>
+}
+
+<div class="filters">
+  <label class="search">
+    <span class="visually-hidden">חיפוש לפי טלפון או שם</span>
+    <input type="search" placeholder="טלפון או שם" maxlength="50" [value]="searchText()" (input)="onSearch($any($event.target).value)" />
+  </label>
+  <label>
+    <span class="visually-hidden">סוג הפנייה</span>
+    <select (change)="onType($any($event.target).value)">
+      @for (t of typeFilters; track t.label) {
+        <option [value]="t.key ?? ''" [selected]="list.filters().type === t.key">{{ t.label }}</option>
+      }
+    </select>
+  </label>
+</div>
+
+@switch (list.status()) {
+  @case ('error') {
+    <div class="message" role="alert">
+      <p>לא הצלחנו לטעון את הפניות.</p>
+      <button type="button" class="btn btn-primary" (click)="list.reload()">נסו שוב</button>
+    </div>
+  }
+  @default {
+    @if (list.result(); as result) {
+      @if (result.items.length) {
+        <table [attr.aria-busy]="list.status() === 'loading'">
+          <thead>
+            <tr>
+              <th scope="col">פונה</th>
+              <th scope="col">סוג</th>
+              <th scope="col">על מה</th>
+              <th scope="col">התקבלה</th>
+              <th scope="col">סטטוס</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (l of result.items; track l.id) {
+              <tr [class.off]="l.status === 'Closed'">
+                <th scope="row">
+                  <a [routerLink]="[l.id]" routerLinkActive="open" queryParamsHandling="preserve">{{ l.name }}</a>
+                  <span class="phone" dir="ltr">{{ formatPhone(l.phone) }}</span>
+                </th>
+                <td>{{ typeLabels[l.type] }}</td>
+                <td>
+                  <div class="about">
+                  @if (l.productName) {
+                    <strong>{{ l.productName }}</strong>
+                  }
+                  @if (l.city) {
+                    <span>{{ l.city }}</span>
+                  }
+                  @if (l.messageStart) {
+                    <span class="muted">{{ l.messageStart }}</span>
+                  }
+                  </div>
+                </td>
+                <td>{{ formatDateTime(l.createdAt) }}</td>
+                <td>
+                  <span class="tag" [class.live]="l.status === 'New'">{{ statusLabels[l.status] }}</span>
+                  @if (l.isSpam) {
+                    <span class="tag spam">חשוד כספאם</span>
+                  }
+                  @if (l.hasNote) {
+                    <span class="note" title="יש הערה"><span aria-hidden="true">📝</span><span class="visually-hidden">יש הערה</span></span>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+        @if (list.pageCount() > 1) {
+          <nav class="pager" aria-label="עמודים">
+            <button type="button" class="btn btn-outline" [disabled]="list.filters().page <= 1" (click)="goToPage(list.filters().page - 1)">הקודם</button>
+            <span>עמוד {{ list.filters().page }} מתוך {{ list.pageCount() }}</span>
+            <button type="button" class="btn btn-outline" [disabled]="list.filters().page >= list.pageCount()" (click)="goToPage(list.filters().page + 1)">הבא</button>
+          </nav>
+        }
+      } @else if (result.total > 0) {
+        <p class="message">טוען…</p>
+      } @else {
+        <p class="message">אין פניות שמתאימות לסינון.</p>
+      }
+    } @else {
+      <p class="message">טוען…</p>
+    }
+  }
+}
+
+<router-outlet />

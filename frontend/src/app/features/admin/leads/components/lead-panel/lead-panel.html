@@ -1,0 +1,125 @@
+<dialog #dialog class="panel" aria-labelledby="lead-title" (cancel)="onCancel($event)" (close)="onClosed()">
+  <header class="top">
+    <h2 id="lead-title">{{ saved()?.name ?? 'פנייה' }}</h2>
+    <button type="button" class="close" aria-label="סגירה" [disabled]="saving()" (click)="close()"><app-icon name="close" /></button>
+  </header>
+
+  <div class="body">
+    @switch (status()) {
+      @case ('loading') {
+        <p class="muted">טוען…</p>
+      }
+      @case ('notFound') {
+        <p class="muted">הפנייה לא נמצאה. ייתכן שנמחקה.</p>
+      }
+      @case ('error') {
+        <p class="muted" role="alert">לא הצלחנו לטעון את הפנייה.</p>
+      }
+      @default {
+        @let l = saved()!;
+        @let d = form.draft();
+        <p class="muted small">
+          {{ typeLabels[l.type] }} · התקבלה {{ formatDateTime(l.createdAt) }}
+          @if (l.isSpam) {
+            · <span class="spam">חשוד כספאם</span>
+          }
+          @if (form.dirty()) {
+            · <span class="unsaved">יש שינויים שלא נשמרו</span>
+          }
+        </p>
+
+        @if (conflict(); as current) {
+          <div class="conflict" role="alert">
+            <p>
+              הפנייה עודכנה בינתיים במקום אחר ({{ statusLabels[current.status] }}, {{ formatDateTime(current.updatedAt) }}).
+              השינויים שלך עדיין כאן ולא נשמרו; כדי לשמור צריך קודם לטעון את הגרסה העדכנית.
+            </p>
+            <button type="button" class="btn btn-outline" (click)="loadCurrent()">טעינת הגרסה העדכנית (השינויים שלי יימחקו)</button>
+          </div>
+        }
+        @if (error(); as e) {
+          <p class="error" role="alert">{{ e }}</p>
+        }
+
+        <section class="details" aria-label="פרטי הפנייה">
+          <dl>
+            <dt>טלפון</dt>
+            <dd><a dir="ltr" [href]="telLink(l.phone)">{{ formatPhone(l.phone) }}</a></dd>
+            @if (l.email) {
+              <dt>אימייל</dt>
+              <dd><a dir="ltr" [href]="'mailto:' + l.email">{{ l.email }}</a></dd>
+            }
+            @if (l.productName) {
+              <dt>מוצר</dt>
+              <dd>
+                @if (l.productSlug) {
+                  <a [href]="'/product/' + l.productSlug" target="_blank" rel="noopener">{{ l.productName }}<span class="visually-hidden"> (נפתח בלשונית חדשה)</span></a>
+                } @else {
+                  {{ l.productName }}
+                }
+              </dd>
+            }
+            @for (o of options(); track o[0]) {
+              <dt>{{ o[0] }}</dt>
+              <dd>{{ o[1] }}</dd>
+            }
+            @if (l.city) {
+              <dt>עיר</dt>
+              <dd>{{ l.city }}</dd>
+            }
+            @if (l.desiredDimensions) {
+              <dt>מידות רצויות</dt>
+              <dd>{{ l.desiredDimensions }}</dd>
+            }
+            <dt>אישור יצירת קשר</dt>
+            <dd>{{ formatDateTime(l.consentAt) }}</dd>
+          </dl>
+          @if (l.message) {
+            <blockquote class="message-text">{{ l.message }}</blockquote>
+          }
+        </section>
+
+        <fieldset class="lock" [disabled]="saving()">
+          <fieldset class="group">
+            <legend>סטטוס</legend>
+            <div class="types">
+              @for (s of statuses; track s) {
+                <label class="inline">
+                  <input type="radio" name="lead-status" [checked]="d.status === s" (change)="form.patch({ status: s })" />
+                  {{ statusLabels[s] }}
+                </label>
+              }
+            </div>
+          </fieldset>
+          <label class="field">
+            <span>הערה פנימית (רק לך)</span>
+            <textarea rows="3" [attr.maxlength]="maxNote" [value]="d.note" (input)="form.patch({ note: $any($event.target).value })"></textarea>
+          </label>
+          <label class="inline">
+            <input type="checkbox" [checked]="d.isSpam" (change)="form.patch({ isSpam: $any($event.target).checked })" />
+            חשוד כספאם
+          </label>
+        </fieldset>
+
+        <div class="buttons">
+          <button type="button" class="btn btn-primary" [disabled]="saving() || !!conflict() || !form.dirty()" (click)="save()">
+            {{ saving() ? 'שומר…' : 'שמירה' }}
+          </button>
+          <button type="button" class="btn btn-outline danger" [disabled]="saving()" (click)="remove()">מחיקת הפנייה</button>
+        </div>
+
+        <section class="history" aria-labelledby="lead-history-title">
+          <h3 id="lead-history-title">היסטוריה</h3>
+          <ol>
+            @for (h of l.history; track $index) {
+              <li>
+                <span>{{ h.previousStatus ? statusLabels[h.previousStatus] + ' ← ' : 'התקבלה · ' }}{{ statusLabels[h.newStatus] }}</span>
+                <span class="muted small">{{ formatDateTime(h.changedAt) }} · {{ changedByText(h.changedBy) }}</span>
+              </li>
+            }
+          </ol>
+        </section>
+      }
+    }
+  </div>
+</dialog>

@@ -104,19 +104,21 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
         StoreAsString<EmailStatus>(configurationBuilder);
     }
 
-    /// <summary>ממלא CreatedAt ו-UpdatedAt ב-UTC ומעדכן את טקסט החיפוש של מוצרים, לפני השמירה.</summary>
+    /// <summary>ממלא CreatedAt ו-UpdatedAt ב-UTC ומעדכן את טקסט החיפוש של מוצרים ואת שם הפונה המנורמל, לפני השמירה.</summary>
     public override int SaveChanges(bool acceptAllChangesOnSuccess)
     {
         ApplyTimestamps();
         UpdateProductSearchText();
+        UpdateLeadNormalizedName();
         return base.SaveChanges(acceptAllChangesOnSuccess);
     }
 
-    /// <summary>ממלא CreatedAt ו-UpdatedAt ב-UTC ומעדכן את טקסט החיפוש של מוצרים, לפני השמירה.</summary>
+    /// <summary>ממלא CreatedAt ו-UpdatedAt ב-UTC ומעדכן את טקסט החיפוש של מוצרים ואת שם הפונה המנורמל, לפני השמירה.</summary>
     public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
     {
         ApplyTimestamps();
         UpdateProductSearchText();
+        UpdateLeadNormalizedName();
         return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
     }
 
@@ -155,6 +157,18 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
         foreach (var entry in ChangeTracker.Entries<Product>().Where(e => e.State is EntityState.Added or EntityState.Modified))
         {
             entry.Entity.UpdateSearchText();
+        }
+    }
+
+    /// <summary>
+    /// מחשב את NormalizedName של כל פנייה חדשה או שהשתנתה (לחיפוש בניהול, D66), מכל מקום שיוצר פניות.
+    /// ExecuteUpdate עוקף את המנגנון הזה: שינוי של שם דרכו חייב לעדכן גם את NormalizedName.
+    /// </summary>
+    private void UpdateLeadNormalizedName()
+    {
+        foreach (var entry in ChangeTracker.Entries<Lead>().Where(e => e.State is EntityState.Added or EntityState.Modified))
+        {
+            entry.Entity.NormalizedName = entry.Entity.Name.ToUpperInvariant();
         }
     }
 

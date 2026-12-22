@@ -47,6 +47,7 @@ describe('AdminLayout', () => {
       'ספריית מאפיינים',
       'תוכן האתר',
       'קופונים',
+      'פניות',
     ]);
     expect(el().querySelector('.who')?.textContent).toBe('מנהלת החנות');
   });
