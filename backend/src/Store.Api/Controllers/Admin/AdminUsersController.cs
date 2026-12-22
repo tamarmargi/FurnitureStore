@@ -44,6 +44,11 @@ public sealed class AdminUsersController(IAdminUserService users) : ControllerBa
     public async Task<IActionResult> Unlock(int id, CancellationToken ct) =>
         ToActionResult(await users.UnlockAndSignOutAsync(id, CurrentUserId(), ct));
 
+    /// <summary>שליחה חוזרת של המייל לקביעת סיסמה (D67). 200 עם המנהל; 403; 404 כשהוא כבר לא מנהל; 422 כשיש לו סיסמה.</summary>
+    [HttpPost("{id:int}/invite")]
+    public async Task<IActionResult> ResendInvite(int id, CancellationToken ct) =>
+        ToActionResult(await users.ResendInviteAsync(id, CurrentUserId(), ct));
+
     /// <summary>ממפה את תוצאת הפעולה לקוד HTTP.</summary>
     private IActionResult ToActionResult(AdminUserResult result) => result switch
     {

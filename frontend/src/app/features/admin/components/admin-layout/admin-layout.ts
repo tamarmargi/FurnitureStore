@@ -41,6 +41,7 @@ export const ADMIN_NAV: readonly AdminNavItem[] = [
   { label: 'תוכן האתר', link: '/admin/content', icon: 'doc' },
   { label: 'קופונים', link: '/admin/coupons', icon: 'tag' },
   { label: 'פניות', link: '/admin/leads', icon: 'inbox' },
+  { label: 'משתמשי ניהול', link: '/admin/users', icon: 'users' },
 ];
 
 /**

@@ -162,6 +162,12 @@ export const adminRoutes: Routes = [
         ],
       },
       {
+        // T-48 client, D67.
+        path: 'users',
+        title: 'משתמשי ניהול · ניהול',
+        loadComponent: () => import('./users/components/users-page/users-page').then((m) => m.UsersPage),
+      },
+      {
         path: '**',
         title: 'העמוד לא נמצא · ניהול',
         loadComponent: () =>

@@ -1,0 +1,73 @@
+.add {
+  display: grid;
+  gap: 8px;
+  fieldset {
+    margin: 0;
+    padding: 12px 14px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--cream);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: 10px 14px;
+    legend {
+      padding: 0 6px;
+      color: var(--g8);
+      font-weight: 700;
+    }
+  }
+  .field {
+    display: grid;
+    gap: 4px;
+    flex: 1 1 220px;
+    color: var(--mut);
+    font-size: 14px;
+  }
+  input {
+    min-height: 44px;
+    padding: 8px 12px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--white);
+    font: inherit;
+    color: var(--ink);
+  }
+  [aria-invalid='true'] {
+    border-color: var(--danger);
+  }
+}
+
+.error {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+
+.me {
+  color: var(--mut);
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.email {
+  text-align: end;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.btn.small {
+  min-height: 36px;
+  padding: 3px 10px;
+}
+
+.danger {
+  color: var(--danger);
+  border-color: var(--danger);
+}

@@ -130,6 +130,27 @@ public sealed class AdminUsersApiTests(ApiFixture fixture) : IAsyncLifetime
         Assert.Equal(["Customer"], roles);
     }
 
+    /// <summary>
+    /// שליחה חוזרת של ההזמנה (D67): למנהל בלי סיסמה נכנס מייל נוסף; מי שכבר לא מנהל = 404 ולא חוזר להיות מנהל; מנהל עם
+    /// סיסמה = 422.
+    /// </summary>
+    [Fact]
+    public async Task ResendInvite_OnlyForAdminsWithoutPassword()
+    {
+        var email = NewEmail();
+        var added = await AddAsync(email);
+        Assert.Equal(HttpStatusCode.OK, (await _admin.PostAsync($"/api/admin/users/{added.Id}/invite", null)).StatusCode);
+        Assert.Equal(2, await InviteCountAsync(email));
+
+        Assert.Equal(HttpStatusCode.NoContent, (await _admin.DeleteAsync($"/api/admin/users/{added.Id}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await _admin.PostAsync($"/api/admin/users/{added.Id}/invite", null)).StatusCode);
+        Assert.Equal(2, await InviteCountAsync(email));
+        Assert.DoesNotContain((await _admin.GetFromJsonAsync<List<AdminUserDto>>("/api/admin/users"))!, u => u.Id == added.Id);
+
+        var self = (await _admin.GetFromJsonAsync<List<AdminUserDto>>("/api/admin/users"))!.Single(u => u.IsCurrentUser);
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, (await _admin.PostAsync($"/api/admin/users/{self.Id}/invite", null)).StatusCode);
+    }
+
     /// <summary>ביטול נעילה: הנעילה והמונה מתאפסים, וה-SecurityStamp מתחלף (ניתוק מכל המכשירים). מזהה שאינו מנהל = 404.</summary>
     [Fact]
     public async Task Unlock_ClearsLockoutAndSignsOut()

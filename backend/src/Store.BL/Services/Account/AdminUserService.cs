@@ -36,6 +36,12 @@ public interface IAdminUserService
 
     /// <summary>מבטל נעילה אחרי ניסיונות שגויים ומנתק את המנהל מכל המכשירים (בתוך 5 דקות). 404; 403.</summary>
     Task<AdminUserResult> UnlockAndSignOutAsync(int userId, int currentUserId, CancellationToken ct);
+
+    /// <summary>
+    /// שולח שוב את המייל לקביעת סיסמה למנהל שעוד לא קבע סיסמה (D67). לא מעניק הרשאה: מי שכבר לא מנהל = 404. 403; 422
+    /// כשהסיסמה כבר נקבעה.
+    /// </summary>
+    Task<AdminUserResult> ResendInviteAsync(int userId, int currentUserId, CancellationToken ct);
 }
 
 /// <summary>
@@ -118,16 +124,44 @@ public sealed class AdminUserService(
 
         if (result is AdminUserResult.Success success)
         {
-            var user = (await userManager.FindByIdAsync(success.User.Id.ToString()))!;
-            var token = await userManager.GeneratePasswordResetTokenAsync(user);
-            var url = $"{storeOptions.Value.PublicBaseUrl.TrimEnd('/')}/account/reset-password" +
-                      $"?uid={user.Id}&token={Uri.EscapeDataString(token)}";
-            await emailOutbox.EnqueueAsync(user.Email!, EmailTemplateNames.AdminInvite,
-                new Dictionary<string, string> { ["name"] = user.FullName, ["url"] = url }, ct);
-            logger.LogInformation("Admin invite for user {UserId} queued by {AdminId}", user.Id, currentUserId);
+            await QueueInviteAsync((await userManager.FindByIdAsync(success.User.Id.ToString()))!, currentUserId, ct);
         }
 
         return result;
+    }
+
+    /// <summary>רק למנהל קיים בלי סיסמה; לא משנה שום הרשאה, ולכן גם רשימה ישנה לא תחזיר מנהל שהוסר.</summary>
+    public async Task<AdminUserResult> ResendInviteAsync(int userId, int currentUserId, CancellationToken ct)
+    {
+        if (await FindAdminAsync(currentUserId) is null)
+        {
+            return new AdminUserResult.Forbidden();
+        }
+
+        var user = await FindAdminAsync(userId);
+        if (user is null)
+        {
+            return new AdminUserResult.NotFound();
+        }
+
+        if (user.PasswordHash is not null)
+        {
+            return new AdminUserResult.Invalid("id", "המנהל כבר קבע סיסמה. אם שכח אותה, אפשר להשתמש ב\"שכחתי סיסמה\".");
+        }
+
+        await QueueInviteAsync(user, currentUserId, ct);
+        return new AdminUserResult.Success(ToDto(user, currentUserId));
+    }
+
+    /// <summary>מייל עם קישור לקביעת סיסמה (מנגנון איפוס הסיסמה, D21), לתור. בלוג רק מזהים.</summary>
+    private async Task QueueInviteAsync(AppUser user, int currentUserId, CancellationToken ct)
+    {
+        var token = await userManager.GeneratePasswordResetTokenAsync(user);
+        var url = $"{storeOptions.Value.PublicBaseUrl.TrimEnd('/')}/account/reset-password" +
+                  $"?uid={user.Id}&token={Uri.EscapeDataString(token)}";
+        await emailOutbox.EnqueueAsync(user.Email!, EmailTemplateNames.AdminInvite,
+            new Dictionary<string, string> { ["name"] = user.FullName, ["url"] = url }, ct);
+        logger.LogInformation("Admin invite for user {UserId} queued by {AdminId}", user.Id, currentUserId);
     }
 
     /// <summary>
@@ -186,7 +220,7 @@ public sealed class AdminUserService(
     /// <summary>
     /// מאפס את מונה הכישלונות ואת הנעילה, ומחדש את ה-SecurityStamp: העוגיות בכל המכשירים מתבטלות בבדיקה הבאה (עד 5
     /// דקות), והכניסה הבאה דורשת סיסמה וקוד. על המנהל המחובר עצמו: גם הוא יתנתק. קישור הזמנה שעוד לא נוצל מתבטל גם הוא
-    /// (אפשר לשלוח אותו שוב בהוספה חוזרת).
+    /// (אפשר לשלוח אותו שוב, ResendInviteAsync).
     /// </summary>
     public async Task<AdminUserResult> UnlockAndSignOutAsync(int userId, int currentUserId, CancellationToken ct)
     {

@@ -1,0 +1,100 @@
+<div class="head">
+  <h1>משתמשי ניהול</h1>
+</div>
+<p class="hint">
+  לכל המנהלים יש גישה מלאה. מנהל חדש מקבל מייל לקביעת סיסמה, ונכנס עם סיסמה וקוד שנשלח למייל. הסרה מבטלת רק את הרשאת
+  הניהול — החשבון נשאר כחשבון לקוח.
+</p>
+
+@let err = formError();
+<form class="add" novalidate (submit)="$event.preventDefault(); add()">
+  <fieldset [disabled]="adding()">
+    <legend>הוספת מנהל</legend>
+    <label class="field">
+      <span>שם מלא</span>
+      <input
+        id="new-admin-name"
+        type="text"
+        autocomplete="off"
+        maxlength="100"
+        [attr.aria-invalid]="err?.field === 'name' || null"
+        [attr.aria-describedby]="err?.field === 'name' ? 'new-admin-error' : null"
+        [value]="name()"
+        (input)="edit('name', $any($event.target).value)"
+      />
+    </label>
+    <label class="field">
+      <span>מייל</span>
+      <input
+        id="new-admin-email"
+        type="email"
+        dir="ltr"
+        autocomplete="off"
+        maxlength="256"
+        [attr.aria-invalid]="err?.field === 'email' || null"
+        [attr.aria-describedby]="err?.field === 'email' ? 'new-admin-error' : null"
+        [value]="email()"
+        (input)="edit('email', $any($event.target).value)"
+      />
+    </label>
+    <button type="submit" class="btn btn-primary">{{ adding() ? 'מוסיף…' : 'הוספה ושליחת הזמנה' }}</button>
+  </fieldset>
+  @if (err) {
+    <p class="error" id="new-admin-error" role="alert">{{ err.message }}</p>
+  }
+</form>
+
+@if (actionError(); as e) {
+  <p class="error action-error" role="alert">{{ e }}</p>
+}
+
+@if (failed()) {
+  <div class="message" role="alert">
+    <p>לא הצלחנו לטעון את המנהלים.</p>
+    <button type="button" class="btn btn-primary" (click)="load()">נסו שוב</button>
+  </div>
+} @else if (users(); as list) {
+  <table>
+    <thead>
+      <tr>
+        <th scope="col">שם</th>
+        <th scope="col">מייל</th>
+        <th scope="col">מצב</th>
+        <th scope="col">נוסף</th>
+        <th scope="col"><span class="visually-hidden">פעולות</span></th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (u of list; track u.id) {
+        @let state = userState(u);
+        <tr>
+          <th scope="row">
+            {{ u.fullName }}
+            @if (u.isCurrentUser) {
+              <span class="me">(החשבון שלך)</span>
+            }
+          </th>
+          <td dir="ltr" class="email">{{ u.email }}</td>
+          <td><span class="tag" [class.live]="!state.warn">{{ state.label }}</span></td>
+          <td>{{ formatDateTime(u.createdAt) }}</td>
+          <td>
+            <div class="actions">
+              @if (!u.hasPassword) {
+                <button type="button" class="btn btn-outline small" [disabled]="busy() !== null" (click)="resend(u)">שליחת ההזמנה שוב</button>
+              } @else {
+                <button type="button" class="btn btn-outline small" [disabled]="busy() !== null" (click)="unlock(u)">
+                  {{ u.isCurrentUser ? 'ניתוק מכל המכשירים' : 'ביטול נעילה וניתוק' }}
+                </button>
+              }
+              @if (!u.isCurrentUser) {
+                <button type="button" class="btn btn-outline small danger" [disabled]="busy() !== null" (click)="remove(u)">הסרת הרשאה</button>
+              }
+            </div>
+          </td>
+        </tr>
+      }
+    </tbody>
+  </table>
+} @else {
+  <p class="message">טוען…</p>
+}
