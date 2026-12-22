@@ -1,0 +1,79 @@
+@switch (status()) {
+  @case ('loading') {
+    <p class="muted">טוען…</p>
+  }
+  @case ('error') {
+    <div class="message" role="alert">
+      <p>לא הצלחנו לטעון את הפס העליון.</p>
+      <button type="button" class="btn btn-primary" (click)="load()">נסו שוב</button>
+    </div>
+  }
+  @default {
+    @let messages = form.draft().messages;
+    @let s = saved();
+    <p class="muted small">
+      הודעות קצרות שמתחלפות מעל הכותרת של האתר, לפי הסדר. בלי הודעות מוצגות — אין פס.
+      @if (s?.updatedAt; as updatedAt) {
+        עודכן {{ formatDateTime(updatedAt) }}{{ s?.updatedBy ? ' · ' + s?.updatedBy : '' }}.
+      }
+      @if (form.dirty()) {
+        <span class="unsaved">יש שינויים שלא נשמרו.</span>
+      }
+    </p>
+
+    @if (conflict(); as current) {
+      <div class="conflict" role="alert">
+        <p>
+          הפס העליון נשמר בינתיים במקום אחר ({{ current.messages.length }} הודעות). השינויים שלך עדיין כאן ולא נשמרו; כדי
+          לשמור צריך קודם לטעון את הגרסה העדכנית.
+        </p>
+        <button type="button" class="btn btn-outline" (click)="loadCurrent()">טעינת הגרסה העדכנית (השינויים שלי יימחקו)</button>
+      </div>
+    }
+    @if (error(); as e) {
+      <p class="error" role="alert">{{ e }}</p>
+    }
+
+    <fieldset class="lock card" [disabled]="saving()">
+      @if (messages.length) {
+        <ol class="messages">
+          @for (m of messages; track $index; let i = $index, first = $first, last = $last) {
+            <li [class.hidden]="!m.isActive">
+              <span class="num" aria-hidden="true">{{ i + 1 }}</span>
+              <label class="field text">
+                <span>הודעה {{ i + 1 }}</span>
+                <input type="text" [attr.maxlength]="maxText" [value]="m.text" (input)="setMessage(i, { text: $any($event.target).value })" />
+              </label>
+              <label class="field link">
+                <span>קישור (רשות)</span>
+                <input type="text" dir="ltr" maxlength="500" placeholder="/sale" [value]="m.linkUrl" (input)="setMessage(i, { linkUrl: $any($event.target).value })" />
+              </label>
+              <label class="inline">
+                <input type="checkbox" [checked]="m.isActive" (change)="setMessage(i, { isActive: $any($event.target).checked })" />
+                מוצגת
+              </label>
+              <div class="row-actions">
+                <button type="button" class="icon-btn" [disabled]="first" [attr.data-move]="i + '-up'" [attr.aria-label]="'הזזת הודעה ' + (i + 1) + ' למעלה'" (click)="move(i, -1)">↑</button>
+                <button type="button" class="icon-btn" [disabled]="last" [attr.data-move]="i + '-down'" [attr.aria-label]="'הזזת הודעה ' + (i + 1) + ' למטה'" (click)="move(i, 1)">↓</button>
+                <button type="button" class="icon-btn" [attr.aria-label]="'מחיקת הודעה ' + (i + 1)" (click)="remove(i)">✕</button>
+              </div>
+            </li>
+          }
+        </ol>
+      } @else {
+        <p class="muted">אין הודעות — הפס העליון לא מוצג באתר.</p>
+      }
+
+      <div class="actions">
+        @if (messages.length < max) {
+          <button type="button" class="btn btn-outline" (click)="add()">+ הודעה</button>
+        } @else {
+          <span class="muted small">אפשר עד {{ max }} הודעות.</span>
+        }
+        <button type="button" class="btn btn-primary" [disabled]="saving() || !!conflict() || !form.dirty()" (click)="save()">
+          {{ saving() ? 'שומר…' : 'שמירה' }}
+        </button>
+      </div>
+    </fieldset>
+  }
+}

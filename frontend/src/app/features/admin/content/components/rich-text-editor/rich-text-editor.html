@@ -1,0 +1,27 @@
+<div #toolbar class="toolbar" role="toolbar" [attr.aria-label]="'עיצוב ' + label()" (keydown)="onToolbarKey($event)">
+  @for (t of tools; track t.label; let i = $index) {
+    <button
+      type="button"
+      [title]="t.label"
+      [attr.aria-label]="t.label"
+      [attr.aria-pressed]="isPressed(t)"
+      [attr.tabindex]="i === active() ? 0 : -1"
+      [disabled]="disabled()"
+      (mousedown)="$event.preventDefault()"
+      (click)="apply(t, i)"
+    >
+      <span aria-hidden="true">{{ t.face }}</span>
+    </button>
+  }
+</div>
+<div
+  #area
+  class="area"
+  role="textbox"
+  aria-multiline="true"
+  [attr.aria-label]="label()"
+  [attr.aria-disabled]="disabled() || null"
+  [attr.contenteditable]="disabled() ? 'false' : 'true'"
+  (input)="onInput()"
+  (paste)="onPaste($event)"
+></div>

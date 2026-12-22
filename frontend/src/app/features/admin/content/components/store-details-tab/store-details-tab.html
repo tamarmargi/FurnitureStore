@@ -1,0 +1,92 @@
+@switch (status()) {
+  @case ('loading') {
+    <p class="muted">טוען…</p>
+  }
+  @case ('error') {
+    <div class="message" role="alert">
+      <p>לא הצלחנו לטעון את פרטי החנות.</p>
+      <button type="button" class="btn btn-primary" (click)="load()">נסו שוב</button>
+    </div>
+  }
+  @default {
+    @let d = form.draft();
+    @let s = saved();
+    <p class="muted small">
+      הפרטים מוצגים בתחתית כל עמוד, בעמוד יצירת הקשר ובגוגל.
+      @if (s?.updatedAt; as updatedAt) {
+        עודכנו {{ formatDateTime(updatedAt) }}{{ s?.updatedBy ? ' · ' + s?.updatedBy : '' }}.
+      }
+      @if (form.dirty()) {
+        <span class="unsaved">יש שינויים שלא נשמרו.</span>
+      }
+    </p>
+
+    @if (conflict(); as current) {
+      <div class="conflict" role="alert">
+        <p>
+          פרטי החנות נשמרו בינתיים במקום אחר{{ current.updatedAt ? ' (' + formatDateTime(current.updatedAt) + ')' : '' }}.
+          השינויים שלך עדיין כאן ולא נשמרו; כדי לשמור צריך קודם לטעון את הגרסה העדכנית.
+        </p>
+        <button type="button" class="btn btn-outline" [disabled]="uploading()" (click)="loadCurrent()">טעינת הגרסה העדכנית (השינויים שלי יימחקו)</button>
+      </div>
+    }
+    @if (error(); as e) {
+      <p class="error" role="alert">{{ e }}</p>
+    }
+
+    <fieldset class="lock card" [disabled]="saving()">
+      <div class="grid">
+        <label class="field">
+          <span>כתובת</span>
+          <input type="text" maxlength="200" [value]="d.address" (input)="form.patch({ address: $any($event.target).value })" />
+        </label>
+        <label class="field">
+          <span>טלפון</span>
+          <input type="tel" dir="ltr" maxlength="30" [value]="d.phone" (input)="form.patch({ phone: $any($event.target).value })" />
+        </label>
+        <label class="field wide">
+          <span>שעות פתיחה</span>
+          <textarea rows="4" maxlength="500" [value]="d.openingHours" (input)="form.patch({ openingHours: $any($event.target).value })"></textarea>
+          <span class="hint">כל שורה מוצגת כשורה נפרדת, למשל: א׳–ה׳ 10:00–20:00.</span>
+        </label>
+      </div>
+
+      <section aria-labelledby="showroom-title">
+        <h2 id="showroom-title">תמונות האולם ({{ d.showroomImages.length }}/{{ max }})</h2>
+        @if (d.showroomImages.length) {
+          <ol class="images">
+            @for (url of d.showroomImages; track $index; let i = $index, first = $first, last = $last) {
+              <li>
+                <img [src]="url" [alt]="'תמונה ' + (i + 1)" />
+                <div class="row-actions">
+                  <button type="button" class="icon-btn" [disabled]="first" [attr.data-move]="i + '-up'" [attr.aria-label]="'הזזת תמונה ' + (i + 1) + ' קדימה'" (click)="move(i, -1)">→</button>
+                  <button type="button" class="icon-btn" [disabled]="last" [attr.data-move]="i + '-down'" [attr.aria-label]="'הזזת תמונה ' + (i + 1) + ' אחורה'" (click)="move(i, 1)">←</button>
+                  <button type="button" class="icon-btn" [attr.aria-label]="'הסרת תמונה ' + (i + 1)" (click)="remove(i)">✕</button>
+                </div>
+              </li>
+            }
+          </ol>
+        } @else {
+          <p class="muted small">אין עדיין תמונות של האולם.</p>
+        }
+        @if (!full()) {
+          <div class="add">
+            <label class="btn btn-outline small upload">
+              {{ uploading() ? 'מעלה…' : 'העלאת תמונות' }}
+              <input #file type="file" multiple accept="image/jpeg,image/png,image/webp" class="visually-hidden" [disabled]="uploading()" aria-label="העלאת תמונות האולם" (change)="upload(file)" />
+            </label>
+            <span class="muted small">או</span>
+            <input type="text" dir="ltr" maxlength="500" placeholder="https://…" aria-label="קישור לתמונה" [disabled]="uploading()" [value]="newUrl()" (input)="newUrl.set($any($event.target).value)" (keydown.enter)="addUrl()" />
+            <button type="button" class="btn btn-outline small" [disabled]="!newUrl().trim() || uploading()" (click)="addUrl()">הוספה</button>
+          </div>
+        }
+      </section>
+
+      <div class="actions">
+        <button type="button" class="btn btn-primary" [disabled]="saving() || uploading() || !!conflict() || !form.dirty()" (click)="save()">
+          {{ saving() ? 'שומר…' : 'שמירה' }}
+        </button>
+      </div>
+    </fieldset>
+  }
+}

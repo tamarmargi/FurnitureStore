@@ -1,0 +1,26 @@
+table {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--white);
+  border-radius: 14px;
+  overflow: hidden;
+  font-size: 14px;
+  th,
+  td {
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--line);
+    text-align: start;
+  }
+  thead th {
+    background: var(--g0);
+    color: var(--mut);
+    font-size: 13px;
+  }
+  tbody th a {
+    font-weight: 700;
+    color: var(--g7);
+  }
+  td a {
+    color: var(--g7);
+  }
+}

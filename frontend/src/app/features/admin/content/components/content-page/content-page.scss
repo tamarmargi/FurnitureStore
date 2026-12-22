@@ -1,0 +1,28 @@
+:host {
+  display: grid;
+  gap: 14px;
+}
+
+h1 {
+  margin: 0;
+  font-size: 28px;
+  color: var(--g8);
+}
+
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  border-bottom: 1px solid var(--line);
+  a {
+    padding: 10px 14px;
+    border-bottom: 3px solid transparent;
+    color: var(--mut);
+    text-decoration: none;
+    &.active {
+      color: var(--g8);
+      font-weight: 700;
+      border-bottom-color: var(--g7);
+    }
+  }
+}

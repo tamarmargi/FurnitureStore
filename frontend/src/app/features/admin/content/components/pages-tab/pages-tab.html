@@ -1,0 +1,43 @@
+<p class="muted small">חמשת העמודים הקבועים שבתחתית האתר. עמוד ריק לא מוצג באתר עד שכותבים בו תוכן.</p>
+
+@if (failed()) {
+  <div class="message" role="alert">
+    <p>לא הצלחנו לטעון את העמודים.</p>
+    <button type="button" class="btn btn-primary" (click)="load()">נסו שוב</button>
+  </div>
+} @else if (pages(); as pages) {
+  <table>
+    <thead>
+      <tr>
+        <th scope="col">עמוד</th>
+        <th scope="col">מצב</th>
+        <th scope="col">עודכן</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (p of pages; track p.slug) {
+        <tr>
+          <th scope="row">
+            <a [routerLink]="[p.slug]">{{ p.title }}</a>
+          </th>
+          <td>
+            @if (p.isEmpty) {
+              <span class="tag">ריק — לא מוצג באתר</span>
+            } @else {
+              <a [href]="pageLink(p.slug)" target="_blank" rel="noopener">מוצג באתר</a>
+            }
+          </td>
+          <td class="muted small">
+            @if (!p.isEmpty) {
+              {{ formatDateTime(p.updatedAt) }}{{ p.updatedBy ? ' · ' + p.updatedBy : '' }}
+            } @else {
+              —
+            }
+          </td>
+        </tr>
+      }
+    </tbody>
+  </table>
+} @else {
+  <p class="muted">טוען…</p>
+}

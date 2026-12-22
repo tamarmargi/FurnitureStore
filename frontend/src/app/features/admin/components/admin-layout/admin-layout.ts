@@ -38,6 +38,7 @@ export const ADMIN_NAV: readonly AdminNavItem[] = [
   { label: 'מוצרים', link: '/admin/products', icon: 'box' },
   { label: 'קטגוריות', link: '/admin/categories', icon: 'menu' },
   { label: 'ספריית מאפיינים', link: '/admin/attributes', icon: 'dashboard' },
+  { label: 'תוכן האתר', link: '/admin/content', icon: 'doc' },
 ];
 
 /**

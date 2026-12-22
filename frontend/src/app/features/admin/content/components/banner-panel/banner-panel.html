@@ -1,0 +1,94 @@
+<dialog #dialog class="panel" aria-labelledby="banner-title" (cancel)="onCancel($event)" (close)="onClosed()">
+  <header class="top">
+    <h2 id="banner-title">{{ isNew() ? 'באנר חדש' : form.draft().title || 'באנר' }}</h2>
+    <button type="button" class="close" aria-label="סגירה" [disabled]="saving()" (click)="close()"><app-icon name="close" /></button>
+  </header>
+
+  <div class="body">
+    @switch (status()) {
+      @case ('loading') {
+        <p class="muted">טוען…</p>
+      }
+      @case ('notFound') {
+        <p class="muted">הבאנר לא נמצא. ייתכן שנמחק.</p>
+      }
+      @case ('error') {
+        <p class="muted" role="alert">לא הצלחנו לטעון את הבאנר.</p>
+      }
+      @default {
+        @let d = form.draft();
+        @let s = saved();
+        @if (s) {
+          <p class="muted small">
+            עודכן {{ formatDateTime(s.updatedAt) }} · {{ s.isLive ? 'מוצג עכשיו באתר' : 'לא מוצג עכשיו באתר' }}
+            @if (form.dirty()) {
+              · <span class="unsaved">יש שינויים שלא נשמרו</span>
+            }
+          </p>
+        }
+        @if (conflict(); as current) {
+          <div class="conflict" role="alert">
+            <p>
+              הבאנר נשמר בינתיים במקום אחר ({{ formatDateTime(current.updatedAt) }}). השינויים שלך עדיין כאן ולא נשמרו;
+              כדי לשמור צריך קודם לטעון את הגרסה העדכנית.
+            </p>
+            <button type="button" class="btn btn-outline" (click)="loadCurrent()">טעינת הגרסה העדכנית (השינויים שלי יימחקו)</button>
+          </div>
+        }
+        @if (error(); as e) {
+          <p class="error" role="alert">{{ e }}</p>
+        }
+
+        <fieldset class="lock" [disabled]="saving()">
+          <label class="field">
+            <span>כותרת (רשות)</span>
+            <input type="text" maxlength="200" [value]="d.title" (input)="form.patch({ title: $any($event.target).value })" />
+          </label>
+          <label class="field">
+            <span>טקסט (רשות)</span>
+            <textarea rows="2" maxlength="500" [value]="d.text" (input)="form.patch({ text: $any($event.target).value })"></textarea>
+          </label>
+          <div class="grid">
+            <label class="field">
+              <span>טקסט הכפתור (רשות)</span>
+              <input type="text" maxlength="100" [value]="d.buttonText" (input)="form.patch({ buttonText: $any($event.target).value })" />
+            </label>
+            <label class="field">
+              <span>קישור</span>
+              <input type="text" dir="ltr" maxlength="500" placeholder="/sale" [value]="d.linkUrl" (input)="form.patch({ linkUrl: $any($event.target).value })" />
+            </label>
+          </div>
+          <p class="hint">בלי כפתור, לחיצה על הבאנר עצמו מובילה לקישור (אם יש).</p>
+
+          <app-image-field label="תמונה למחשב" folder="banners" hint="רחבה, למשל 1920×640." [value]="d.desktopImageUrl" (valueChange)="form.patch({ desktopImageUrl: $event })" (busyChange)="onBusy($event)" (failed)="error.set($event)" />
+          <app-image-field label="תמונה למובייל" folder="banners" hint="צרה וגבוהה יותר, למשל 800×1000." [value]="d.mobileImageUrl" (valueChange)="form.patch({ mobileImageUrl: $event })" (busyChange)="onBusy($event)" (failed)="error.set($event)" />
+
+          <div class="grid">
+            <label class="field">
+              <span>מוצג מתאריך</span>
+              <input type="date" [value]="d.startsOn" (input)="form.patch({ startsOn: $any($event.target).value })" />
+            </label>
+            <label class="field">
+              <span>עד תאריך (כולל)</span>
+              <input type="date" [value]="d.endsOn" [attr.min]="d.startsOn || null" (input)="form.patch({ endsOn: $any($event.target).value })" />
+            </label>
+          </div>
+          <p class="hint">בלי תאריכים — הבאנר מוצג תמיד, כל עוד הוא פעיל.</p>
+          <label class="inline">
+            <input type="checkbox" [checked]="d.isActive" (change)="form.patch({ isActive: $any($event.target).checked })" />
+            פעיל
+          </label>
+        </fieldset>
+
+        <div class="actions">
+          <button type="button" class="btn btn-primary" [disabled]="saving() || uploads() > 0 || !!conflict() || (isNew() ? newSortOrder() === null : !form.dirty())" (click)="save()">
+            {{ saving() ? 'שומר…' : uploads() > 0 ? 'מעלה תמונה…' : isNew() ? 'יצירה' : 'שמירה' }}
+          </button>
+          @if (s) {
+            <button type="button" class="btn btn-outline danger" [disabled]="saving()" (click)="remove()">מחיקת הבאנר</button>
+          }
+        </div>
+      }
+    }
+  </div>
+</dialog>

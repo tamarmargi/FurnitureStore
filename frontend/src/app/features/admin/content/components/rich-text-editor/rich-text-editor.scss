@@ -1,0 +1,69 @@
+:host {
+  display: block;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--white);
+  overflow: hidden;
+  &:focus-within {
+    border-color: var(--g7);
+  }
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--line);
+  background: var(--g0);
+  button {
+    min-width: 38px;
+    min-height: 36px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    background: none;
+    color: var(--g8);
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+    &:hover:not(:disabled) {
+      border-color: var(--line);
+      background: var(--white);
+    }
+    &[aria-pressed='true'] {
+      border-color: var(--g7);
+      background: var(--white);
+    }
+    &:disabled {
+      opacity: 0.4;
+      cursor: default;
+    }
+  }
+}
+
+.area {
+  min-height: 320px;
+  max-height: 60vh;
+  overflow-y: auto;
+  padding: 14px 18px;
+  line-height: 1.7;
+  outline: none;
+  ::ng-deep h2 {
+    font-size: 22px;
+    color: var(--g8);
+  }
+  ::ng-deep h3 {
+    font-size: 18px;
+    color: var(--g8);
+  }
+  ::ng-deep blockquote {
+    margin: 0;
+    padding-inline-start: 14px;
+    border-inline-start: 3px solid var(--au5);
+    color: var(--mut);
+  }
+  ::ng-deep a {
+    color: var(--g7);
+    text-decoration: underline;
+  }
+}

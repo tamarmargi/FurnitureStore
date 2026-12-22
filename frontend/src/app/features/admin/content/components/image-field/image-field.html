@@ -1,0 +1,22 @@
+<div class="image-field">
+  <div class="preview">
+    @if (value()) {
+      <img [src]="value()" alt="" />
+    } @else {
+      <span class="muted small">אין תמונה</span>
+    }
+  </div>
+  <div class="inputs">
+    <label class="field">
+      <span>{{ label() }} (קישור)</span>
+      <input type="text" dir="ltr" maxlength="500" [value]="value()" (input)="valueChange.emit($any($event.target).value.trim())" />
+    </label>
+    @if (hint()) {
+      <p class="hint">{{ hint() }}</p>
+    }
+    <label class="btn btn-outline small upload">
+      {{ uploading() ? 'מעלה…' : value() ? 'החלפה בהעלאה' : 'העלאת תמונה' }}
+      <input #file type="file" accept="image/jpeg,image/png,image/webp" class="visually-hidden" [disabled]="uploading()" [attr.aria-label]="'העלאת ' + label()" (change)="upload(file)" />
+    </label>
+  </div>
+</div>

@@ -1,0 +1,81 @@
+<a class="back" routerLink="..">→ כל עמודי התוכן</a>
+
+@switch (status()) {
+  @case ('loading') {
+    <p class="muted">טוען…</p>
+  }
+  @case ('notFound') {
+    <div class="message">
+      <p>העמוד לא נמצא.</p>
+      <a class="btn btn-primary" routerLink="..">לכל עמודי התוכן</a>
+    </div>
+  }
+  @case ('error') {
+    <div class="message" role="alert">
+      <p>לא הצלחנו לטעון את העמוד.</p>
+      <button type="button" class="btn btn-primary" (click)="retry()">נסו שוב</button>
+    </div>
+  }
+  @default {
+    @let d = form.draft();
+    @let s = saved()!;
+    <div class="title">
+      <h2>{{ d.title || s.title }}</h2>
+      @if (form.dirty()) {
+        <span class="unsaved">· יש שינויים שלא נשמרו</span>
+      }
+    </div>
+    <p class="muted small">
+      @if (s.html) {
+        עודכן {{ formatDateTime(s.updatedAt) }}{{ s.updatedBy ? ' · ' + s.updatedBy : '' }} ·
+        <a [href]="pageLink(s.slug)" target="_blank" rel="noopener">צפייה באתר</a>
+      } @else {
+        העמוד ריק ולכן לא מוצג באתר.
+      }
+    </p>
+
+    @if (conflict(); as current) {
+      <div class="conflict" role="alert">
+        <p>
+          העמוד נשמר בינתיים במקום אחר ({{ formatDateTime(current.updatedAt) }}). השינויים שלך עדיין כאן ולא נשמרו; כדי
+          לשמור צריך קודם לטעון את הגרסה העדכנית.
+        </p>
+        <button type="button" class="btn btn-outline" (click)="loadCurrent()">טעינת הגרסה העדכנית (השינויים שלי יימחקו)</button>
+      </div>
+    }
+    @if (error(); as e) {
+      <p class="error" role="alert">{{ e }}</p>
+    }
+
+    <fieldset class="lock card" [disabled]="saving()">
+      <label class="field">
+        <span>כותרת העמוד</span>
+        <input type="text" maxlength="200" [value]="d.title" (input)="form.patch({ title: $any($event.target).value })" />
+      </label>
+      <div class="field">
+        <span aria-hidden="true">תוכן העמוד</span>
+        <app-rich-text-editor label="תוכן העמוד" [html]="d.html" [disabled]="saving()" (htmlChange)="form.patch({ html: $event })" />
+        <span class="hint">אפשר כותרות, פסקאות, רשימות, הדגשה, ציטוט וקישורים. הדבקה מ-Word או מאתר אחר נכנסת כטקסט רגיל.</span>
+      </div>
+
+      <fieldset class="seo">
+        <legend>בגוגל (רשות)</legend>
+        <label class="field">
+          <span>כותרת לגוגל ({{ d.seoTitle.length }}/60 מומלץ)</span>
+          <input type="text" maxlength="200" [placeholder]="d.title" [value]="d.seoTitle" (input)="form.patch({ seoTitle: $any($event.target).value })" />
+        </label>
+        <label class="field">
+          <span>תיאור לגוגל ({{ d.seoDescription.length }}/155 מומלץ)</span>
+          <textarea rows="2" maxlength="500" [value]="d.seoDescription" (input)="form.patch({ seoDescription: $any($event.target).value })"></textarea>
+        </label>
+        <p class="hint">ריק — גוגל יקבל את כותרת העמוד ותחילת הטקסט.</p>
+      </fieldset>
+
+      <div class="actions">
+        <button type="button" class="btn btn-primary" [disabled]="saving() || !!conflict() || !form.dirty()" (click)="save()">
+          {{ saving() ? 'שומר…' : 'שמירה' }}
+        </button>
+      </div>
+    </fieldset>
+  }
+}

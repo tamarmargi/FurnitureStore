@@ -1,0 +1,54 @@
+<div class="head">
+  <p class="muted small">הבאנרים מתחלפים בראש דף הבית לפי הסדר כאן. באנר כבוי או מחוץ לתאריכים לא מוצג.</p>
+  <a class="btn btn-primary" routerLink="new">+ באנר חדש</a>
+</div>
+
+@if (list.error(); as e) {
+  <p class="error" role="alert">{{ e }}</p>
+}
+
+@if (list.failed()) {
+  <div class="message" role="alert">
+    <p>לא הצלחנו לטעון את הבאנרים.</p>
+    <button type="button" class="btn btn-primary" (click)="list.reload()">נסו שוב</button>
+  </div>
+} @else if (list.items(); as items) {
+  @if (items.length) {
+    <ol class="banners" [attr.aria-busy]="list.reordering()">
+      @for (b of items; track b.id; let i = $index, first = $first, last = $last) {
+        @let state = bannerState(b);
+        <li
+          [class.off]="!state.live"
+          [class.dragging]="dragging() === i"
+          [class.over]="over() === i && dragging() !== i"
+          [attr.draggable]="dragArmed() === i"
+          (dragstart)="onDragStart(i, $event)"
+          (dragover)="onDragOver(i, $event)"
+          (drop)="onDrop(i, $event)"
+          (dragend)="onDragEnd()"
+        >
+          <span class="grip" aria-hidden="true" title="גרירה לשינוי הסדר" (mousedown)="dragArmed.set(i)" (mouseup)="dragArmed.set(null)">⠿</span>
+          <img [src]="b.desktopImageUrl" alt="" />
+          <div class="info">
+            <a [routerLink]="[b.id]" routerLinkActive="open" [attr.data-move]="i + '-link'">{{ b.title || 'באנר ללא כותרת' }}</a>
+            <span class="muted small">{{ bannerDates(b) }}</span>
+          </div>
+          <span class="tag" [class.live]="state.live">{{ state.label }}</span>
+          <div class="row-actions">
+            <button type="button" class="icon-btn" [disabled]="first || list.reordering()" [attr.data-move]="i + '-up'" [attr.aria-label]="'הזזת ' + (b.title || 'באנר ' + (i + 1)) + ' למעלה'" (click)="moveBy(i, -1)">↑</button>
+            <button type="button" class="icon-btn" [disabled]="last || list.reordering()" [attr.data-move]="i + '-down'" [attr.aria-label]="'הזזת ' + (b.title || 'באנר ' + (i + 1)) + ' למטה'" (click)="moveBy(i, 1)">↓</button>
+          </div>
+        </li>
+      }
+    </ol>
+    @if (list.reordering()) {
+      <p class="muted small" role="status">שומר את הסדר…</p>
+    }
+  } @else {
+    <p class="message">אין עדיין באנרים. צרו את הראשון.</p>
+  }
+} @else {
+  <p class="muted">טוען…</p>
+}
+
+<router-outlet />

@@ -356,9 +356,10 @@ export class AttributePanel implements HasUnsavedChanges {
     });
   }
 
-  /** סוגר וחוזר לרשימה (ה-Guard שואל על שינויים שלא נשמרו); אם נשארים — החלון נשאר פתוח. */
+  /** סוגר וחוזר לרשימה (ה-Guard שואל על שינויים שלא נשמרו); בזמן שמירה לא נסגר, ואם נשארים — החלון נשאר פתוח. */
   protected close(): void {
-    if (this.closing) return;
+    // While saving, closing would leave the save to finish on a closed panel (and a new attribute reopen it).
+    if (this.closing || this.saving()) return;
     this.closing = true;
     void this.router.navigate(['..'], { relativeTo: this.route }).then((moved) => {
       if (moved) return;
@@ -367,9 +368,10 @@ export class AttributePanel implements HasUnsavedChanges {
     });
   }
 
-  /** הדפדפן סגר את החלון בעצמו (Escape שאי אפשר לבטל): חוזרים לרשימה דרך הכתובת גם אז. */
+  /** הדפדפן סגר את החלון בעצמו: בזמן שמירה פותחים אותו שוב, אחרת חוזרים לרשימה דרך הכתובת. */
   protected onClosed(): void {
-    if (!this.closing) this.close();
+    if (this.saving()) this.show();
+    else if (!this.closing) this.close();
   }
 
   /** פותח את החלון (גם מחדש, אחרי שהדפדפן סגר אותו והיציאה בוטלה). */

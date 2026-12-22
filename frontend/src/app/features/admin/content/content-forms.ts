@@ -1,0 +1,82 @@
+import { DOCUMENT } from '@angular/common';
+import { afterNextRender, computed, DestroyRef, inject, Injector, signal, WritableSignal } from '@angular/core';
+import { ApiError } from '../../../core/api-error';
+
+/**
+ * A form's working copy and the copy last loaded or saved, to tell whether there are unsaved changes; while there
+ * are, closing or refreshing the browser tab asks first. Create it in a component's field initialiser (it injects).
+ */
+export class DraftForm<T> {
+  readonly draft: WritableSignal<T>;
+  private readonly baseline: WritableSignal<string>;
+  readonly dirty = computed(() => JSON.stringify(this.draft()) !== this.baseline());
+  private readonly document = inject(DOCUMENT);
+
+  /** מתחיל מהערך הנתון ומבקש מהדפדפן לשאול לפני סגירת הלשונית כשיש שינויים. */
+  constructor(initial: T) {
+    this.draft = signal(initial);
+    this.baseline = signal(JSON.stringify(initial));
+    const window = this.document.defaultView;
+    const beforeUnload = (event: BeforeUnloadEvent) => {
+      if (this.dirty()) event.preventDefault();
+    };
+    window?.addEventListener('beforeunload', beforeUnload);
+    inject(DestroyRef).onDestroy(() => window?.removeEventListener('beforeunload', beforeUnload));
+  }
+
+  /** מחליף את הטופס בערך שנטען או נשמר, כך שאין יותר שינויים. */
+  reset(value: T): void {
+    this.draft.set(value);
+    this.baseline.set(JSON.stringify(value));
+  }
+
+  /** משנה חלק מהטופס. */
+  patch(changes: Partial<T>): void {
+    this.draft.update((d) => ({ ...d, ...changes }));
+  }
+
+  /** האם אפשר לצאת: בלי שינויים, או אחרי אישור שלא לשמור. */
+  canLeave(): boolean {
+    return !this.dirty() || !!this.document.defaultView?.confirm('יש שינויים שלא נשמרו. לצאת בלי לשמור?');
+  }
+}
+
+/** הודעת השגיאה להצגה: השגיאה הראשונה בשדה, אחרת כותרת השגיאה מהשרת, אחרת הטקסט שהועבר. */
+export function errorMessage(error: unknown, fallback: string): string {
+  return error instanceof ApiError ? (Object.values(error.errors).flat()[0] ?? error.title) : fallback;
+}
+
+/** הגרסה העדכנית שהשרת החזיר עם 409, או null כשזו לא התנגשות. */
+export function conflictCurrent<T>(error: unknown): T | null {
+  if (!(error instanceof ApiError) || error.status !== 409) return null;
+  return (error.body as { current?: T } | null)?.current ?? null;
+}
+
+/** כמו בשרת: קישור שמתחיל ב-https:// או בנתיב באתר (/ אבל לא //), בלי רווחים ובלי לוכסן הפוך. */
+export function isSafeUrl(url: string): boolean {
+  if (!url || /[\s\\]/.test(url)) return false;
+  if (url.startsWith('/')) return !url.startsWith('//');
+  return /^https:\/\/[^/]/i.test(url);
+}
+
+/**
+ * אחרי הזזה בחצים: מחזיר את הפוקוס לחץ של הפריט במקומו החדש (אותו כיוון; בקצה — החץ השני; אחרת הקישור שלו).
+ * הכפתורים מסומנים ב-data-move="{מקום}-up|down|link".
+ */
+export function focusMoved(host: HTMLElement, injector: Injector, index: number, by: -1 | 1): void {
+  afterNextRender(
+    () => {
+      const order = by < 0 ? ['up', 'down', 'link'] : ['down', 'up', 'link'];
+      const target = order
+        .map((d) => host.querySelector<HTMLElement>(`[data-move="${index}-${d}"]`))
+        .find((b) => b && !(b as HTMLButtonElement).disabled);
+      target?.focus();
+    },
+    { injector },
+  );
+}
+
+/** מחרוזת ריקה (אחרי ניקוי רווחים) הופכת ל-null, לשדות רשות. */
+export function orNull(value: string): string | null {
+  return value.trim() || null;
+}

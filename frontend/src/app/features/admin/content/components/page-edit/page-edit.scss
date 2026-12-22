@@ -1,0 +1,30 @@
+.back {
+  color: var(--g7);
+  font-size: 14px;
+}
+
+.title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  h2 {
+    margin: 0;
+    font-size: 24px;
+    color: var(--g8);
+  }
+}
+
+.seo {
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  display: grid;
+  gap: 12px;
+  legend {
+    padding: 0 6px;
+    color: var(--g8);
+    font-weight: 700;
+  }
+}

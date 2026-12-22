@@ -1,0 +1,7 @@
+<h1>תוכן האתר</h1>
+<nav class="tabs" aria-label="חלקי התוכן">
+  @for (s of sections; track s.link) {
+    <a [routerLink]="s.link" routerLinkActive="active" ariaCurrentWhenActive="page">{{ s.label }}</a>
+  }
+</nav>
+<router-outlet />

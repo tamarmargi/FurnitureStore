@@ -86,6 +86,54 @@ export const adminRoutes: Routes = [
         ],
       },
       {
+        // One screen with four parts, each at its own address (T-46 client, D64).
+        path: 'content',
+        loadComponent: () =>
+          import('./content/components/content-page/content-page').then((m) => m.ContentPage),
+        children: [
+          { path: '', pathMatch: 'full', redirectTo: 'store' },
+          {
+            path: 'store',
+            title: 'פרטי החנות · ניהול',
+            canDeactivate: [unsavedChangesGuard],
+            loadComponent: () =>
+              import('./content/components/store-details-tab/store-details-tab').then((m) => m.StoreDetailsTab),
+          },
+          {
+            path: 'top-bar',
+            title: 'פס עליון · ניהול',
+            canDeactivate: [unsavedChangesGuard],
+            loadComponent: () => import('./content/components/top-bar-tab/top-bar-tab').then((m) => m.TopBarTab),
+          },
+          {
+            path: 'banners',
+            title: 'באנרים · ניהול',
+            loadComponent: () => import('./content/components/banners-tab/banners-tab').then((m) => m.BannersTab),
+            children: [
+              {
+                // "new" or a banner id.
+                path: ':id',
+                title: 'באנר · ניהול',
+                canDeactivate: [unsavedChangesGuard],
+                loadComponent: () =>
+                  import('./content/components/banner-panel/banner-panel').then((m) => m.BannerPanel),
+              },
+            ],
+          },
+          {
+            path: 'pages',
+            title: 'עמודי תוכן · ניהול',
+            loadComponent: () => import('./content/components/pages-tab/pages-tab').then((m) => m.PagesTab),
+          },
+          {
+            path: 'pages/:slug',
+            title: 'עריכת עמוד · ניהול',
+            canDeactivate: [unsavedChangesGuard],
+            loadComponent: () => import('./content/components/page-edit/page-edit').then((m) => m.PageEdit),
+          },
+        ],
+      },
+      {
         path: '**',
         title: 'העמוד לא נמצא · ניהול',
         loadComponent: () =>

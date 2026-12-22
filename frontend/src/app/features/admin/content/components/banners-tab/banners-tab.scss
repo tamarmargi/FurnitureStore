@@ -1,0 +1,64 @@
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.banners {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+  li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 12px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--white);
+    &.off img {
+      opacity: 0.6;
+    }
+    &.dragging {
+      opacity: 0.5;
+    }
+    &.over {
+      border-color: var(--g7);
+      box-shadow: 0 0 0 2px var(--g0);
+    }
+  }
+  .grip {
+    color: var(--mut);
+    font-size: 20px;
+    user-select: none;
+  }
+  img {
+    width: 120px;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+    border-radius: 6px;
+    background: var(--g0);
+  }
+  .info {
+    flex: 1;
+    min-width: 160px;
+    display: grid;
+    gap: 2px;
+    a {
+      font-weight: 700;
+      color: var(--g7);
+      &.open {
+        text-decoration: underline;
+      }
+    }
+  }
+  .row-actions {
+    display: flex;
+    gap: 6px;
+  }
+}

@@ -1,7 +1,7 @@
 <dialog #dialog class="panel" aria-labelledby="attribute-title" (cancel)="onCancel($event)" (close)="onClosed()">
   <header class="top">
     <h2 id="attribute-title">{{ isNew() ? 'מאפיין חדש' : draft().name || 'מאפיין' }}</h2>
-    <button type="button" class="close" aria-label="סגירה" (click)="close()"><app-icon name="close" /></button>
+    <button type="button" class="close" aria-label="סגירה" [disabled]="saving()" (click)="close()"><app-icon name="close" /></button>
   </header>
 
   <div class="body">
