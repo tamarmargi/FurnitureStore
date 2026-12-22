@@ -17,14 +17,34 @@ public static class EmailTemplateNames
 }
 
 /// <summary>
+/// The store as the emails show it: the name, and for customer emails the phone, address and opening hours (from the
+/// store details, read when the email is sent, so they are current; empty when not filled yet) and the site's address.
+/// </summary>
+public sealed record EmailStore(string Name, string Phone = "", string Address = "", string OpeningHours = "", string SiteUrl = "");
+
+/// <summary>
 /// בונה את המיילים מתבנית ונתונים: עברית, מימין לשמאל, ומתחילים ב-בס"ד (docs/email-templates.md).
 /// כל ערך מהנתונים מקודד ל-HTML, כדי ששם שהמשתמש הקליד לא יוכל להזריק קוד למייל.
 /// </summary>
 public static class EmailTemplates
 {
-    /// <summary>מחזיר נושא וגוף HTML לתבנית. זורק InvalidOperationException אם התבנית לא מוכרת.</summary>
-    public static (string Subject, string HtmlBody) Render(string template, string payloadJson, string storeName)
+    /// <summary>The emails that go to customers: they end with the store's details (D69). The rest go to the store or its admins.</summary>
+    public static readonly IReadOnlySet<string> CustomerTemplates = new HashSet<string>
     {
+        EmailTemplateNames.OrderConfirmation,
+        EmailTemplateNames.PasswordReset,
+        EmailTemplateNames.EmailChange,
+        EmailTemplateNames.EmailChanged,
+    };
+
+    /// <summary>
+    /// מחזיר נושא וגוף HTML לתבנית; במיילים ללקוחות מוסיף בסוף את פרטי החנות. זורק InvalidOperationException אם התבנית
+    /// לא מוכרת.
+    /// </summary>
+    public static (string Subject, string HtmlBody) Render(string template, string payloadJson, EmailStore shop)
+    {
+        var storeName = shop.Name;
+        var footer = CustomerTemplates.Contains(template) ? StoreFooter(shop) : "";
         var data = JsonSerializer.Deserialize<Dictionary<string, string>>(payloadJson) ?? [];
         string Value(string key) => WebUtility.HtmlEncode(data.GetValueOrDefault(key, ""));
 
@@ -51,7 +71,7 @@ public static class EmailTemplates
         {
             EmailTemplateNames.PasswordReset => (
                 $"איפוס סיסמה – {storeName}",
-                Layout(store, $"""
+                Layout(store, footer, $"""
                     <p>שלום {Value("name")},</p>
                     <p>קיבלנו בקשה לאיפוס הסיסמה שלך. כדי לבחור סיסמה חדשה, לחצו על הקישור:</p>
                     <p><a href="{Value("url")}">לבחירת סיסמה חדשה</a></p>
@@ -59,7 +79,7 @@ public static class EmailTemplates
                     """)),
             EmailTemplateNames.EmailChange => (
                 $"אישור כתובת מייל חדשה – {storeName}",
-                Layout(store, $"""
+                Layout(store, footer, $"""
                     <p>שלום,</p>
                     <p>ביקשת להחליף את כתובת המייל בחשבון שלך ב{store} לכתובת הזו. כדי לאשר, לחצו על הקישור:</p>
                     <p><a href="{Value("url")}">לאישור הכתובת החדשה</a></p>
@@ -67,14 +87,14 @@ public static class EmailTemplates
                     """)),
             EmailTemplateNames.EmailChanged => (
                 $"כתובת המייל בחשבון הוחלפה – {storeName}",
-                Layout(store, $"""
+                Layout(store, footer, $"""
                     <p>שלום,</p>
                     <p>כתובת המייל בחשבון שלך ב{store} הוחלפה לכתובת אחרת, ומעכשיו נכנסים לחשבון עם הכתובת החדשה.</p>
                     <p>אם לא ביקשת את השינוי, פנו אלינו בטלפון החנות בהקדם, כדי שנחזיר את החשבון אליך.</p>
                     """)),
             EmailTemplateNames.AdminInvite => (
                 $"הוספת לממשק הניהול – {storeName}",
-                Layout(store, $"""
+                Layout(store, footer, $"""
                     <p>שלום {Value("name")},</p>
                     <p>הוספת כמנהל בממשק הניהול של {store}. כדי להיכנס, יש לבחור סיסמה בקישור:</p>
                     <p><a href="{Value("url")}">לבחירת סיסמה</a></p>
@@ -82,7 +102,7 @@ public static class EmailTemplates
                     """)),
             EmailTemplateNames.TwoFactorCode => (
                 $"קוד כניסה לממשק הניהול – {storeName}",
-                Layout(store, $"""
+                Layout(store, footer, $"""
                     <p>שלום {Value("name")},</p>
                     <p>קוד הכניסה שלך לממשק הניהול:</p>
                     <p style="font-size:28px;font-weight:bold;letter-spacing:6px">{Value("code")}</p>
@@ -90,7 +110,7 @@ public static class EmailTemplates
                     """)),
             EmailTemplateNames.OrderConfirmation => (
                 $"הזמנה מספר {data.GetValueOrDefault("orderNumber")} התקבלה בהצלחה – {storeName}",
-                Layout(store, $"""
+                Layout(store, footer, $"""
                     <p>שלום {Value("firstName")},</p>
                     <p>תודה שבחרת ב{store}! ההזמנה שלך התקבלה והתשלום אושר.</p>
                     <p>מספר הזמנה: {Value("orderNumber")}<br>תאריך: {Value("orderDate")}</p>
@@ -112,7 +132,7 @@ public static class EmailTemplates
                     """)),
             EmailTemplateNames.StoreNewOrder => (
                 $"הזמנה חדשה {data.GetValueOrDefault("orderNumber")} – {data.GetValueOrDefault("total")} ₪",
-                Layout(store, $"""
+                Layout(store, footer, $"""
                     <p>הזמנה חדשה התקבלה ושולמה.</p>
                     <p>מספר הזמנה: {Value("orderNumber")} · {Value("orderDateTime")}</p>
                     <h3>לקוח</h3>
@@ -127,7 +147,7 @@ public static class EmailTemplates
                     """)),
             EmailTemplateNames.StoreNewLead => (
                 $"{(data.GetValueOrDefault("spam") == "true" ? "[חשוד כספאם] " : "")}{data.GetValueOrDefault("typeLabel")} – {storeName}",
-                Layout(store, $"""
+                Layout(store, footer, $"""
                     {(data.GetValueOrDefault("spam") == "true" ? "<p><b>הפנייה נכשלה בבדיקת הספאם. כדאי לבדוק לפני שחוזרים אליה.</b></p>" : "")}
                     <p>{Value("typeLabel")} התקבלה באתר{Optional("receivedAt", " ב-", inline: true)}.</p>
                     <h3>לאן לחזור</h3>
@@ -144,8 +164,8 @@ public static class EmailTemplates
         };
     }
 
-    /// <summary>המעטפת המשותפת לכל המיילים: כיוון RTL, בס"ד בראש, וחתימה בשם החנות.</summary>
-    private static string Layout(string encodedStoreName, string body) => $"""
+    /// <summary>המעטפת המשותפת לכל המיילים: כיוון RTL, בס"ד בראש, חתימה בשם החנות, ואחריה פרטי החנות (במיילים ללקוחות).</summary>
+    private static string Layout(string encodedStoreName, string footer, string body) => $"""
         <!DOCTYPE html>
         <html lang="he" dir="rtl">
         <head><meta charset="utf-8"></head>
@@ -153,7 +173,43 @@ public static class EmailTemplates
         <p>בס"ד</p>
         {body}
         <p>תודה,<br>צוות {encodedStoreName}</p>
+        {footer}
         </body>
         </html>
         """;
+
+    /// <summary>
+    /// פרטי החנות בתחתית מייל ללקוח (D69): טלפון לחיוג (גם מספר כוכבית), כתובת אולם התצוגה, שעות הפתיחה (שורה לכל שורה)
+    /// וקישור לאתר (רק http/https תקין). פרט שלא מולא לא מוצג; בלי אף פרט — רק הקישור, ובלי כתובת אתר — כלום. לא זורק.
+    /// </summary>
+    public static string StoreFooter(EmailStore shop)
+    {
+        var phone = shop.Phone.Trim();
+        var address = shop.Address.Trim();
+        var hours = shop.OpeningHours.Trim();
+        var site = shop.SiteUrl.Trim().TrimEnd('/');
+        var lines = new List<string>();
+        if (phone.Length > 0 || address.Length > 0)
+        {
+            var call = phone.Length > 0
+                ? $"התקשרו אלינו ל-<a href=\"tel:{WebUtility.HtmlEncode(new string(phone.Where(c => char.IsAsciiDigit(c) || c is '+' or '*').ToArray()))}\" dir=\"ltr\">{WebUtility.HtmlEncode(phone)}</a>"
+                : "";
+            var visit = address.Length > 0 ? $"בואו לאולם התצוגה ב{WebUtility.HtmlEncode(address)}" : "";
+            lines.Add($"יש שאלה? {call}{(call.Length > 0 && visit.Length > 0 ? ", או " : "")}{visit}.");
+        }
+
+        if (hours.Length > 0)
+        {
+            lines.Add("שעות פתיחה:<br>" + string.Join("<br>", hours.Split('\n').Select(l => WebUtility.HtmlEncode(l.Trim())).Where(l => l.Length > 0)));
+        }
+
+        if (Uri.TryCreate(site, UriKind.Absolute, out var uri) && (uri.Scheme == Uri.UriSchemeHttps || uri.Scheme == Uri.UriSchemeHttp))
+        {
+            lines.Add($"<a href=\"{WebUtility.HtmlEncode(site)}\" dir=\"ltr\">{WebUtility.HtmlEncode(uri.Host)}</a>");
+        }
+
+        return lines.Count == 0
+            ? ""
+            : $"<hr style=\"border:0;border-top:1px solid #ddd\"><p style=\"color:#555;font-size:14px\">{string.Join("<br>", lines)}</p>";
+    }
 }

@@ -33,6 +33,41 @@ public sealed class EmailOutboxProcessorTests(ApiFixture fixture)
         Assert.Contains("בס\"ד", sent.HtmlBody);
     }
 
+    /// <summary>מייל ללקוח (איפוס סיסמה) נשלח עם פרטי החנות בתחתית; קוד כניסה נשלח בלעדיהם (D69).</summary>
+    [Fact]
+    public async Task Process_CustomerEmail_EndsWithStoreDetails()
+    {
+        var sender = new CapturingSender();
+        await EnqueueAsync(new Dictionary<string, string> { ["name"] = "דנה", ["url"] = "https://shop.test/reset-55" },
+            EmailTemplateNames.PasswordReset);
+        await EnqueueAsync(new Dictionary<string, string> { ["name"] = "דנה", ["code"] = "565656" });
+
+        await RunProcessorAsync(sender);
+
+        var reset = Assert.Single(sender.Sent, m => m.HtmlBody.Contains("reset-55"));
+        Assert.Contains("href=\"tel:031234567\"", reset.HtmlBody);
+        Assert.Contains("בואו לאולם התצוגה בהרצל 1", reset.HtmlBody);
+        Assert.Contains(">shop.test</a>", reset.HtmlBody);
+        var code = Assert.Single(sender.Sent, m => m.HtmlBody.Contains("565656"));
+        Assert.DoesNotContain("tel:", code.HtmlBody);
+    }
+
+    /// <summary>כשאי אפשר לקרוא את פרטי החנות, המייל ללקוח בכל זאת נשלח, עם הקישור לאתר בלבד.</summary>
+    [Fact]
+    public async Task Process_StoreDetailsUnavailable_StillSends()
+    {
+        var sender = new CapturingSender();
+        var id = await EnqueueAsync(new Dictionary<string, string> { ["name"] = "דנה", ["url"] = "https://shop.test/reset-77" },
+            EmailTemplateNames.PasswordReset);
+
+        await RunProcessorAsync(sender, siteInfoFails: true);
+
+        Assert.Equal(EmailStatus.Sent, (await LoadAsync(id)).Status);
+        var reset = Assert.Single(sender.Sent, m => m.HtmlBody.Contains("reset-77"));
+        Assert.DoesNotContain("tel:", reset.HtmlBody);
+        Assert.Contains(">shop.test</a>", reset.HtmlBody);
+    }
+
     /// <summary>כישלון ראשון: נשאר Pending עם ניסיון נוסף מאוחר יותר, והשגיאה נשמרת.</summary>
     [Fact]
     public async Task Process_Failure_SchedulesRetry()
@@ -100,11 +135,11 @@ public sealed class EmailOutboxProcessorTests(ApiFixture fixture)
     }
 
     /// <summary>מכניס מייל קוד אימות לתור עם כתובת ייחודית ומחזיר את המזהה שלו.</summary>
-    private async Task<long> EnqueueAsync(Dictionary<string, string> data)
+    private async Task<long> EnqueueAsync(Dictionary<string, string> data, string template = EmailTemplateNames.TwoFactorCode)
     {
         var to = $"outbox-{Guid.NewGuid():N}@example.com";
         await using var db = fixture.CreateDbContext();
-        await new EmailOutbox(new EmailOutboxRepository(db)).EnqueueAsync(to, EmailTemplateNames.TwoFactorCode, data, CancellationToken.None);
+        await new EmailOutbox(new EmailOutboxRepository(db)).EnqueueAsync(to, template, data, CancellationToken.None);
         var id = await db.EmailOutbox.Where(m => m.To == to).Select(m => m.Id).SingleAsync();
         _enqueued.Add(id);
         return id;
@@ -114,14 +149,15 @@ public sealed class EmailOutboxProcessorTests(ApiFixture fixture)
     /// מריץ סבב אחד של שליחה עם השולח שהבדיקה בחרה (null = אין שולח מוגדר, כמו ב-Production כרגע). מיילים אחרים
     /// שממתינים בתור המשותף (מבדיקות אחרות) נדחים קודם ליום אחר, כדי שהסבב (עד 20 מיילים) יגיע למיילים של הבדיקה.
     /// </summary>
-    private async Task RunProcessorAsync(IEmailSender? sender)
+    private async Task RunProcessorAsync(IEmailSender? sender, bool siteInfoFails = false)
     {
         await using var db = fixture.CreateDbContext();
         await db.EmailOutbox
             .Where(m => m.Status == EmailStatus.Pending && !_enqueued.Contains(m.Id))
             .ExecuteUpdateAsync(s => s.SetProperty(m => m.NextAttemptAt, DateTime.UtcNow.AddDays(1)));
-        var processor = new EmailOutboxProcessor(new EmailOutboxRepository(db),
-            Options.Create(new StoreOptions { Name = "חנות בדיקה" }), NullLogger<EmailOutboxProcessor>.Instance, sender);
+        var processor = new EmailOutboxProcessor(new EmailOutboxRepository(db), new SiteInfoOnly(siteInfoFails),
+            Options.Create(new StoreOptions { Name = "חנות בדיקה", PublicBaseUrl = "https://shop.test" }),
+            NullLogger<EmailOutboxProcessor>.Instance, sender);
         await processor.ProcessDueAsync(CancellationToken.None);
     }
 
@@ -160,5 +196,39 @@ public sealed class EmailOutboxProcessorTests(ApiFixture fixture)
         /// <summary>זורק חריגה.</summary>
         public Task SendAsync(EmailMessage message, CancellationToken ct) =>
             throw new InvalidOperationException("SMTP down");
+    }
+
+    /// <summary>פרטי האתר בלבד, למעבד המיילים (שאר הקריאות לא נדרשות כאן).</summary>
+    private sealed class SiteInfoOnly(bool fails) : Store.BL.Services.Content.IContentQueryService
+    {
+        /// <summary>פרטי חנות קבועים לבדיקה, או כישלון (כמו מסד שלא זמין).</summary>
+        public Task<Store.BL.Dtos.Content.SiteInfoDto> GetSiteInfoAsync(CancellationToken ct) =>
+            fails
+                ? throw new InvalidOperationException("database down")
+                : Task.FromResult(new Store.BL.Dtos.Content.SiteInfoDto("חנות בדיקה", "הרצל 1", "03-1234567", "", [], []));
+
+        /// <summary>לא בשימוש.</summary>
+        public Task<IReadOnlyList<Store.BL.Dtos.Content.BannerDto>> GetBannersAsync(CancellationToken ct) => throw new NotSupportedException();
+
+        /// <summary>לא בשימוש.</summary>
+        public Task<Store.BL.Dtos.Content.ContentPageDto?> GetPageAsync(string slug, CancellationToken ct) => throw new NotSupportedException();
+
+        /// <summary>לא בשימוש.</summary>
+        public Task<Store.BL.Dtos.Content.StoreDetailsDto> GetStoreDetailsAsync(CancellationToken ct) => throw new NotSupportedException();
+
+        /// <summary>לא בשימוש.</summary>
+        public Task<Store.BL.Dtos.Content.TopBarDto> GetTopBarAsync(CancellationToken ct) => throw new NotSupportedException();
+
+        /// <summary>לא בשימוש.</summary>
+        public Task<IReadOnlyList<Store.BL.Dtos.Content.AdminBannerDto>> ListBannersAsync(CancellationToken ct) => throw new NotSupportedException();
+
+        /// <summary>לא בשימוש.</summary>
+        public Task<Store.BL.Dtos.Content.AdminBannerDto?> GetBannerAsync(int id, CancellationToken ct) => throw new NotSupportedException();
+
+        /// <summary>לא בשימוש.</summary>
+        public Task<IReadOnlyList<Store.BL.Dtos.Content.AdminContentPageSummaryDto>> ListPagesAsync(CancellationToken ct) => throw new NotSupportedException();
+
+        /// <summary>לא בשימוש.</summary>
+        public Task<Store.BL.Dtos.Content.AdminContentPageDto?> GetAdminPageAsync(string slug, CancellationToken ct) => throw new NotSupportedException();
     }
 }

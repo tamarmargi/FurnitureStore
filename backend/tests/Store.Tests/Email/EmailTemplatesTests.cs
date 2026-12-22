@@ -10,7 +10,7 @@ public sealed class EmailTemplatesTests
     public void TwoFactorCode_IsHebrewRtlWithBsd()
     {
         var (subject, body) = EmailTemplates.Render(EmailTemplateNames.TwoFactorCode,
-            """{"name":"דנה","code":"123456"}""", "רהיטי הבית");
+            """{"name":"דנה","code":"123456"}""", new EmailStore("רהיטי הבית"));
 
         Assert.Contains("רהיטי הבית", subject);
         Assert.Contains("dir=\"rtl\"", body);
@@ -23,7 +23,7 @@ public sealed class EmailTemplatesTests
     public void Values_AreHtmlEncoded()
     {
         var (_, body) = EmailTemplates.Render(EmailTemplateNames.PasswordReset,
-            """{"name":"<script>alert(1)</script>","url":"https://site.test/reset?a=1&b=\"x\""}""", "חנות");
+            """{"name":"<script>alert(1)</script>","url":"https://site.test/reset?a=1&b=\"x\""}""", new EmailStore("חנות"));
 
         Assert.DoesNotContain("<script>", body);
         Assert.Contains("&lt;script&gt;", body);
@@ -51,7 +51,7 @@ public sealed class EmailTemplatesTests
             ["adminUrl"] = "https://store.test/admin/leads",
         });
 
-        var (subject, body) = EmailTemplates.Render(EmailTemplateNames.StoreNewLead, payload, "חנות");
+        var (subject, body) = EmailTemplates.Render(EmailTemplateNames.StoreNewLead, payload, new EmailStore("חנות"));
 
         Assert.StartsWith(spam == "true" ? "[חשוד כספאם] שאלה על מוצר" : "שאלה על מוצר", subject);
         Assert.Equal(spam == "true", System.Net.WebUtility.HtmlDecode(body).Contains("נכשלה בבדיקת הספאם"));
@@ -78,7 +78,7 @@ public sealed class EmailTemplatesTests
             ["leadTime"] = "",
         });
 
-        var (subject, body) = EmailTemplates.Render(EmailTemplateNames.OrderConfirmation, payload, "חנות");
+        var (subject, body) = EmailTemplates.Render(EmailTemplateNames.OrderConfirmation, payload, new EmailStore("חנות"));
 
         Assert.Contains("10421", subject);
         var text = System.Net.WebUtility.HtmlDecode(body);
@@ -94,7 +94,7 @@ public sealed class EmailTemplatesTests
     public void StoreNewOrder_HasTotalAndAdminLink()
     {
         var (subject, body) = EmailTemplates.Render(EmailTemplateNames.StoreNewOrder,
-            """{"orderNumber":"10421","total":"4,350","adminUrl":"https://site.test/admin/orders/10421"}""", "חנות");
+            """{"orderNumber":"10421","total":"4,350","adminUrl":"https://site.test/admin/orders/10421"}""", new EmailStore("חנות"));
 
         Assert.Contains("4,350", subject);
         Assert.Contains("href=\"https://site.test/admin/orders/10421\"", body);
@@ -104,6 +104,64 @@ public sealed class EmailTemplatesTests
     [Fact]
     public void UnknownTemplate_Throws()
     {
-        Assert.Throws<InvalidOperationException>(() => EmailTemplates.Render("Nope", "{}", "חנות"));
+        Assert.Throws<InvalidOperationException>(() => EmailTemplates.Render("Nope", "{}", new EmailStore("חנות")));
+    }
+
+    private static readonly EmailStore Shop = new("פיניש", "03-123 4567", "הרצל 1, בני ברק", "א׳–ה׳ 10:00–20:00\nו׳ 09:00–13:00", "https://finish.test/");
+
+    /// <summary>
+    /// מיילים ללקוחות מסתיימים בפרטי החנות (D69): טלפון לחיוג, כתובת אולם התצוגה, שעות הפתיחה שורה-שורה וקישור לאתר.
+    /// </summary>
+    [Theory]
+    [InlineData(EmailTemplateNames.OrderConfirmation)]
+    [InlineData(EmailTemplateNames.PasswordReset)]
+    [InlineData(EmailTemplateNames.EmailChange)]
+    [InlineData(EmailTemplateNames.EmailChanged)]
+    public void CustomerEmails_EndWithStoreDetails(string template)
+    {
+        var (_, body) = EmailTemplates.Render(template, """{"name":"דנה","url":"https://finish.test/x"}""", Shop);
+
+        Assert.Contains("href=\"tel:031234567\"", body);
+        Assert.Contains("03-123 4567", body);
+        Assert.Contains("בואו לאולם התצוגה בהרצל 1, בני ברק", body);
+        Assert.Contains("שעות פתיחה:<br>א׳–ה׳ 10:00–20:00<br>ו׳ 09:00–13:00", System.Net.WebUtility.HtmlDecode(body));
+        Assert.Contains("href=\"https://finish.test\"", body);
+        Assert.True(body.IndexOf("צוות פיניש", StringComparison.Ordinal) < body.IndexOf("יש שאלה?", StringComparison.Ordinal));
+    }
+
+    /// <summary>מיילים לחנות ולמנהלים נשארים בלי פרטי החנות.</summary>
+    [Theory]
+    [InlineData(EmailTemplateNames.StoreNewOrder)]
+    [InlineData(EmailTemplateNames.StoreNewLead)]
+    [InlineData(EmailTemplateNames.TwoFactorCode)]
+    [InlineData(EmailTemplateNames.AdminInvite)]
+    public void StoreAndAdminEmails_HaveNoStoreDetails(string template)
+    {
+        var (_, body) = EmailTemplates.Render(template, "{}", Shop);
+
+        Assert.DoesNotContain("יש שאלה?", body);
+        Assert.DoesNotContain("tel:", body);
+    }
+
+    /// <summary>פרט שלא מולא לא מוצג; בלי פרטים — רק הקישור לאתר; בלי כלום — אין תחתית. ערכים מקודדים ל-HTML.</summary>
+    [Fact]
+    public void StoreFooter_LeavesOutWhatIsMissing_AndEncodes()
+    {
+        var phoneOnly = EmailTemplates.StoreFooter(new EmailStore("פיניש", Phone: "050-1234567", SiteUrl: "https://finish.test"));
+        Assert.Contains("יש שאלה? התקשרו אלינו ל-", phoneOnly);
+        Assert.DoesNotContain("אולם התצוגה", phoneOnly);
+        Assert.DoesNotContain("שעות פתיחה", phoneOnly);
+
+        var addressOnly = EmailTemplates.StoreFooter(new EmailStore("פיניש", Address: "<b>רחוב</b>"));
+        Assert.Contains("יש שאלה? בואו לאולם התצוגה ב&lt;b&gt;רחוב&lt;/b&gt;.", addressOnly);
+
+        var siteOnly = EmailTemplates.StoreFooter(new EmailStore("פיניש", SiteUrl: "https://finish.test"));
+        Assert.DoesNotContain("יש שאלה?", siteOnly);
+        Assert.Contains(">finish.test</a>", siteOnly);
+
+        Assert.Equal("", EmailTemplates.StoreFooter(new EmailStore("פיניש")));
+        Assert.Equal("", EmailTemplates.StoreFooter(new EmailStore("פיניש", SiteUrl: "javascript:alert(1)")));
+        Assert.Equal("", EmailTemplates.StoreFooter(new EmailStore("פיניש", SiteUrl: "https://")));
+        Assert.Contains("href=\"tel:*2580\"", EmailTemplates.StoreFooter(new EmailStore("פיניש", Phone: "*2580")));
     }
 }

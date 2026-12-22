@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using Store.BL.Services.Content;
 using Store.DAL.Entities;
 using Store.DAL.External.Email;
 using Store.DAL.Repositories;
@@ -19,9 +20,11 @@ public interface IEmailOutboxProcessor
 /// מייל שלא נשלח בזמן (קוד אימות אחרי 10 דקות, קישור איפוס אחרי שעתיים) מסומן Expired ולא נשלח.
 /// בכל סיום (נשלח, נכשל, פג תוקף) הנתונים נמחקים מהטבלה, כי הם כוללים סודות.
 /// כשאין שולח מוגדר (Production עד שייבחר ספק), רק מטפל בתפוגה, ושאר המיילים מחכים בתור.
+/// פרטי החנות למיילים ללקוחות נקראים בזמן השליחה (מה-Cache של פרטי האתר), כך שהם תמיד עדכניים (D69).
 /// </summary>
 public sealed class EmailOutboxProcessor(
     IEmailOutboxRepository repository,
+    IContentQueryService content,
     IOptions<StoreOptions> storeOptions,
     ILogger<EmailOutboxProcessor> logger,
     IEmailSender? sender = null) : IEmailOutboxProcessor
@@ -46,6 +49,7 @@ public sealed class EmailOutboxProcessor(
         var due = await repository.GetDueAsync(BatchSize, now, ct);
         var sent = 0;
         var changed = false;
+        EmailStore? shop = null;
 
         foreach (var message in due)
         {
@@ -67,7 +71,11 @@ public sealed class EmailOutboxProcessor(
             changed = true;
             try
             {
-                var (subject, body) = EmailTemplates.Render(message.Template, message.PayloadJson, storeOptions.Value.Name);
+                // Only customer emails show the store details: the others (a sign-in code) never wait for them.
+                var store = EmailTemplates.CustomerTemplates.Contains(message.Template)
+                    ? shop ??= await StoreForEmailsAsync(ct)
+                    : new EmailStore(storeOptions.Value.Name);
+                var (subject, body) = EmailTemplates.Render(message.Template, message.PayloadJson, store);
                 await sender.SendAsync(new EmailMessage(message.To, subject, body), ct);
 
                 message.Status = EmailStatus.Sent;
@@ -87,6 +95,25 @@ public sealed class EmailOutboxProcessor(
         }
 
         return sent;
+    }
+
+    /// <summary>
+    /// שם החנות, ופרטי החנות לתחתית המיילים ללקוחות. כשאי אפשר לקרוא אותם, המייל נשלח בלי הפרטים (רק שם החנות וקישור
+    /// לאתר) — עדיף מעיכוב של קוד כניסה או אישור הזמנה.
+    /// </summary>
+    private async Task<EmailStore> StoreForEmailsAsync(CancellationToken ct)
+    {
+        var options = storeOptions.Value;
+        try
+        {
+            var site = await content.GetSiteInfoAsync(ct);
+            return new EmailStore(options.Name, site.Phone, site.Address, site.OpeningHours, options.PublicBaseUrl);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            logger.LogWarning(ex, "Store details could not be read for emails; sending without them");
+            return new EmailStore(options.Name, SiteUrl: options.PublicBaseUrl);
+        }
     }
 
     /// <summary>מעדכן ניסיון שנכשל: עוד ניסיון מאוחר יותר, או Failed אחרי המקסימום. ללוג נכתבים רק המזהה ומספר הניסיון.</summary>

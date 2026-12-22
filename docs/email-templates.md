@@ -44,13 +44,10 @@ Both emails are RTL, Hebrew, and start with בס"ד.
 
 חשבונית המס תישלח אלייך במייל נפרד מנדרים פלוס, מערכת התשלומים שלנו.
 
-יש שאלה? אפשר להתקשר אלינו ל-{{StorePhone}}, או לבוא לאולם התצוגה ב{{StoreAddress}}.
-אנחנו פתוחים כל יום {{OpeningHours}}, בלי צורך לתאם מראש.
-
 תודה,
 צוות {{StoreName}}
 
-תקנון · מדיניות ביטולים והחזרות · מדיניות פרטיות
+{{store footer}}
 ```
 
 ---
@@ -117,5 +114,21 @@ Lines without a value are not shown. `TypeLabel` is "שאלה על מוצר", "�
 
 ## Notes for implementation
 - `OpeningHours` and store details come from SiteSettings (F28), not hard-coded.
-- The footer links depend on the legal pages (F25), still open.
+- No links to the terms or policy pages in the emails (D69).
 - Customer email must not be sent before the Nedarim Plus callback marks the order paid (R5); it goes through the email outbox.
+
+---
+
+## Store footer (customer emails, D69)
+
+Added at the end of every email to a customer — order confirmation, password reset, email-change confirmation and
+email-changed notice — but not to the store's or admins' emails (new order, new lead, sign-in code, admin invite).
+The details are read from the store details when the email is sent, so they are always current; a detail not filled
+yet is left out, and with none filled only the site link stays.
+
+```
+יש שאלה? התקשרו אלינו ל-{{StorePhone}}, או בואו לאולם התצוגה ב{{StoreAddress}}.
+שעות פתיחה:
+{{OpeningHours, line by line}}
+{{site address, as a link}}
+```
