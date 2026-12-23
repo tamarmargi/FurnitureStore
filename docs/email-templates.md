@@ -119,7 +119,7 @@ Lines without a value are not shown. `TypeLabel` is "שאלה על מוצר", "�
 
 ---
 
-## Store footer (customer emails, D69)
+## Store footer (customer emails, D69, D71)
 
 Added at the end of every email to a customer — order confirmation, password reset, email-change confirmation and
 email-changed notice — but not to the store's or admins' emails (new order, new lead, sign-in code, admin invite).
@@ -127,7 +127,7 @@ The details are read from the store details when the email is sent, so they are 
 yet is left out, and with none filled only the site link stays.
 
 ```
-יש שאלה? התקשרו אלינו ל-{{StorePhone}}, או בואו לאולם התצוגה ב{{StoreAddress}}.
+יש שאלה? התקשרו אלינו ל-{{StorePhone}}, כתבו לנו ל-{{StoreEmail, as a mailto link}}, או בואו לאולם התצוגה ב{{StoreAddress}}.
 שעות פתיחה:
 {{OpeningHours, line by line}}
 {{site address, as a link}}

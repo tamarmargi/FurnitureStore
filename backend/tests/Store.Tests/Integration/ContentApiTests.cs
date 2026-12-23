@@ -85,7 +85,7 @@ public sealed class ContentApiTests(ApiFixture fixture) : IAsyncLifetime
         Assert.Equal(HttpStatusCode.Conflict, firstAgain.StatusCode);
     }
 
-    /// <summary>טלפון לא תקין, תמונה ב-http ושעות ארוכות מדי: 400. מספר כוכבית מותר.</summary>
+    /// <summary>טלפון לא תקין, תמונה ב-http, שעות ארוכות מדי ומייל לא תקין (או שני מיילים): 400. מספר כוכבית מותר.</summary>
     [Fact]
     public async Task StoreDetails_InvalidInput_Returns400()
     {
@@ -96,6 +96,7 @@ public sealed class ContentApiTests(ApiFixture fixture) : IAsyncLifetime
         Assert.Equal(HttpStatusCode.BadRequest, await PutAsync(new(null, null, null, ["http://cdn.example.com/a.jpg"], null)));
         Assert.Equal(HttpStatusCode.BadRequest, await PutAsync(new(null, null, new string('א', 501), null, null)));
         Assert.Equal(HttpStatusCode.BadRequest, await PutAsync(new(null, null, null, null, null, "not-an-email")));
+        Assert.Equal(HttpStatusCode.BadRequest, await PutAsync(new(null, null, null, null, null, "a@b.test;c@d.test")));
         Assert.Equal(HttpStatusCode.BadRequest, await PutAsync(new(null, "*1234", null, null, "not-base64")));
     }
 

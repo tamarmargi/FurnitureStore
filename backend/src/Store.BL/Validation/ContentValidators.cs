@@ -1,10 +1,11 @@
 using FluentValidation;
 using Store.BL.Domain;
 using Store.BL.Dtos.Content;
+using Store.BL.Services.Email;
 
 namespace Store.BL.Validation;
 
-/// <summary>בדיקת פרטי החנות: כתובת, טלפון ישראלי או מספר כוכבית, שעות פתיחה, ועד 20 תמונות עם קישור בטוח.</summary>
+/// <summary>בדיקת פרטי החנות: כתובת, טלפון ישראלי או מספר כוכבית, מייל אחד תקין, שעות פתיחה, ועד 20 תמונות עם קישור בטוח.</summary>
 public sealed class UpdateStoreDetailsRequestValidator : AbstractValidator<UpdateStoreDetailsRequest>
 {
     public const int MaxShowroomImages = 20;
@@ -22,6 +23,8 @@ public sealed class UpdateStoreDetailsRequestValidator : AbstractValidator<Updat
         RuleFor(r => r.Email!)
             .MaximumLength(256).WithMessage("כתובת המייל ארוכה מדי.")
             .EmailAddress().WithMessage("כתובת המייל אינה תקינה.")
+            // כתובת אחת בלבד, שתעבוד גם כקישור mailto בתחתית המיילים (D71).
+            .Must(EmailTemplates.IsSafeMailAddress).WithMessage("כתובת המייל אינה תקינה. יש להזין כתובת אחת, בלי רווחים או סימנים.")
             .When(r => !string.IsNullOrWhiteSpace(r.Email));
         RuleFor(r => r.OpeningHours)
             .MaximumLength(MaxOpeningHoursLength)

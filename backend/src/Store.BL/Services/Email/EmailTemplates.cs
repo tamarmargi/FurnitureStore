@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 
 namespace Store.BL.Services.Email;
 
@@ -17,10 +18,12 @@ public static class EmailTemplateNames
 }
 
 /// <summary>
-/// The store as the emails show it: the name, and for customer emails the phone, address and opening hours (from the
-/// store details, read when the email is sent, so they are current; empty when not filled yet) and the site's address.
+/// The store as the emails show it: the name, and for customer emails the phone, the store email, address and opening
+/// hours (from the store details, read when the email is sent, so they are current; empty when not filled yet) and the
+/// site's address.
 /// </summary>
-public sealed record EmailStore(string Name, string Phone = "", string Address = "", string OpeningHours = "", string SiteUrl = "");
+public sealed record EmailStore(string Name, string Phone = "", string Address = "", string OpeningHours = "", string SiteUrl = "",
+    string Email = "");
 
 /// <summary>
 /// בונה את המיילים מתבנית ונתונים: עברית, מימין לשמאל, ומתחילים ב-בס"ד (docs/email-templates.md).
@@ -36,6 +39,16 @@ public static class EmailTemplates
         EmailTemplateNames.EmailChange,
         EmailTemplateNames.EmailChanged,
     };
+
+    /// <summary>
+    /// A store email safe inside a mailto link: one @, no spaces, control or direction marks, none of the characters that
+    /// start link parts, and no "," or ";" (a second recipient).
+    /// </summary>
+    private static readonly Regex SafeMailAddress =
+        new(@"^[^\s\p{C}@<>""'?&#%:/\\,;]+@[^\s\p{C}@<>""'?&#%:/\\,;]+$", RegexOptions.CultureInvariant);
+
+    /// <summary>האם המייל בטוח לקישור mailto בתחתית המיילים (גם בדיקת השמירה של פרטי החנות משתמשת בזה).</summary>
+    public static bool IsSafeMailAddress(string email) => SafeMailAddress.IsMatch(email.Trim());
 
     /// <summary>
     /// מחזיר נושא וגוף HTML לתבנית; במיילים ללקוחות מוסיף בסוף את פרטי החנות. זורק InvalidOperationException אם התבנית
@@ -179,23 +192,41 @@ public static class EmailTemplates
         """;
 
     /// <summary>
-    /// פרטי החנות בתחתית מייל ללקוח (D69): טלפון לחיוג (גם מספר כוכבית), כתובת אולם התצוגה, שעות הפתיחה (שורה לכל שורה)
-    /// וקישור לאתר (רק http/https תקין). פרט שלא מולא לא מוצג; בלי אף פרט — רק הקישור, ובלי כתובת אתר — כלום. לא זורק.
+    /// פרטי החנות בתחתית מייל ללקוח (D69, D71): טלפון לחיוג (גם מספר כוכבית), מייל החנות לכתיבה, כתובת אולם התצוגה, שעות
+    /// הפתיחה (שורה לכל שורה) וקישור לאתר (רק http/https תקין). פרט שלא מולא (או מייל בתווים לא בטוחים לקישור) לא מוצג;
+    /// בלי אף פרט — רק הקישור, ובלי כתובת אתר — כלום. לא זורק.
     /// </summary>
     public static string StoreFooter(EmailStore shop)
     {
         var phone = shop.Phone.Trim();
+        var email = shop.Email.Trim();
+        if (!IsSafeMailAddress(email)) email = "";
         var address = shop.Address.Trim();
         var hours = shop.OpeningHours.Trim();
         var site = shop.SiteUrl.Trim().TrimEnd('/');
         var lines = new List<string>();
-        if (phone.Length > 0 || address.Length > 0)
+        var ways = new List<string>();
+        if (phone.Length > 0)
         {
-            var call = phone.Length > 0
-                ? $"התקשרו אלינו ל-<a href=\"tel:{WebUtility.HtmlEncode(new string(phone.Where(c => char.IsAsciiDigit(c) || c is '+' or '*').ToArray()))}\" dir=\"ltr\">{WebUtility.HtmlEncode(phone)}</a>"
-                : "";
-            var visit = address.Length > 0 ? $"בואו לאולם התצוגה ב{WebUtility.HtmlEncode(address)}" : "";
-            lines.Add($"יש שאלה? {call}{(call.Length > 0 && visit.Length > 0 ? ", או " : "")}{visit}.");
+            ways.Add($"התקשרו אלינו ל-<a href=\"tel:{WebUtility.HtmlEncode(new string(phone.Where(c => char.IsAsciiDigit(c) || c is '+' or '*').ToArray()))}\" dir=\"ltr\">{WebUtility.HtmlEncode(phone)}</a>");
+        }
+
+        if (email.Length > 0)
+        {
+            var encoded = WebUtility.HtmlEncode(email);
+            ways.Add($"כתבו לנו ל-<a href=\"mailto:{encoded}\" dir=\"ltr\">{encoded}</a>");
+        }
+
+        if (address.Length > 0)
+        {
+            ways.Add($"בואו לאולם התצוגה ב{WebUtility.HtmlEncode(address)}");
+        }
+
+        if (ways.Count > 0)
+        {
+            // "א, ב, או ג": כל דרך אחרי פסיק, והאחרונה עם "או".
+            var sentence = ways.Count == 1 ? ways[0] : string.Join(", ", ways[..^1]) + ", או " + ways[^1];
+            lines.Add($"יש שאלה? {sentence}.");
         }
 
         if (hours.Length > 0)

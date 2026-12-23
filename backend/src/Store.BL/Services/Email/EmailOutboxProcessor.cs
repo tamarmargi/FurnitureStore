@@ -98,7 +98,7 @@ public sealed class EmailOutboxProcessor(
     }
 
     /// <summary>
-    /// שם החנות, ופרטי החנות לתחתית המיילים ללקוחות. כשאי אפשר לקרוא אותם, המייל נשלח בלי הפרטים (רק שם החנות וקישור
+    /// שם החנות, ופרטי החנות (כולל מייל החנות, D71) לתחתית המיילים ללקוחות. כשאי אפשר לקרוא אותם, המייל נשלח בלי הפרטים (רק שם החנות וקישור
     /// לאתר) — עדיף מעיכוב של קוד כניסה או אישור הזמנה.
     /// </summary>
     private async Task<EmailStore> StoreForEmailsAsync(CancellationToken ct)
@@ -107,7 +107,7 @@ public sealed class EmailOutboxProcessor(
         try
         {
             var site = await content.GetSiteInfoAsync(ct);
-            return new EmailStore(options.Name, site.Phone, site.Address, site.OpeningHours, options.PublicBaseUrl);
+            return new EmailStore(options.Name, site.Phone, site.Address, site.OpeningHours, options.PublicBaseUrl, site.Email);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {

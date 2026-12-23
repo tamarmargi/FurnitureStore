@@ -107,7 +107,8 @@ public sealed class EmailTemplatesTests
         Assert.Throws<InvalidOperationException>(() => EmailTemplates.Render("Nope", "{}", new EmailStore("חנות")));
     }
 
-    private static readonly EmailStore Shop = new("פיניש", "03-123 4567", "הרצל 1, בני ברק", "א׳–ה׳ 10:00–20:00\nו׳ 09:00–13:00", "https://finish.test/");
+    private static readonly EmailStore Shop = new("פיניש", "03-123 4567", "הרצל 1, בני ברק", "א׳–ה׳ 10:00–20:00\nו׳ 09:00–13:00", "https://finish.test/",
+        "shop@finish.test");
 
     /// <summary>
     /// מיילים ללקוחות מסתיימים בפרטי החנות (D69): טלפון לחיוג, כתובת אולם התצוגה, שעות הפתיחה שורה-שורה וקישור לאתר.
@@ -123,7 +124,9 @@ public sealed class EmailTemplatesTests
 
         Assert.Contains("href=\"tel:031234567\"", body);
         Assert.Contains("03-123 4567", body);
-        Assert.Contains("בואו לאולם התצוגה בהרצל 1, בני ברק", body);
+        Assert.Contains("href=\"mailto:shop@finish.test\"", body);
+        Assert.Contains(", כתבו לנו ל-", body);
+        Assert.Contains(", או בואו לאולם התצוגה בהרצל 1, בני ברק", body);
         Assert.Contains("שעות פתיחה:<br>א׳–ה׳ 10:00–20:00<br>ו׳ 09:00–13:00", System.Net.WebUtility.HtmlDecode(body));
         Assert.Contains("href=\"https://finish.test\"", body);
         Assert.True(body.IndexOf("צוות פיניש", StringComparison.Ordinal) < body.IndexOf("יש שאלה?", StringComparison.Ordinal));
@@ -163,5 +166,20 @@ public sealed class EmailTemplatesTests
         Assert.Equal("", EmailTemplates.StoreFooter(new EmailStore("פיניש", SiteUrl: "javascript:alert(1)")));
         Assert.Equal("", EmailTemplates.StoreFooter(new EmailStore("פיניש", SiteUrl: "https://")));
         Assert.Contains("href=\"tel:*2580\"", EmailTemplates.StoreFooter(new EmailStore("פיניש", Phone: "*2580")));
+    }
+
+    /// <summary>מייל החנות בתחתית (D71): קישור לכתיבה, בין הטלפון לכתובת; מייל עם תווים לא בטוחים לקישור לא מוצג.</summary>
+    [Fact]
+    public void StoreFooter_ShowsTheStoreEmail_OnlyWhenSafe()
+    {
+        Assert.Contains("יש שאלה? כתבו לנו ל-<a href=\"mailto:shop@finish.test\" dir=\"ltr\">shop@finish.test</a>.",
+            EmailTemplates.StoreFooter(new EmailStore("פיניש", Email: " shop@finish.test ")));
+        Assert.Contains("dir=\"ltr\">050</a>, או כתבו לנו ל-",
+            EmailTemplates.StoreFooter(new EmailStore("פיניש", Phone: "050", Email: "a@b.test")));
+        Assert.Equal("", EmailTemplates.StoreFooter(new EmailStore("פיניש", Email: "a@b.test?bcc=x@y.test")));
+        Assert.Equal("", EmailTemplates.StoreFooter(new EmailStore("פיניש", Email: "a@b.test,c@d.test")));
+        Assert.Equal("", EmailTemplates.StoreFooter(new EmailStore("פיניש", Email: "a@b.test;c@d.test")));
+        Assert.Equal("", EmailTemplates.StoreFooter(new EmailStore("פיניש", Email: "a\u200F@b.test")));
+        Assert.Equal("", EmailTemplates.StoreFooter(new EmailStore("פיניש", Email: "\"><script>@x.test")));
     }
 }
