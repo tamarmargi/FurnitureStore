@@ -5,6 +5,8 @@ export interface StoreDetails {
   /** Free text, several lines. */
   openingHours: string;
   showroomImages: string[];
+  /** The store's email for customers (D71); missing from an older server. */
+  email?: string;
   updatedAt: string | null;
   updatedBy: string | null;
   rowVersion: string | null;
@@ -15,6 +17,7 @@ export interface UpdateStoreDetailsRequest {
   phone: string;
   openingHours: string;
   showroomImages: string[];
+  email: string;
   rowVersion: string | null;
 }
 

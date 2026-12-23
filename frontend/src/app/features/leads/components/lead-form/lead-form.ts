@@ -52,9 +52,9 @@ type FieldName = 'name' | 'phone' | 'email' | 'message' | 'city' | 'desiredDimen
 let nextFormId = 0;
 
 /**
- * The lead form (T-25, F10, F11, F24, D53, D68): name, phone and the consent box (never ticked in advance) always; a
- * question adds an optional email and the question, a quote request the city, the desired dimensions and notes, and
- * the contact page's form an optional email and the message (no product). On the product page the product's current
+ * The lead form (T-25, F10, F11, F24, D53, D68, D71): name, email and the consent box (never ticked in advance) always,
+ * and an optional phone; a question adds the question, a quote request the city, the desired dimensions and notes, and
+ * the contact page's form the message (no product). On the product page the product's current
  * choices go with it. Checked here as on the server, and the server's own messages per field are shown too. After
  * sending, a short message appears (unless the page shows its own) and the page decides what follows. The Turnstile
  * check (F39) runs in the background when the store has a site key.
@@ -108,8 +108,8 @@ export class LeadForm implements OnInit {
 
   protected readonly form = inject(FormBuilder).nonNullable.group({
     name: ['', [notBlank, Validators.maxLength(LEAD_LIMITS.name)]],
-    phone: ['', [notBlank, israeliPhone]],
-    email: ['', [emailLike, Validators.maxLength(LEAD_LIMITS.email)]],
+    phone: ['', [israeliPhone]],
+    email: ['', [notBlank, emailLike, Validators.maxLength(LEAD_LIMITS.email)]],
     message: ['', [Validators.maxLength(LEAD_LIMITS.message)]],
     city: ['', [Validators.maxLength(LEAD_LIMITS.city)]],
     desiredDimensions: ['', [Validators.maxLength(LEAD_LIMITS.dimensions)]],
@@ -139,8 +139,9 @@ export class LeadForm implements OnInit {
       case 'name':
         return control.errors['required'] ? 'יש להזין שם.' : 'השם ארוך מדי.';
       case 'phone':
-        return control.errors['required'] ? 'יש להזין טלפון.' : 'יש להזין מספר טלפון תקין.';
+        return 'יש להזין מספר טלפון תקין.';
       case 'email':
+        if (control.errors['required']) return 'יש להזין מייל.';
         return control.errors['email'] ? 'כתובת המייל אינה תקינה.' : 'כתובת המייל ארוכה מדי.';
       case 'message':
         if (control.errors['required']) {
@@ -212,7 +213,7 @@ export class LeadForm implements OnInit {
       options: this.type() !== 'contact' && Object.keys(options).length ? options : null,
       name: v.name.trim(),
       phone: v.phone.trim(),
-      email: quote ? null : v.email.trim() || null,
+      email: v.email.trim(),
       message: v.message.trim() || null,
       city: quote ? v.city.trim() : null,
       desiredDimensions: quote ? v.desiredDimensions.trim() || null : null,

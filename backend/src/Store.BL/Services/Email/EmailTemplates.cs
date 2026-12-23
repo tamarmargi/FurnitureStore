@@ -151,7 +151,7 @@ public static class EmailTemplates
                     {(data.GetValueOrDefault("spam") == "true" ? "<p><b>הפנייה נכשלה בבדיקת הספאם. כדאי לבדוק לפני שחוזרים אליה.</b></p>" : "")}
                     <p>{Value("typeLabel")} התקבלה באתר{Optional("receivedAt", " ב-", inline: true)}.</p>
                     <h3>לאן לחזור</h3>
-                    <p>{Value("name")} · {Value("phone")}{Optional("email", " · ", inline: true)}</p>
+                    <p>{Value("name")}{Optional("phone", " · ", inline: true)}{Optional("email", " · ", inline: true)}</p>
                     {Optional("productName", "מוצר: ")}
                     {Optional("options", "בחירות: ")}
                     {Optional("city", "עיר: ")}

@@ -1,0 +1,11 @@
+<dialog #dialog class="confirm" role="alertdialog" aria-labelledby="confirm-message" (cancel)="onCancel($event)" (close)="onClosed()">
+  @if (confirm.pending(); as request) {
+    <p id="confirm-message">{{ request.message }}</p>
+    <div class="buttons">
+      <button type="button" class="btn" [class.btn-primary]="!request.danger" [class.danger]="request.danger" (click)="confirm.answer(true)">
+        {{ request.confirmLabel }}
+      </button>
+      <button type="button" class="btn btn-outline cancel" (click)="confirm.answer(false)">ביטול</button>
+    </div>
+  }
+</dialog>

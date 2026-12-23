@@ -44,6 +44,15 @@
           <span>טלפון</span>
           <input type="tel" dir="ltr" maxlength="30" [value]="d.phone" (input)="form.patch({ phone: $any($event.target).value })" />
         </label>
+        <label class="field">
+          <span>מייל החנות</span>
+          <input id="store-email" type="email" dir="ltr" maxlength="256" [attr.aria-invalid]="emailBad() || null" [attr.aria-describedby]="emailBad() ? 'store-email-error' : 'store-email-hint'" [value]="d.email" (input)="form.patch({ email: $any($event.target).value })" />
+          @if (emailBad()) {
+            <span id="store-email-error" class="field-error">כתובת המייל אינה תקינה.</span>
+          } @else {
+            <span id="store-email-hint" class="hint">מוצג בעמוד "צור קשר".</span>
+          }
+        </label>
         <label class="field wide">
           <span>שעות פתיחה</span>
           <textarea rows="4" maxlength="500" [value]="d.openingHours" (input)="form.patch({ openingHours: $any($event.target).value })"></textarea>

@@ -12,6 +12,7 @@ function details(overrides: Partial<StoreDetails> = {}): StoreDetails {
   return {
     address: 'הרצל 1, בני ברק',
     phone: '03-1234567',
+    email: 'shop@example.com',
     openingHours: 'א׳–ה׳ 10:00–20:00',
     showroomImages: ['/media/showroom/a.webp', '/media/showroom/b.webp'],
     updatedAt: '2026-12-01T10:00:00Z',
@@ -71,6 +72,7 @@ describe('StoreDetailsTab', () => {
       {
         address: 'הרצל 1, בני ברק',
         phone: '03-7654321',
+        email: 'shop@example.com',
         openingHours: 'א׳–ה׳ 10:00–20:00',
         showroomImages: ['/media/showroom/b.webp', '/media/showroom/a.webp'],
         rowVersion: 'r1',
@@ -79,16 +81,30 @@ describe('StoreDetailsTab', () => {
     expect(el().textContent).not.toContain('יש שינויים שלא נשמרו');
   });
 
+  it('does not send a store email that is not an email address, and says so beside the field', async () => {
+    const email = el().querySelector<HTMLInputElement>('#store-email')!;
+    email.value = 'store.co.il';
+    email.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+    button('שמירה').click();
+    await fixture.whenStable();
+
+    expect(sent).toEqual([]);
+    expect(email.getAttribute('aria-invalid')).toBe('true');
+    expect(el().querySelector(`#${email.getAttribute('aria-describedby')}`)?.textContent).toBe('כתובת המייל אינה תקינה.');
+    expect(document.activeElement).toBe(email);
+  });
+
   it('asks before leaving with unsaved changes', async () => {
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
     const tab = fixture.componentInstance;
-    expect(tab.canLeave()).toBe(true);
+    expect(await tab.canLeave()).toBe(true);
     const address = el().querySelector<HTMLInputElement>('input[type="text"]')!;
     address.value = 'אחרת';
     address.dispatchEvent(new Event('input'));
     await fixture.whenStable();
 
-    expect(tab.canLeave()).toBe(false);
+    expect(await tab.canLeave()).toBe(false);
     expect(confirm).toHaveBeenCalledTimes(1);
     confirm.mockRestore();
   });

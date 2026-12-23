@@ -67,7 +67,8 @@ public sealed class LeadCommandService(
             ProductId = product?.Id,
             OptionsSnapshot = LeadSnapshot.Serialize(options),
             Name = request.Name.Trim(),
-            Phone = PhoneNumbers.Normalize(request.Phone)!,
+            // The phone is optional (D71): empty when not given (the column is not null).
+            Phone = PhoneNumbers.Normalize(request.Phone) ?? "",
             Email = Blank(request.Email),
             Message = Blank(request.Message),
             City = Blank(request.City),

@@ -41,10 +41,11 @@ describe('LeadForm', () => {
     await fixture.whenStable();
   }
 
-  /** ממלא את השדות שחובה בשאלה. */
+  /** ממלא את השדות שחובה בשאלה (והטלפון, שאינו חובה). */
   function fillQuestion(): void {
     type('name', '  ישראל  ');
     type('phone', '050-1234567');
+    type('email', ' israel@example.com ');
     type('message', 'מה זמן האספקה?');
     field('consent').click();
   }
@@ -76,7 +77,7 @@ describe('LeadForm', () => {
 
     expect(errors()).toEqual([
       'יש להזין שם.',
-      'יש להזין טלפון.',
+      'יש להזין מייל.',
       'יש לכתוב את השאלה.',
       'יש לאשר שימוש בפרטים לצורך יצירת קשר.',
     ]);
@@ -108,7 +109,7 @@ describe('LeadForm', () => {
         options: { צבע: 'אפור' },
         name: 'ישראל',
         phone: '050-1234567',
-        email: null,
+        email: 'israel@example.com',
         message: 'מה זמן האספקה?',
         city: null,
         desiredDimensions: null,
@@ -123,7 +124,7 @@ describe('LeadForm', () => {
   it('asks for the city on a quote request and sends the dimensions', async () => {
     await open('quote');
     type('name', 'ישראל');
-    type('phone', '0501234567');
+    type('email', 'israel@example.com');
     field('consent').click();
 
     await submit();
@@ -138,7 +139,9 @@ describe('LeadForm', () => {
       city: 'בית שמש',
       desiredDimensions: '160×200',
       message: null,
-      email: null,
+      email: 'israel@example.com',
+      // No phone: it is optional (D71).
+      phone: '',
     });
     expect(TestBed.inject(ToastService).message()).toBe(LEAD_SENT_MESSAGE.quote);
   });
@@ -190,7 +193,7 @@ describe('LeadForm', () => {
   it('does not accept a name or city of spaces only, like the server', async () => {
     await open('quote');
     type('name', '   ');
-    type('phone', '0501234567');
+    type('email', 'israel@example.com');
     type('city', '  ');
     field('consent').click();
 
@@ -264,7 +267,6 @@ describe('LeadForm', () => {
     expect(errors()).toContain('יש לכתוב הודעה.');
 
     type('name', 'דנה');
-    type('phone', '0501234567');
     type('email', 'dana@example.com');
     type('message', 'מתי אתם פתוחים בחג?');
     field('consent').click();
@@ -280,5 +282,14 @@ describe('LeadForm', () => {
     });
     expect(sent).toBe(1);
     expect(TestBed.inject(ToastService).message()).toBeNull();
+  });
+
+  it('asks for an email in every form, and takes no phone (D71)', async () => {
+    for (const kind of ['question', 'quote', 'contact'] as const) {
+      await open(kind);
+      expect(field('email').getAttribute('aria-required')).toBe('true');
+      expect(field('phone').hasAttribute('aria-required')).toBe(false);
+      expect(el().querySelector(`label[for$="-phone"]`)?.textContent).toContain('לא חובה');
+    }
   });
 });

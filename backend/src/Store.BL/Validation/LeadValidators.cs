@@ -12,7 +12,7 @@ public sealed class CreateLeadRequestValidator : AbstractValidator<CreateLeadReq
     public const int MaxOptionLength = 100;
 
     /// <summary>
-    /// סוג מוכר; שם וטלפון ישראלי; מייל רשות ותקין; אישור יצירת קשר חובה; ולפי הסוג: מוצר ושאלה, מוצר ועיר, או הודעה
+    /// סוג מוכר; שם ומייל חובה; טלפון רשות, ואם נשלח — ישראלי תקין (D71); אישור יצירת קשר חובה; ולפי הסוג: מוצר ושאלה, מוצר ועיר, או הודעה
     /// בלי מוצר. עד 10 בחירות מעמוד המוצר, כל אחת עד 100 תווים.
     /// </summary>
     public CreateLeadRequestValidator()
@@ -23,11 +23,13 @@ public sealed class CreateLeadRequestValidator : AbstractValidator<CreateLeadReq
         RuleFor(r => r.Name).Required("שם", 200);
         RuleFor(r => r.Phone)
             .Must(p => PhoneNumbers.Normalize(p) is not null)
+            .When(r => !string.IsNullOrWhiteSpace(r.Phone))
             .WithMessage("יש להזין מספר טלפון תקין.");
         RuleFor(r => r.Email!)
+            .Cascade(CascadeMode.Stop)
+            .Must(e => !string.IsNullOrWhiteSpace(e)).WithMessage("יש להזין מייל.")
             .MaximumLength(256).WithMessage("כתובת המייל ארוכה מדי.")
-            .EmailAddress().WithMessage("כתובת המייל אינה תקינה.")
-            .When(r => !string.IsNullOrWhiteSpace(r.Email));
+            .EmailAddress().WithMessage("כתובת המייל אינה תקינה.");
         RuleFor(r => r.Consent).Equal(true).WithMessage("יש לאשר שימוש בפרטים לצורך יצירת קשר.");
         RuleFor(r => r.Message).MaximumLength(MaxMessageLength).WithMessage($"ההודעה ארוכה מדי (עד {MaxMessageLength} תווים).");
         RuleFor(r => r.City).MaximumLength(100).WithMessage("שם העיר ארוך מדי.");

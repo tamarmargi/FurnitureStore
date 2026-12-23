@@ -19,6 +19,10 @@ public sealed class UpdateStoreDetailsRequestValidator : AbstractValidator<Updat
             .Must(p => PhoneNumbers.Normalize(p) is not null || System.Text.RegularExpressions.Regex.IsMatch(p!.Trim(), @"^\*\d{4}$"))
             .When(r => !string.IsNullOrWhiteSpace(r.Phone))
             .WithMessage("מספר טלפון לא תקין.");
+        RuleFor(r => r.Email!)
+            .MaximumLength(256).WithMessage("כתובת המייל ארוכה מדי.")
+            .EmailAddress().WithMessage("כתובת המייל אינה תקינה.")
+            .When(r => !string.IsNullOrWhiteSpace(r.Email));
         RuleFor(r => r.OpeningHours)
             .MaximumLength(MaxOpeningHoursLength)
             .WithMessage($"שעות הפתיחה ארוכות מדי (עד {MaxOpeningHoursLength} תווים).");

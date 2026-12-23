@@ -58,7 +58,8 @@ public sealed class ContentCommandService(
             request.Address?.Trim() ?? "",
             request.Phone?.Trim() ?? "",
             NormalizeLines(request.OpeningHours),
-            (request.ShowroomImages ?? []).Select(u => u.Trim()).Distinct(StringComparer.Ordinal).ToList());
+            (request.ShowroomImages ?? []).Select(u => u.Trim()).Distinct(StringComparer.Ordinal).ToList(),
+            request.Email?.Trim() ?? "");
 
         return await SaveSettingAsync(SiteSettingValues.StoreDetailsKey, SiteSettingValues.Serialize(value),
             request.RowVersion, actor, ContentMapping.ToStoreDetails, ChangeLogTypes.StoreDetails, "פרטי החנות",
@@ -264,6 +265,7 @@ public sealed class ContentCommandService(
     [
         ("כתובת", d.Address),
         ("טלפון", d.Phone),
+        ("מייל", d.Email),
         ("שעות פתיחה", d.OpeningHours.Replace('\n', ' ')),
         ("תמונות האולם", string.Join(", ", d.ShowroomImages.Select(u => u[(u.LastIndexOf('/') + 1)..]))),
     ];

@@ -253,6 +253,8 @@ describe('OrderPanel', () => {
 
     confirm.mockReturnValue(true);
     el().querySelector<HTMLButtonElement>('.close')!.click();
+    // The answer comes back as a promise (the in-page confirm window, D71).
+    await fixture.whenStable();
     expect(navigations.length).toBe(1);
     confirm.mockRestore();
   });

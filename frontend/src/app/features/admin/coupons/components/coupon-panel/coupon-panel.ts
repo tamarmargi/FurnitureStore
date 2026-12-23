@@ -32,6 +32,7 @@ import {
   randomCode,
 } from '../../coupon-labels';
 import { CouponsListState } from '../../coupons-list.state';
+import { ConfirmService } from '../../../../../shared/confirm/confirm.service';
 
 /** The coupon in the form; numbers as typed (empty = none). */
 export interface CouponDraft {
@@ -184,6 +185,7 @@ export class CouponPanel implements HasUnsavedChanges {
   private readonly toast = inject(ToastService);
   private readonly list = inject(CouponsListState, { optional: true });
   private readonly document = inject(DOCUMENT);
+  private readonly confirmer = inject(ConfirmService);
   private readonly injector = inject(Injector);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly dialog = viewChild<ElementRef<HTMLDialogElement>>('dialog');
@@ -282,7 +284,7 @@ export class CouponPanel implements HasUnsavedChanges {
   }
 
   /** האם אפשר לצאת (Guard היציאה). */
-  canLeave(): boolean {
+  canLeave(): Promise<boolean> {
     return this.form.canLeave();
   }
 
@@ -351,10 +353,12 @@ export class CouponPanel implements HasUnsavedChanges {
    * ומוצעת טעינת הגרסה העדכנית; בלי — הגרסה העדכנית מוצגת. כשהשרת אומר שכבר שימש בהזמנות, הקופון נטען שוב כדי
    * להציע השבתה במקום מחיקה.
    */
-  protected remove(): void {
+  protected async remove(): Promise<void> {
     const saved = this.saved();
     if (!saved || saved.orderCount > 0) return;
-    if (!this.document.defaultView?.confirm(`למחוק את הקופון ${saved.code}? אי אפשר לבטל.`)) return;
+    if (!(await this.confirmer.ask(`למחוק את הקופון ${saved.code}? אי אפשר לבטל.`, { confirmLabel: 'מחיקה', danger: true }))) {
+      return;
+    }
     this.saving.set(true);
     this.setError(null);
     this.api.delete(saved.id, saved.rowVersion).subscribe({

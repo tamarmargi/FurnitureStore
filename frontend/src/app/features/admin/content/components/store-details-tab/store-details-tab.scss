@@ -41,3 +41,8 @@ h2 {
     min-width: 200px;
   }
 }
+
+.field-error {
+  color: var(--danger);
+  font-size: 13px;
+}

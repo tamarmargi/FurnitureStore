@@ -23,6 +23,7 @@ import { categoryOptions } from '../../../products/product-labels';
 import { CategoryEditState, CategoryTab } from '../../category-edit.state';
 import { MAX_CATEGORY_LEVEL, findNode, heightOf, subtreeIds } from '../categories-page/categories-page';
 import { CategoryAttributesTab } from '../category-attributes-tab/category-attributes-tab';
+import { ConfirmService } from '../../../../../shared/confirm/confirm.service';
 
 /** The image fields of a category: the tile on the home page and the banner on the category page. */
 type ImageField = 'imageUrl' | 'bannerUrl';
@@ -48,6 +49,7 @@ export class CategoryEditPage implements HasUnsavedChanges {
   private readonly toast = inject(ToastService);
   private readonly images = inject(AdminImagesApiService);
   private readonly document = inject(DOCUMENT);
+  private readonly confirmer = inject(ConfirmService);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
   protected readonly formatDateTime = formatDateTime;
@@ -124,8 +126,9 @@ export class CategoryEditPage implements HasUnsavedChanges {
   }
 
   /** האם אפשר לצאת: בלי שינויים, או אחרי אישור שלא לשמור. */
-  canLeave(): boolean {
-    return !this.state.dirty() || !!this.document.defaultView?.confirm('יש שינויים שלא נשמרו. לצאת בלי לשמור?');
+  async canLeave(): Promise<boolean> {
+    return !this.state.dirty()
+      || (await this.confirmer.ask('יש שינויים שלא נשמרו. לצאת בלי לשמור?', { confirmLabel: 'יציאה בלי לשמור' }));
   }
 
   /** שומר את הפרטים; קטגוריה חדשה עוברת לכתובת שלה. */

@@ -1,22 +1,21 @@
 import { afterNextRender, ChangeDetectionStrategy, Component, computed, ElementRef, inject, Injector, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { LayoutState } from '../../../../core/layout/layout.state';
-import { SITE_LINKS, telLink, wazeLink } from '../../../../core/layout/site-links';
+import { SITE_LINKS, telLink } from '../../../../core/layout/site-links';
 import { SeoService } from '../../../../core/seo/seo.service';
-import { Icon } from '../../../../shared/components/icon/icon';
 import { LEAD_SENT_MESSAGE, LeadForm } from '../../../leads/components/lead-form/lead-form';
 
 /**
- * The contact page, /contact (F24, D68): the contact form (name, phone, optional email, the message and the consent
- * box) beside the store's phone to call, the address with Waze, the opening hours and a link to the showroom page. A
- * detail the owner has not filled yet is left out. After sending, a thank-you replaces the form (and its heading), with
+ * The contact page, /contact (F24, D68, D71): the contact form (name, email, optional phone, the message and the
+ * consent box) beside the store's address, phone to call and email to write to, as plain text, and a link to the
+ * showroom page. A detail the owner has not filled yet is left out. After sending, a thank-you replaces the form (and its heading), with
  * a button for another message; the focus moves to the thank-you so it is read out. The form appears only in the
  * browser, once the page is live: rendered on the server it would be wiped by hydration while a visitor on a slow
  * phone was already typing.
  */
 @Component({
   selector: 'app-contact-page',
-  imports: [RouterLink, Icon, LeadForm],
+  imports: [RouterLink, LeadForm],
   templateUrl: './contact-page.html',
   styleUrls: ['../showroom-page/showroom-page.scss', './contact-page.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -30,9 +29,8 @@ export class ContactPage {
 
   protected readonly address = computed(() => this.site()?.address.trim() ?? '');
   protected readonly phone = computed(() => this.site()?.phone.trim() ?? '');
-  protected readonly hours = computed(() => this.site()?.openingHours.trim() ?? '');
+  protected readonly email = computed(() => this.site()?.email?.trim() ?? '');
   protected readonly tel = computed(() => (this.phone() ? telLink(this.phone()) : null));
-  protected readonly waze = computed(() => (this.address() ? wazeLink(this.address()) : null));
   /** The form was sent: the thank-you shows in its place. */
   protected readonly sent = signal(false);
   /** The page is live in the browser: the form can show (not on the server, see above). */

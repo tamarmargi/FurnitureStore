@@ -4,7 +4,8 @@ using System.Text.Json;
 namespace Store.BL.Domain;
 
 /// <summary>פרטי החנות כפי שנשמרים ב-SiteSettings תחת המפתח "store.details".</summary>
-public sealed record StoreDetailsValue(string Address, string Phone, string OpeningHours, IReadOnlyList<string> ShowroomImages)
+public sealed record StoreDetailsValue(string Address, string Phone, string OpeningHours, IReadOnlyList<string> ShowroomImages,
+    string? Email = null)
 {
     public static readonly StoreDetailsValue Empty = new("", "", "", []);
 }

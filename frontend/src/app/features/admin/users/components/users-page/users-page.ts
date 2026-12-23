@@ -11,6 +11,7 @@ import { AdminUser } from '../../../../../models/admin-user.model';
 import { AdminUsersApiService } from '../../../../../services/admin-users-api.service';
 import { errorMessage } from '../../../admin-forms';
 import { formatDateTime } from '../../../orders/order-labels';
+import { ConfirmService } from '../../../../../shared/confirm/confirm.service';
 
 /** A simple email check before sending (the server checks it fully). */
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -65,6 +66,7 @@ export class UsersPage {
   private readonly router = inject(Router);
   private readonly toast = inject(ToastService);
   private readonly document = inject(DOCUMENT);
+  private readonly confirmer = inject(ConfirmService);
   private readonly injector = inject(Injector);
   private readonly loads = new Subject<void>();
   protected readonly formatDateTime = formatDateTime;
@@ -151,11 +153,11 @@ export class UsersPage {
   }
 
   /** מבטל נעילה ומנתק מכל המכשירים, אחרי אישור; בשורה שלה — מנתק אותה ומעביר להתחברות. */
-  protected unlock(user: AdminUser): void {
+  protected async unlock(user: AdminUser): Promise<void> {
     const question = user.isCurrentUser
       ? 'לנתק אותך מכל המכשירים, כולל המסך הזה? אחר כך תתחברי שוב עם סיסמה וקוד.'
       : `לבטל את הנעילה ולנתק את ${user.fullName} מכל המכשירים? הכניסה הבאה תהיה עם סיסמה וקוד.`;
-    if (!this.document.defaultView?.confirm(question)) return;
+    if (!(await this.confirmer.ask(question, { confirmLabel: user.isCurrentUser ? 'ניתוק' : 'ביטול נעילה וניתוק' }))) return;
     this.run(user, () => this.api.unlock(user.id), () => {
       if (user.isCurrentUser) this.signOutHere();
       else this.toast.show(`הנעילה בוטלה ו${user.fullName} נותק/ה מכל המכשירים.`);
@@ -163,8 +165,10 @@ export class UsersPage {
   }
 
   /** מסיר הרשאת ניהול אחרי אישור (החשבון נשאר כלקוח). */
-  protected remove(user: AdminUser): void {
-    if (!this.document.defaultView?.confirm(`להסיר את הרשאת הניהול של ${user.fullName}? החשבון יישאר כחשבון לקוח.`)) return;
+  protected async remove(user: AdminUser): Promise<void> {
+    const sure = await this.confirmer.ask(`להסיר את הרשאת הניהול של ${user.fullName}? החשבון יישאר כחשבון לקוח.`,
+      { confirmLabel: 'הסרת ההרשאה', danger: true });
+    if (!sure) return;
     this.run(user, () => this.api.remove(user.id), () => this.toast.show(`ההרשאה של ${user.fullName} הוסרה.`));
   }
 

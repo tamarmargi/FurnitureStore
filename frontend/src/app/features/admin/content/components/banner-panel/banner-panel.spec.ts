@@ -214,11 +214,11 @@ describe('BannerPanel', () => {
     await open('5');
     await choose('תמונה למחשב');
     await choose('תמונה למובייל');
-    const panel = fixture.componentInstance as unknown as { canLeave(): boolean };
+    const panel = fixture.componentInstance as unknown as { canLeave(): Promise<boolean> };
 
     expect(button('מעלה תמונה').disabled).toBe(true);
     confirmed = false;
-    expect(panel.canLeave()).toBe(false);
+    expect(await panel.canLeave()).toBe(false);
     desktop.next([{ url: '/media/banners/new-d.webp' }]);
     desktop.complete();
     await fixture.whenStable();
@@ -227,9 +227,9 @@ describe('BannerPanel', () => {
     mobile.complete();
     await fixture.whenStable();
     expect(button('שמירה').disabled).toBe(false);
-    expect(panel.canLeave()).toBe(false);
+    expect(await panel.canLeave()).toBe(false);
     confirmed = true;
-    expect(panel.canLeave()).toBe(true);
+    expect(await panel.canLeave()).toBe(true);
   });
 
   it('waits for the list before creating, so a new banner goes last', async () => {

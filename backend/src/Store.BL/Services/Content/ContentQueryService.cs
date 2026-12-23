@@ -60,7 +60,8 @@ public sealed class ContentQueryService(
                 details.Phone,
                 details.OpeningHours,
                 details.ShowroomImages,
-                topBar.Messages.Where(m => m.IsActive).Select(m => new TopBarMessageDto(m.Text, m.LinkUrl)).ToList());
+                topBar.Messages.Where(m => m.IsActive).Select(m => new TopBarMessageDto(m.Text, m.LinkUrl)).ToList(),
+                details.Email);
         }, ct))!;
 
     /// <summary>

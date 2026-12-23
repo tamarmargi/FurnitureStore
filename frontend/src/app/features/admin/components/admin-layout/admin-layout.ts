@@ -20,6 +20,7 @@ import { AuthService } from '../../../../core/auth.service';
 import { SITE_LINKS } from '../../../../core/layout/site-links';
 import { ToastService } from '../../../../core/toast/toast.service';
 import { Icon, IconName } from '../../../../shared/components/icon/icon';
+import { ConfirmHost } from '../../../../shared/confirm/confirm-host';
 
 /** A link in the admin sidebar. */
 interface AdminNavItem {
@@ -54,7 +55,7 @@ export const ADMIN_NAV: readonly AdminNavItem[] = [
  */
 @Component({
   selector: 'app-admin-layout',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, Icon],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, Icon, ConfirmHost],
   templateUrl: './admin-layout.html',
   styleUrl: './admin-layout.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

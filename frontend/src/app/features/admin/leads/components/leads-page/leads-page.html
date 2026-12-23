@@ -63,7 +63,11 @@
               <tr [class.off]="l.status === 'Closed'">
                 <th scope="row">
                   <a [routerLink]="[l.id]" routerLinkActive="open" queryParamsHandling="preserve">{{ l.name }}</a>
-                  <span class="phone" dir="ltr">{{ formatPhone(l.phone) }}</span>
+                  @if (l.phone) {
+                    <span class="phone" dir="ltr">{{ formatPhone(l.phone) }}</span>
+                  } @else if (l.email) {
+                    <span class="phone" dir="ltr">{{ l.email }}</span>
+                  }
                 </th>
                 <td>{{ typeLabels[l.type] }}</td>
                 <td>

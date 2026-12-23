@@ -1,0 +1,30 @@
+.confirm {
+  width: min(440px, calc(100vw - 32px));
+  padding: 22px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--white);
+  color: var(--ink);
+  box-shadow: 0 20px 60px rgb(0 0 0 / 25%);
+  &::backdrop {
+    background: rgb(11 51 50 / 45%);
+  }
+  p {
+    margin: 0 0 18px;
+    font-size: 17px;
+    line-height: 1.6;
+    white-space: pre-line;
+  }
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.danger {
+  background: var(--danger);
+  border-color: var(--danger);
+  color: var(--white);
+}

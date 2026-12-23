@@ -134,14 +134,14 @@ describe('ProductEditPage', () => {
   it('asks before leaving with unsaved changes', async () => {
     await open('5');
     const page = fixture.componentInstance;
-    expect(page.canLeave()).toBe(true);
+    expect(await page.canLeave()).toBe(true);
 
     const name = el().querySelector<HTMLInputElement>('input[type="text"]')!;
     name.value = 'ספה רומא';
     name.dispatchEvent(new Event('input'));
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
 
-    expect(page.canLeave()).toBe(false);
+    expect(await page.canLeave()).toBe(false);
     expect(confirm).toHaveBeenCalledWith('יש שינויים שלא נשמרו. לצאת בלי לשמור?');
     confirm.mockRestore();
   });
@@ -174,7 +174,7 @@ describe('ProductEditPage', () => {
 
     expect(confirm).toHaveBeenCalledTimes(1);
     expect(navigations).toEqual([['/admin/products', 30]]);
-    expect(fixture.componentInstance.canLeave()).toBe(true);
+    expect(await fixture.componentInstance.canLeave()).toBe(true);
     expect(confirm).toHaveBeenCalledTimes(1);
     confirm.mockRestore();
   });

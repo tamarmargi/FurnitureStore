@@ -231,13 +231,13 @@ describe('AttributePanel', () => {
 
   it('asks before leaving with unsaved changes (the guard of its route)', async () => {
     await open('4');
-    expect(fixture.componentInstance.canLeave()).toBe(true);
+    expect(await fixture.componentInstance.canLeave()).toBe(true);
     const name = el().querySelector<HTMLInputElement>('input[type="text"]')!;
     name.value = 'שינוי';
     name.dispatchEvent(new Event('input'));
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
 
-    expect(fixture.componentInstance.canLeave()).toBe(false);
+    expect(await fixture.componentInstance.canLeave()).toBe(false);
     expect(confirm).toHaveBeenCalledWith('יש שינויים שלא נשמרו. לסגור בלי לשמור?');
     confirm.mockRestore();
   });

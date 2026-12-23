@@ -101,7 +101,7 @@ describe('CategoryEditPage', () => {
 
     expect(el().querySelector<HTMLSelectElement>('select')!.value).toBe('');
     expect(el().textContent).toContain('היא תיווצר כקטגוריה ראשית');
-    expect(fixture.componentInstance.canLeave()).toBe(true);
+    expect(await fixture.componentInstance.canLeave()).toBe(true);
   });
 
   it('uploads the category image to the categories folder', async () => {
@@ -125,7 +125,7 @@ describe('CategoryEditPage', () => {
     name.dispatchEvent(new Event('input'));
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
 
-    expect(fixture.componentInstance.canLeave()).toBe(false);
+    expect(await fixture.componentInstance.canLeave()).toBe(false);
     confirm.mockRestore();
   });
 

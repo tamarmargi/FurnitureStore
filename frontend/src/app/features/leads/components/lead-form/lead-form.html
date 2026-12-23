@@ -18,11 +18,10 @@
     </div>
 
     <div class="field">
-      <label [for]="id + '-phone'">טלפון</label>
+      <label [for]="id + '-phone'">טלפון <span class="optional">(לא חובה)</span></label>
       <input
         [id]="id + '-phone'"
         formControlName="phone"
-        aria-required="true"
         type="tel"
         inputmode="tel"
         autocomplete="tel"
@@ -36,6 +35,25 @@
         <p class="error" [id]="id + '-phone-error'">{{ e }}</p>
       }
     </div>
+  </div>
+
+  <div class="field">
+    <label [for]="id + '-email'">מייל</label>
+    <input
+      [id]="id + '-email'"
+      formControlName="email"
+      aria-required="true"
+      type="email"
+      autocomplete="email"
+      dir="ltr"
+      [maxLength]="limits.email"
+      [attr.aria-invalid]="errorOf('email') ? 'true' : null"
+      [attr.aria-describedby]="errorOf('email') ? id + '-email-error' : null"
+      (input)="edited('email')"
+    />
+    @if (errorOf('email'); as e) {
+      <p class="error" [id]="id + '-email-error'">{{ e }}</p>
+    }
   </div>
 
   @if (isQuote()) {
@@ -72,24 +90,6 @@
           <p class="error" [id]="id + '-dims-error'">{{ e }}</p>
         }
       </div>
-    </div>
-  } @else {
-    <div class="field">
-      <label [for]="id + '-email'">מייל <span class="optional">(לא חובה)</span></label>
-      <input
-        [id]="id + '-email'"
-        formControlName="email"
-        type="email"
-        autocomplete="email"
-        dir="ltr"
-        [maxLength]="limits.email"
-        [attr.aria-invalid]="errorOf('email') ? 'true' : null"
-        [attr.aria-describedby]="errorOf('email') ? id + '-email-error' : null"
-        (input)="edited('email')"
-      />
-      @if (errorOf('email'); as e) {
-        <p class="error" [id]="id + '-email-error'">{{ e }}</p>
-      }
     </div>
   }
 

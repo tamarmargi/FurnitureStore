@@ -138,7 +138,7 @@ describe('LeadPanel', () => {
     expect(sent).toEqual([{ status: 'InProgress', isSpam: false, internalNote: 'חוזרת אחרי החג', rowVersion: 'r1' }]);
     expect(reloads).toBe(1);
     expect(el().querySelector('.history')!.textContent).toContain('חדשה ← בטיפול');
-    expect(fixture.componentInstance.canLeave()).toBe(true);
+    expect(await fixture.componentInstance.canLeave()).toBe(true);
   });
 
   it('keeps her changes on a conflict and asks before leaving with them', async () => {
@@ -152,7 +152,7 @@ describe('LeadPanel', () => {
     expect(el().querySelector('.conflict')?.textContent).toContain('נסגרה');
     expect(el().querySelector<HTMLInputElement>('input[type="checkbox"]')!.checked).toBe(true);
     confirmed = false;
-    expect(fixture.componentInstance.canLeave()).toBe(false);
+    expect(await fixture.componentInstance.canLeave()).toBe(false);
     button('טעינת הגרסה העדכנית').click();
     await fixture.whenStable();
     expect(el().querySelector<HTMLInputElement>('input[type="checkbox"]')!.checked).toBe(false);

@@ -3,13 +3,14 @@ using Store.DAL.Entities;
 
 namespace Store.DAL.Repositories;
 
-/// <summary>שורה ברשימת הפניות בניהול (F31, D66). MessageStart = תחילת ההודעה, לתצוגה מקוצרת.</summary>
+/// <summary>שורה ברשימת הפניות בניהול (F31, D66). Email מוצג כשאין טלפון (D71). MessageStart = תחילת ההודעה, לתצוגה מקוצרת.</summary>
 public sealed record AdminLeadListRow(
     int Id,
     LeadType Type,
     LeadStatus Status,
     string Name,
     string Phone,
+    string? Email,
     int? ProductId,
     string? ProductName,
     string? City,
@@ -120,7 +121,7 @@ public sealed class AdminLeadRepository(AppDbContext db) : IAdminLeadRepository
 
         return query
             .OrderByDescending(l => l.CreatedAt).ThenByDescending(l => l.Id)
-            .Select(l => new AdminLeadListRow(l.Id, l.Type, l.Status, l.Name, l.Phone, l.ProductId,
+            .Select(l => new AdminLeadListRow(l.Id, l.Type, l.Status, l.Name, l.Phone, l.Email, l.ProductId,
                 l.Product != null ? l.Product.Name : null, l.City,
                 l.Message == null ? null : l.Message.Substring(0, MessageStartLength),
                 l.IsSpam, l.InternalNote != null, l.CreatedAt, l.UpdatedAt, l.RowVersion))

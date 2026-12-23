@@ -24,6 +24,7 @@ import { conflictCurrent, DraftForm, errorMessage } from '../../../admin-forms';
 import { formatDateTime } from '../../../orders/order-labels';
 import { changedByText, formatPhone, LEAD_STATUS_LABELS, LEAD_STATUSES, LEAD_TYPE_LABELS } from '../../lead-labels';
 import { LeadsListState } from '../../leads-list.state';
+import { ConfirmService } from '../../../../../shared/confirm/confirm.service';
 
 /** The longest internal note the server keeps. */
 export const MAX_NOTE_LENGTH = 2000;
@@ -61,6 +62,7 @@ export class LeadPanel implements HasUnsavedChanges {
   private readonly toast = inject(ToastService);
   private readonly list = inject(LeadsListState, { optional: true });
   private readonly document = inject(DOCUMENT);
+  private readonly confirmer = inject(ConfirmService);
   private readonly dialog = viewChild<ElementRef<HTMLDialogElement>>('dialog');
   private readonly opener = this.document.activeElement as HTMLElement | null;
   protected readonly statuses = LEAD_STATUSES;
@@ -115,7 +117,7 @@ export class LeadPanel implements HasUnsavedChanges {
   }
 
   /** האם אפשר לצאת (Guard היציאה). */
-  canLeave(): boolean {
+  canLeave(): Promise<boolean> {
     return this.form.canLeave();
   }
 
@@ -155,10 +157,12 @@ export class LeadPanel implements HasUnsavedChanges {
    * מוחק את הפנייה אחרי אישור וחוזר לרשימה. בהתנגשות: עם שינויים שלא נשמרו — הם נשארים ומוצעת טעינת הגרסה העדכנית;
    * בלי — הגרסה העדכנית מוצגת, והיא מחליטה שוב.
    */
-  protected remove(): void {
+  protected async remove(): Promise<void> {
     const saved = this.saved();
     if (!saved) return;
-    if (!this.document.defaultView?.confirm(`למחוק את הפנייה של ${saved.name}? הפרטים יימחקו לגמרי ואי אפשר לבטל.`)) return;
+    const sure = await this.confirmer.ask(`למחוק את הפנייה של ${saved.name}? הפרטים יימחקו לגמרי ואי אפשר לבטל.`,
+      { confirmLabel: 'מחיקה', danger: true });
+    if (!sure) return;
     this.saving.set(true);
     this.error.set(null);
     this.api.delete(saved.id, saved.rowVersion).subscribe({

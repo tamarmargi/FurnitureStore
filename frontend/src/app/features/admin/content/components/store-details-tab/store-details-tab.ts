@@ -1,3 +1,4 @@
+import { FormControl } from '@angular/forms';
 import { ChangeDetectionStrategy, Component, computed, ElementRef, inject, Injector, signal } from '@angular/core';
 import { ToastService } from '../../../../../core/toast/toast.service';
 import { StoreDetails } from '../../../../../models/admin-content.model';
@@ -6,6 +7,7 @@ import { AdminImagesApiService } from '../../../../../services/admin-images-api.
 import { moveItem } from '../../../../../shared/move-item';
 import { HasUnsavedChanges } from '../../../../../shared/unsaved-changes.guard';
 import { formatDateTime } from '../../../orders/order-labels';
+import { emailLike } from '../../../../../shared/validators';
 import { conflictCurrent, DraftForm, errorMessage, focusMoved, isSafeUrl } from '../../../admin-forms';
 import { MAX_IMAGE_BYTES } from '../image-field/image-field';
 
@@ -16,17 +18,24 @@ export const MAX_SHOWROOM_IMAGES = 20;
 export interface StoreDetailsDraft {
   address: string;
   phone: string;
+  email: string;
   openingHours: string;
   showroomImages: string[];
 }
 
 /** הטופס מתוך פרטי החנות כפי שהשרת החזיר. */
 export function toStoreDraft(s: StoreDetails): StoreDetailsDraft {
-  return { address: s.address, phone: s.phone, openingHours: s.openingHours, showroomImages: [...s.showroomImages] };
+  return {
+    address: s.address,
+    phone: s.phone,
+    email: s.email ?? '',
+    openingHours: s.openingHours,
+    showroomImages: [...s.showroomImages],
+  };
 }
 
 /**
- * Store details, /admin/content/store (T-46 client, F28, D35, D64): the address, phone and opening hours shown in the
+ * Store details, /admin/content/store (T-46 client, F28, D35, D64, D71): the address, phone, email and opening hours shown in the
  * footer, the contact page and Google, and the showroom pictures (uploaded or by link, in order). A 409 keeps her
  * changes on screen and offers loading the current version; leaving with unsaved changes asks first.
  */
@@ -47,10 +56,18 @@ export class StoreDetailsTab implements HasUnsavedChanges {
 
   protected readonly status = signal<'loading' | 'ready' | 'error'>('loading');
   protected readonly saved = signal<StoreDetails | null>(null);
-  protected readonly form = new DraftForm<StoreDetailsDraft>({ address: '', phone: '', openingHours: '', showroomImages: [] });
+  protected readonly form = new DraftForm<StoreDetailsDraft>({
+    address: '',
+    phone: '',
+    email: '',
+    openingHours: '',
+    showroomImages: [],
+  });
   protected readonly saving = signal(false);
   protected readonly uploading = signal(false);
   protected readonly error = signal<string | null>(null);
+  /** The store email is not an email address: said beside the field, not sent. */
+  protected readonly emailBad = signal(false);
   protected readonly conflict = signal<StoreDetails | null>(null);
   protected readonly newUrl = signal('');
   protected readonly full = computed(() => this.form.draft().showroomImages.length >= MAX_SHOWROOM_IMAGES);
@@ -73,7 +90,7 @@ export class StoreDetailsTab implements HasUnsavedChanges {
   }
 
   /** האם אפשר לצאת (Guard היציאה). */
-  canLeave(): boolean {
+  canLeave(): Promise<boolean> {
     return this.form.canLeave();
   }
 
@@ -134,15 +151,21 @@ export class StoreDetailsTab implements HasUnsavedChanges {
     this.form.patch({ showroomImages: this.form.draft().showroomImages.filter((_, i) => i !== index) });
   }
 
-  /** שומר; בהתנגשות השינויים נשארים במסך ומוצעת טעינת הגרסה העדכנית. */
+  /** שומר (מייל לא תקין מסומן ליד השדה ולא נשלח); בהתנגשות השינויים נשארים במסך ומוצעת טעינת הגרסה העדכנית. */
   protected save(): void {
     const d = this.form.draft();
+    this.emailBad.set(!!emailLike(new FormControl(d.email, { nonNullable: true })));
+    if (this.emailBad()) {
+      this.host.nativeElement.querySelector<HTMLInputElement>('#store-email')?.focus();
+      return;
+    }
     this.saving.set(true);
     this.error.set(null);
     this.api
       .updateStoreDetails({
         address: d.address.trim(),
         phone: d.phone.trim(),
+        email: d.email.trim(),
         openingHours: d.openingHours.trim(),
         showroomImages: d.showroomImages,
         rowVersion: this.saved()?.rowVersion ?? null,

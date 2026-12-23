@@ -23,6 +23,7 @@ import { formatDateTime } from '../../../orders/order-labels';
 import { BannersListState } from '../../banners-list.state';
 import { conflictCurrent, DraftForm, errorMessage, isSafeUrl, orNull } from '../../../admin-forms';
 import { ImageField } from '../image-field/image-field';
+import { ConfirmService } from '../../../../../shared/confirm/confirm.service';
 
 /** The banner in the form (empty text = none). */
 export interface BannerDraft {
@@ -118,6 +119,7 @@ export class BannerPanel implements HasUnsavedChanges {
   private readonly toast = inject(ToastService);
   private readonly list = inject(BannersListState, { optional: true });
   private readonly document = inject(DOCUMENT);
+  private readonly confirmer = inject(ConfirmService);
   private readonly dialog = viewChild<ElementRef<HTMLDialogElement>>('dialog');
   private readonly opener = this.document.activeElement as HTMLElement | null;
   protected readonly formatDateTime = formatDateTime;
@@ -175,9 +177,9 @@ export class BannerPanel implements HasUnsavedChanges {
   }
 
   /** האם אפשר לצאת (Guard היציאה): שואל כשתמונה עדיין עולה או כשיש שינויים שלא נשמרו. */
-  canLeave(): boolean {
+  async canLeave(): Promise<boolean> {
     if (this.uploads() > 0) {
-      return !!this.document.defaultView?.confirm('תמונה עדיין עולה ולא תישמר. לסגור בכל זאת?');
+      return this.confirmer.ask('תמונה עדיין עולה ולא תישמר. לסגור בכל זאת?', { confirmLabel: 'סגירה' });
     }
     return this.form.canLeave();
   }
@@ -226,11 +228,13 @@ export class BannerPanel implements HasUnsavedChanges {
   }
 
   /** מוחק את הבאנר אחרי אישור וחוזר לרשימה. */
-  protected remove(): void {
+  protected async remove(): Promise<void> {
     const saved = this.saved();
     if (!saved) return;
     const name = saved.title ? `"${saved.title}"` : 'הזה';
-    if (!this.document.defaultView?.confirm(`למחוק את הבאנר ${name}? אי אפשר לבטל. (אפשר גם רק לכבות אותו.)`)) return;
+    const sure = await this.confirmer.ask(`למחוק את הבאנר ${name}? אי אפשר לבטל. (אפשר גם רק לכבות אותו.)`,
+      { confirmLabel: 'מחיקה', danger: true });
+    if (!sure) return;
     this.saving.set(true);
     this.error.set(null);
     this.api.deleteBanner(saved.id, saved.rowVersion).subscribe({

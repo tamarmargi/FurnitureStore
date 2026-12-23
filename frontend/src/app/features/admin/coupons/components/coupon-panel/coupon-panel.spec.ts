@@ -269,7 +269,7 @@ describe('CouponPanel', () => {
     expect(value('UsageLimit')).toBe('50');
     expect(el().querySelector<HTMLInputElement>('input[type="checkbox"]')!.checked).toBe(true);
     confirmed = false;
-    expect(fixture.componentInstance.canLeave()).toBe(false);
+    expect(await fixture.componentInstance.canLeave()).toBe(false);
   });
 
   it('keeps her changes on a conflict and loads the current coupon only when she asks', async () => {

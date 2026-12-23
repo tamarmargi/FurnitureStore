@@ -60,7 +60,8 @@ public sealed class ContentApiTests(ApiFixture fixture) : IAsyncLifetime
 
         var response = await _admin.PutAsJsonAsync("/api/admin/content/store-details", new UpdateStoreDetailsRequest(
             $"  {address}  ", "02-1234567", "\nא'-ה' 10:00-20:00  \r\n  ו' 9:00-13:00\n\n",
-            ["https://cdn.example.com/showroom-1.jpg", "https://cdn.example.com/showroom-1.jpg"], loaded.RowVersion));
+            ["https://cdn.example.com/showroom-1.jpg", "https://cdn.example.com/showroom-1.jpg"], loaded.RowVersion,
+            " shop@example.com "));
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var saved = (await response.Content.ReadFromJsonAsync<StoreDetailsDto>())!;
@@ -70,7 +71,8 @@ public sealed class ContentApiTests(ApiFixture fixture) : IAsyncLifetime
         Assert.False(string.IsNullOrEmpty(saved.UpdatedBy));
 
         var site = (await _public.GetFromJsonAsync<SiteInfoDto>("/api/site"))!;
-        Assert.Equal((address, "02-1234567"), (site.Address, site.Phone));
+        Assert.Equal((address, "02-1234567", "shop@example.com"), (site.Address, site.Phone, site.Email));
+        Assert.Equal("shop@example.com", saved.Email);
         Assert.Equal(before.StoreName, site.StoreName);
 
         var stale = await _admin.PutAsJsonAsync("/api/admin/content/store-details",
@@ -93,6 +95,7 @@ public sealed class ContentApiTests(ApiFixture fixture) : IAsyncLifetime
         Assert.Equal(HttpStatusCode.BadRequest, await PutAsync(new("כתובת", "12345", null, null, null)));
         Assert.Equal(HttpStatusCode.BadRequest, await PutAsync(new(null, null, null, ["http://cdn.example.com/a.jpg"], null)));
         Assert.Equal(HttpStatusCode.BadRequest, await PutAsync(new(null, null, new string('א', 501), null, null)));
+        Assert.Equal(HttpStatusCode.BadRequest, await PutAsync(new(null, null, null, null, null, "not-an-email")));
         Assert.Equal(HttpStatusCode.BadRequest, await PutAsync(new(null, "*1234", null, null, "not-base64")));
     }
 

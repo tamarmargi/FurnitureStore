@@ -7,20 +7,24 @@ import { CreateLeadRequest } from '../../../../models/lead.model';
 import { LeadsApiService } from '../../../../services/leads-api.service';
 import { ContactPage } from './contact-page';
 
+/** פרטי חנות מלאים לבדיקה. */
+const FILLED = {
+  address: 'הרצל 1, בני ברק',
+  phone: '03-1234567',
+  email: 'shop@example.com',
+  openingHours: 'א׳–ה׳ 10:00–20:00',
+};
+
 describe('ContactPage', () => {
   let fixture: ComponentFixture<ContactPage>;
   let requests: CreateLeadRequest[];
-  const site = signal<{ address: string; phone: string; openingHours: string } | null>({
-    address: 'הרצל 1, בני ברק',
-    phone: '03-1234567',
-    openingHours: 'א׳–ה׳ 10:00–20:00',
-  });
+  const site = signal<{ address: string; phone: string; email?: string; openingHours: string } | null>(FILLED);
   const el = () => fixture.nativeElement as HTMLElement;
   const field = (name: string) => el().querySelector<HTMLInputElement>(`[formcontrolname="${name}"]`)!;
 
   beforeEach(async () => {
     requests = [];
-    site.set({ address: 'הרצל 1, בני ברק', phone: '03-1234567', openingHours: 'א׳–ה׳ 10:00–20:00' });
+    site.set(FILLED);
     TestBed.configureTestingModule({
       imports: [ContactPage],
       providers: [
@@ -41,9 +45,9 @@ describe('ContactPage', () => {
     await fixture.whenStable();
   });
 
-  /** ממלא את הטופס ושולח. */
+  /** ממלא את הטופס (בלי טלפון, שאינו חובה) ושולח. */
   async function send(): Promise<void> {
-    for (const [name, value] of [['name', 'דנה'], ['phone', '0501234567'], ['message', 'שאלה']]) {
+    for (const [name, value] of [['name', 'דנה'], ['email', 'dana@example.com'], ['message', 'שאלה']]) {
       field(name).value = value;
       field(name).dispatchEvent(new Event('input'));
     }
@@ -52,12 +56,17 @@ describe('ContactPage', () => {
     await fixture.whenStable();
   }
 
-  it('shows the store details under their own heading beside the form, with call, Waze and the showroom page', () => {
+  it('shows only the address, phone and email under their own heading, and the showroom link (D71)', () => {
     expect(el().querySelector('aside')?.getAttribute('aria-labelledby')).toBe('contact-details-title');
     expect(el().querySelector('#contact-details-title')?.textContent).toBe('פרטי החנות');
+    const labels = [...el().querySelectorAll('dl dt')].map((d) => d.textContent?.trim());
+    expect(labels).toEqual(['כתובת', 'טלפון', 'מייל']);
     expect(el().querySelector<HTMLAnchorElement>('a[href^="tel:"]')!.getAttribute('href')).toBe('tel:031234567');
-    expect(el().querySelector<HTMLAnchorElement>('a[href^="https://waze.com"]')).not.toBeNull();
-    expect(el().textContent).toContain('א׳–ה׳ 10:00–20:00');
+    expect(el().querySelector<HTMLAnchorElement>('a[href^="mailto:"]')!.textContent).toBe('shop@example.com');
+    // No opening hours, no Waze and no icons.
+    expect(el().textContent).not.toContain('10:00');
+    expect(el().querySelector('a[href^="https://waze.com"]')).toBeNull();
+    expect(el().querySelector('aside app-icon')).toBeNull();
     expect(el().querySelector<HTMLAnchorElement>('a[href="/store"]')?.textContent?.trim()).toBe('לעמוד אולם התצוגה');
     expect(el().querySelector('app-lead-form')).not.toBeNull();
   });
@@ -65,7 +74,7 @@ describe('ContactPage', () => {
   it('sends a contact lead, then shows the thank-you with the focus on it, and a button for another message', async () => {
     await send();
 
-    expect(requests[0].type).toBe('contact');
+    expect(requests[0]).toMatchObject({ type: 'contact', email: 'dana@example.com', phone: '' });
     const thanks = el().querySelector<HTMLElement>('.thanks')!;
     expect(el().querySelector('#contact-form-title')?.textContent).toBe('תודה!');
     expect(thanks.textContent).toContain('הפנייה נשלחה, נחזור אליך בהקדם.');
@@ -81,10 +90,7 @@ describe('ContactPage', () => {
   it('leaves out details the owner has not filled yet', async () => {
     site.set({ address: '', phone: '', openingHours: '' });
     await fixture.whenStable();
-    expect(el().querySelector('a[href^="tel:"]')).toBeNull();
-    expect(el().querySelector('a[href^="https://waze.com"]')).toBeNull();
-    const details = el().querySelector('dl')!.textContent!;
-    for (const label of ['טלפון', 'כתובת', 'שעות פתיחה']) expect(details).not.toContain(label);
+    expect(el().querySelectorAll('dl dt').length).toBe(0);
     expect(el().querySelector('a[href="/store"]')).not.toBeNull();
   });
 });

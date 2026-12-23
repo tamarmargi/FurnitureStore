@@ -207,8 +207,8 @@ internal static class AdminLeadMapping
 {
     /// <summary>שורה ברשימה.</summary>
     public static AdminLeadListItemDto ToListItem(AdminLeadListRow r) =>
-        new(r.Id, r.Type.ToString(), r.Status.ToString(), r.Name, r.Phone, r.ProductId, r.ProductName, r.City,
-            r.MessageStart, r.IsSpam, r.HasNote, r.CreatedAt, r.UpdatedAt, RowVersions.Encode(r.RowVersion));
+        new(r.Id, r.Type.ToString(), r.Status.ToString(), r.Name, r.Phone, r.Email, r.ProductId, r.ProductName,
+            r.City, r.MessageStart, r.IsSpam, r.HasNote, r.CreatedAt, r.UpdatedAt, RowVersions.Encode(r.RowVersion));
 
     /// <summary>פנייה מלאה; הבחירות מה-JSON (ריק כשאין או כשה-JSON לא תקין).</summary>
     public static AdminLeadDto ToDto(AdminLeadRow r) =>

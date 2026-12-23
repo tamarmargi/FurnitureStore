@@ -81,7 +81,8 @@ public sealed class AdminLeadsApiTests(ApiFixture fixture) : IAsyncLifetime
         var all = await ListAsync($"q={_tag}");
         Assert.Equal([newer, older], all.Items.Select(l => l.Id));
         var quote = all.Items.Single(l => l.Id == older);
-        Assert.Equal(("Quote", "New", "חיפה", false, 120), (quote.Type, quote.Status, quote.City, quote.IsSpam, quote.MessageStart!.Length));
+        Assert.Equal(("Quote", "New", "חיפה", false, 120, "c@example.com"),
+            (quote.Type, quote.Status, quote.City, quote.IsSpam, quote.MessageStart!.Length, quote.Email));
         Assert.True(all.Items.Single(l => l.Id == newer).IsSpam);
 
         Assert.Equal([older], (await ListAsync($"q={_tag}&type=quote")).Items.Select(l => l.Id));

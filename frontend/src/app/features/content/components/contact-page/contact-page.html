@@ -2,7 +2,7 @@
   <header class="intro">
     <span class="eyebrow">צור קשר</span>
     <h1>נשמח לעזור</h1>
-    <p>שאלה על מוצר, על הזמנה או על משלוח? השאירו פרטים ונחזור אליכם בהקדם, או התקשרו אלינו.</p>
+    <p>שאלה על מוצר, על הזמנה או על משלוח? השאירו פרטים ונחזור אליכם בהקדם, או פנו אלינו בטלפון או במייל.</p>
   </header>
 
   <div class="contact">
@@ -23,27 +23,22 @@
     <aside class="layout side" aria-labelledby="contact-details-title">
       <h2 id="contact-details-title">פרטי החנות</h2>
       <dl class="details">
+        @if (address()) {
+          <div>
+            <dt>כתובת</dt>
+            <dd>{{ address() }}</dd>
+          </div>
+        }
         @if (phone()) {
           <div>
-            <dt><app-icon name="phone" /> טלפון</dt>
+            <dt>טלפון</dt>
             <dd><a [href]="tel()" dir="ltr">{{ phone() }}</a></dd>
           </div>
         }
-        @if (address()) {
+        @if (email()) {
           <div>
-            <dt><app-icon name="pin" /> כתובת</dt>
-            <dd>
-              {{ address() }}
-              @if (waze(); as url) {
-                <br /><a [href]="url" target="_blank" rel="noopener">ניווט ב-Waze<span class="visually-hidden"> (נפתח בלשונית חדשה)</span></a>
-              }
-            </dd>
-          </div>
-        }
-        @if (hours()) {
-          <div>
-            <dt><app-icon name="clock" /> שעות פתיחה</dt>
-            <dd class="hours">{{ hours() }}</dd>
+            <dt>מייל</dt>
+            <dd><a [href]="'mailto:' + email()" dir="ltr">{{ email() }}</a></dd>
           </div>
         }
       </dl>

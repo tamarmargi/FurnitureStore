@@ -19,7 +19,8 @@ public static class ContentMapping
             value.ShowroomImages ?? [],
             row?.UpdatedAt,
             row?.UpdatedBy,
-            row is null ? null : RowVersions.Encode(row.RowVersion));
+            row is null ? null : RowVersions.Encode(row.RowVersion),
+            value.Email ?? "");
     }
 
     /// <summary>הפס העליון מההגדרה (או ריק כשעוד לא נשמר).</summary>

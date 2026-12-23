@@ -6,6 +6,8 @@ export interface SiteInfo {
   /** Free text in several lines (D35). */
   openingHours: string;
   showroomImages: string[];
+  /** The store's email for customers (D71); empty until filled (missing from an older server). */
+  email?: string;
   /** Active top-bar messages only, in display order. */
   topBar: TopBarMessage[];
 }

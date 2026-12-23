@@ -43,8 +43,10 @@
 
         <section class="details" aria-label="פרטי הפנייה">
           <dl>
-            <dt>טלפון</dt>
-            <dd><a dir="ltr" [href]="telLink(l.phone)">{{ formatPhone(l.phone) }}</a></dd>
+            @if (l.phone) {
+              <dt>טלפון</dt>
+              <dd><a dir="ltr" [href]="telLink(l.phone)">{{ formatPhone(l.phone) }}</a></dd>
+            }
             @if (l.email) {
               <dt>אימייל</dt>
               <dd><a dir="ltr" [href]="'mailto:' + l.email">{{ l.email }}</a></dd>

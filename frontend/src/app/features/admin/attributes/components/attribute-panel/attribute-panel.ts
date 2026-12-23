@@ -23,6 +23,7 @@ import { HasUnsavedChanges } from '../../../../../shared/unsaved-changes.guard';
 import { moveItem } from '../../../../../shared/move-item';
 import { ATTRIBUTE_TYPES } from '../../../categories/components/new-attribute-dialog/new-attribute-dialog';
 import { AttributesListState } from '../../attributes-list.state';
+import { ConfirmService } from '../../../../../shared/confirm/confirm.service';
 
 /** A value in the form: an existing one keeps its id and how many products use it. */
 export interface ValueDraft {
@@ -107,6 +108,7 @@ export class AttributePanel implements HasUnsavedChanges {
   private readonly toast = inject(ToastService);
   private readonly list = inject(AttributesListState, { optional: true });
   private readonly document = inject(DOCUMENT);
+  private readonly confirmer = inject(ConfirmService);
   private readonly dialog = viewChild<ElementRef<HTMLDialogElement>>('dialog');
   private readonly opener = this.document.activeElement as HTMLElement | null;
   protected readonly types = ATTRIBUTE_TYPES;
@@ -180,8 +182,8 @@ export class AttributePanel implements HasUnsavedChanges {
   }
 
   /** האם אפשר לצאת (Guard היציאה): בלי שינויים, או אחרי אישור שלא לשמור. */
-  canLeave(): boolean {
-    return !this.dirty() || !!this.document.defaultView?.confirm('יש שינויים שלא נשמרו. לסגור בלי לשמור?');
+  async canLeave(): Promise<boolean> {
+    return !this.dirty() || (await this.confirmer.ask('יש שינויים שלא נשמרו. לסגור בלי לשמור?', { confirmLabel: 'סגירה בלי לשמור' }));
   }
 
   /** משנה חלק מהטופס. */
@@ -286,7 +288,7 @@ export class AttributePanel implements HasUnsavedChanges {
   }
 
   /** בודק ושומר (יצירה או עדכון); מאפיין חדש עובר לכתובת שלו. */
-  protected save(): void {
+  protected async save(): Promise<void> {
     const d = this.draft();
     const problem = this.check(d);
     if (problem) {
@@ -296,7 +298,9 @@ export class AttributePanel implements HasUnsavedChanges {
     const saved = this.saved();
     // A list that becomes a number, yes/no or text loses its values on the server: say so first.
     const dropped = saved && ['Option', 'MultiOption'].includes(saved.dataType) && !this.hasOptions() ? saved.options.length : 0;
-    if (dropped && !this.document.defaultView?.confirm(`בשינוי הסוג ${dropped} הערכים של המאפיין יימחקו. להמשיך?`)) return;
+    if (dropped && !(await this.confirmer.ask(`בשינוי הסוג ${dropped} הערכים של המאפיין יימחקו. להמשיך?`, { danger: true }))) {
+      return;
+    }
     this.saving.set(true);
     this.error.set(null);
     this.conflict.set(null);
@@ -329,10 +333,12 @@ export class AttributePanel implements HasUnsavedChanges {
   }
 
   /** מוחק מאפיין שאף מוצר לא משתמש בו, אחרי אישור, וחוזר לרשימה. */
-  protected remove(): void {
+  protected async remove(): Promise<void> {
     const saved = this.saved();
     if (!saved || saved.productCount > 0) return;
-    if (!this.document.defaultView?.confirm(`למחוק את המאפיין "${saved.name}"? הוא יוסר גם מכל הקטגוריות. אי אפשר לבטל.`)) return;
+    const sure = await this.confirmer.ask(`למחוק את המאפיין "${saved.name}"? הוא יוסר גם מכל הקטגוריות. אי אפשר לבטל.`,
+      { confirmLabel: 'מחיקה', danger: true });
+    if (!sure) return;
     this.saving.set(true);
     this.api.delete(saved.id, saved.rowVersion).subscribe({
       next: () => {

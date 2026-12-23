@@ -1,7 +1,7 @@
 namespace Store.BL.Dtos.Content;
 
 /// <summary>
-/// מה שכל עמוד באתר צריך (F28): שם החנות, פרטי החנות ופס ההודעות העליון (רק ההודעות הפעילות). OpeningHours = טקסט
+/// מה שכל עמוד באתר צריך (F28): שם החנות, פרטי החנות (כולל מייל החנות, D71) ופס ההודעות העליון (רק ההודעות הפעילות). OpeningHours = טקסט
 /// חופשי בכמה שורות (D35). שדה שהמנהלת עוד לא מילאה מגיע ריק.
 /// </summary>
 public sealed record SiteInfoDto(
@@ -10,7 +10,8 @@ public sealed record SiteInfoDto(
     string Phone,
     string OpeningHours,
     IReadOnlyList<string> ShowroomImages,
-    IReadOnlyList<TopBarMessageDto> TopBar);
+    IReadOnlyList<TopBarMessageDto> TopBar,
+    string Email = "");
 
 /// <summary>הודעה בפס העליון. LinkUrl = לאן ההודעה מובילה (רשות).</summary>
 public sealed record TopBarMessageDto(string Text, string? LinkUrl);
@@ -42,7 +43,8 @@ public sealed record StoreDetailsDto(
     IReadOnlyList<string> ShowroomImages,
     DateTime? UpdatedAt,
     string? UpdatedBy,
-    string? RowVersion);
+    string? RowVersion,
+    string Email = "");
 
 /// <summary>
 /// שמירת פרטי החנות. RowVersion כפי שהתקבל בקריאה (null בשמירה הראשונה). התמונות = קישורים (העלאה תתווסף ב-T-53).
@@ -52,7 +54,8 @@ public sealed record UpdateStoreDetailsRequest(
     string? Phone,
     string? OpeningHours,
     IReadOnlyList<string>? ShowroomImages,
-    string? RowVersion);
+    string? RowVersion,
+    string? Email = null);
 
 /// <summary>הודעה בפס העליון בממשק הניהול. IsActive = false מסתיר אותה בלי למחוק.</summary>
 public sealed record AdminTopBarMessageDto(string Text, string? LinkUrl, bool IsActive);

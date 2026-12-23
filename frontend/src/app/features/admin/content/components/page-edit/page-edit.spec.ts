@@ -91,11 +91,11 @@ describe('PageEdit', () => {
 
     expect(el().querySelector('.conflict')).not.toBeNull();
     expect(el().querySelector<HTMLInputElement>('input[type="text"]')!.value).toBe('אודותינו');
-    expect(fixture.componentInstance.canLeave()).toBe(false);
+    expect(await fixture.componentInstance.canLeave()).toBe(false);
     button('טעינת הגרסה העדכנית').click();
     await fixture.whenStable();
     expect(el().querySelector<HTMLInputElement>('input[type="text"]')!.value).toBe('מי אנחנו');
-    expect(fixture.componentInstance.canLeave()).toBe(true);
+    expect(await fixture.componentInstance.canLeave()).toBe(true);
     confirm.mockRestore();
   });
 

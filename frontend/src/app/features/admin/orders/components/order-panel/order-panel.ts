@@ -34,6 +34,7 @@ import {
 } from '../../order-labels';
 import { OrdersListState } from '../../orders-list.state';
 import { OrderAction, OrderActionForm, OrderActionValues } from '../order-action-form/order-action-form';
+import { ConfirmService } from '../../../../../shared/confirm/confirm.service';
 
 /** The longest internal note (the server's limit). */
 export const MAX_INTERNAL_NOTES = 4000;
@@ -77,6 +78,7 @@ export class OrderPanel {
   /** The time windows could not be loaded (the scheduling form says so instead of waiting). */
   protected readonly windowsFailed = signal(false);
   private readonly document = inject(DOCUMENT);
+  private readonly confirmer = inject(ConfirmService);
   /** The element that had the focus when the panel opened (the order link), to give the focus back on closing. */
   private readonly opener = this.document.activeElement as HTMLElement | null;
   private closing = false;
@@ -145,9 +147,13 @@ export class OrderPanel {
   /**
    * סוגר את החלון וחוזר לרשימה, עם אותו סינון. הערות פנימיות שהוקלדו ולא נשמרו — שואל קודם, כדי שלא יימחקו בטעות.
    */
-  protected close(): void {
+  protected async close(): Promise<void> {
     if (this.closing) return;
-    if (this.notesChanged() && !this.document.defaultView?.confirm('ההערות הפנימיות לא נשמרו. לסגור בלי לשמור?')) {
+    if (this.notesChanged()
+      && !(await this.confirmer.ask('ההערות הפנימיות לא נשמרו. לסגור בלי לשמור?', { confirmLabel: 'סגירה בלי לשמור' }))) {
+      // The browser may have closed the panel already (Escape): it comes back, with the notes still in it.
+      const dialog = this.dialog()?.nativeElement;
+      if (dialog && !dialog.open) dialog.showModal();
       return;
     }
     this.closing = true;

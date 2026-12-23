@@ -76,7 +76,7 @@ export class PageEdit implements HasUnsavedChanges {
   }
 
   /** האם אפשר לצאת (Guard היציאה). */
-  canLeave(): boolean {
+  canLeave(): Promise<boolean> {
     return this.form.canLeave();
   }
 

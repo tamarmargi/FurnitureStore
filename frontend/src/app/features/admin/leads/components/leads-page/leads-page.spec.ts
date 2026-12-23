@@ -14,6 +14,7 @@ function lead(id: number, overrides: Partial<AdminLeadListItem> = {}): AdminLead
     status: 'New',
     name: `לקוחה ${id}`,
     phone: '0501234567',
+    email: 'dana@example.com',
     productId: null,
     productName: null,
     city: null,
@@ -49,7 +50,7 @@ describe('LeadsPage', () => {
               return of({
                 items: [
                   lead(1, { type: 'Quote', productName: 'ספה פינתית', city: 'חיפה', hasNote: true }),
-                  lead(2, { isSpam: true, messageStart: 'שלום, רציתי לשאול' }),
+                  lead(2, { isSpam: true, messageStart: 'שלום, רציתי לשאול', phone: '' }),
                 ],
                 page: 1,
                 pageSize: 25,
@@ -75,6 +76,8 @@ describe('LeadsPage', () => {
     expect(rows[0].querySelector('.phone')?.textContent).toBe('050-123-4567');
     expect(rows[0].textContent).toContain('יש הערה');
     expect(rows[1].querySelector('.tag.spam')?.textContent).toBe('חשוד כספאם');
+    // No phone (D71): the email is shown instead.
+    expect(rows[1].querySelector('.phone')?.textContent).toBe('dana@example.com');
   });
 
   it('does not reload when the same filters come back in the address', () => {

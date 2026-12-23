@@ -24,7 +24,7 @@ public sealed class AdminLeadQueryParameters : PagedQuery
 
 /// <summary>
 /// פנייה ברשימה בניהול. Type = Question, Quote או Contact; Status = New, InProgress או Closed. MessageStart = תחילת
-/// ההודעה (עד 120 תווים). HasNote = יש הערה פנימית.
+/// ההודעה (עד 120 תווים). HasNote = יש הערה פנימית. Email = לפנייה בלי טלפון (D71).
 /// </summary>
 public sealed record AdminLeadListItemDto(
     int Id,
@@ -32,6 +32,7 @@ public sealed record AdminLeadListItemDto(
     string Status,
     string Name,
     string Phone,
+    string? Email,
     int? ProductId,
     string? ProductName,
     string? City,

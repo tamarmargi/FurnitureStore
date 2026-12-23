@@ -1,6 +1,7 @@
 import { DOCUMENT } from '@angular/common';
 import { afterNextRender, computed, DestroyRef, effect, inject, Injector, signal, untracked, WritableSignal } from '@angular/core';
 import { ApiError } from '../../core/api-error';
+import { ConfirmService } from '../../shared/confirm/confirm.service';
 
 /**
  * A form's working copy and the copy last loaded or saved, to tell whether there are unsaved changes; while there
@@ -11,6 +12,7 @@ export class DraftForm<T> {
   private readonly baseline: WritableSignal<string>;
   readonly dirty = computed(() => JSON.stringify(this.draft()) !== this.baseline());
   private readonly document = inject(DOCUMENT);
+  private readonly confirmer = inject(ConfirmService);
 
   /** מתחיל מהערך הנתון ומבקש מהדפדפן לשאול לפני סגירת הלשונית כשיש שינויים. */
   constructor(initial: T) {
@@ -35,9 +37,9 @@ export class DraftForm<T> {
     this.draft.update((d) => ({ ...d, ...changes }));
   }
 
-  /** האם אפשר לצאת: בלי שינויים, או אחרי אישור שלא לשמור. */
-  canLeave(): boolean {
-    return !this.dirty() || !!this.document.defaultView?.confirm('יש שינויים שלא נשמרו. לצאת בלי לשמור?');
+  /** האם אפשר לצאת: בלי שינויים, או אחרי אישור בחלון שלא לשמור. */
+  async canLeave(): Promise<boolean> {
+    return !this.dirty() || (await this.confirmer.ask('יש שינויים שלא נשמרו. לצאת בלי לשמור?', { confirmLabel: 'יציאה בלי לשמור' }));
   }
 }
 

@@ -128,6 +128,7 @@ public sealed class LeadsApiTests(ApiFixture fixture) : IAsyncLifetime
             ProductId = product.Id,
             Name = name,
             Phone = "0521234567",
+            Email = "quote@example.com",
             City = " בני ברק ",
             DesiredDimensions = "180 על 200",
             Consent = true,
@@ -156,6 +157,7 @@ public sealed class LeadsApiTests(ApiFixture fixture) : IAsyncLifetime
             Type = LeadTypes.Contact,
             Name = name,
             Phone = "0501234567",
+            Email = "contact@example.com",
             Message = "מתי אפשר להגיע לאולם התצוגה?",
             Consent = true,
             TurnstileToken = token,
@@ -166,10 +168,36 @@ public sealed class LeadsApiTests(ApiFixture fixture) : IAsyncLifetime
         Assert.Equal(spam ? "true" : "false", (await StoreEmailAsync(name))["spam"]);
     }
 
+    /// <summary>
+    /// טלפון לא חובה (D71): פנייה בלי טלפון נשמרת עם טלפון ריק, והמייל לחנות יוצא בלי טלפון ועם המייל של הלקוח.
+    /// </summary>
+    [Fact]
+    public async Task PhoneIsOptional()
+    {
+        var name = UniqueName();
+
+        var response = await PostAsync(new CreateLeadRequest
+        {
+            Type = LeadTypes.Contact,
+            Name = name,
+            Email = "nophone@example.com",
+            Message = "אפשר לחזור אליי במייל?",
+            Consent = true,
+            TurnstileToken = FakeTurnstileVerifier.PassToken,
+        });
+
+        Assert.Equal(HttpStatusCode.Accepted, response.StatusCode);
+        Assert.Equal(("", "nophone@example.com"), ((await LoadLeadAsync(name)).Phone, (await LoadLeadAsync(name)).Email));
+        var email = await StoreEmailAsync(name);
+        Assert.Equal(("", "nophone@example.com"), (email["phone"], email["email"]));
+    }
+
     /// <summary>טופס לא תקין: 400, ושום פנייה לא נשמרת.</summary>
     [Theory]
     [InlineData("no-consent")]
     [InlineData("bad-phone")]
+    [InlineData("no-email")]
+    [InlineData("bad-email")]
     [InlineData("unknown-type")]
     [InlineData("question-without-message")]
     [InlineData("contact-with-product")]
@@ -187,6 +215,7 @@ public sealed class LeadsApiTests(ApiFixture fixture) : IAsyncLifetime
             ProductId = product.Id,
             Name = name,
             Phone = "0501234567",
+            Email = "valid@example.com",
             Message = "שאלה",
             Consent = true,
             TurnstileToken = FakeTurnstileVerifier.PassToken,
@@ -195,6 +224,8 @@ public sealed class LeadsApiTests(ApiFixture fixture) : IAsyncLifetime
         {
             "no-consent" => valid with { Consent = false },
             "bad-phone" => valid with { Phone = "12" },
+            "no-email" => valid with { Email = " " },
+            "bad-email" => valid with { Email = "no-at-sign" },
             "unknown-type" => valid with { Type = "complaint" },
             "question-without-message" => valid with { Message = " " },
             "contact-with-product" => valid with { Type = LeadTypes.Contact },

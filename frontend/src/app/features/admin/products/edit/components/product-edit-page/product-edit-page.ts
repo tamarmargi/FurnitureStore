@@ -29,6 +29,7 @@ import { PriceTab } from '../price-tab/price-tab';
 import { RelatedTab } from '../related-tab/related-tab';
 import { SeoTab } from '../seo-tab/seo-tab';
 import { SpecsTab } from '../specs-tab/specs-tab';
+import { ConfirmService } from '../../../../../../shared/confirm/confirm.service';
 
 /**
  * The product edit form, /admin/products/new and /admin/products/{id} (T-42 client, F26, D39, D61): tabs as in the
@@ -52,6 +53,7 @@ export class ProductEditPage implements HasUnsavedChanges {
   private readonly route = inject(ActivatedRoute);
   private readonly toast = inject(ToastService);
   private readonly document = inject(DOCUMENT);
+  private readonly confirmer = inject(ConfirmService);
   private readonly injector = inject(Injector);
   private readonly deleteDialog = viewChild<ElementRef<HTMLDialogElement>>('deleteDialog');
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
@@ -98,12 +100,13 @@ export class ProductEditPage implements HasUnsavedChanges {
   }
 
   /** האם אפשר לצאת: בלי שינויים, או אחרי אישור שלא לשמור. */
-  canLeave(): boolean {
+  async canLeave(): Promise<boolean> {
     if (this.leaveConfirmed) {
       this.leaveConfirmed = false;
       return true;
     }
-    return !this.state.dirty() || !!this.document.defaultView?.confirm('יש שינויים שלא נשמרו. לצאת בלי לשמור?');
+    return !this.state.dirty()
+      || (await this.confirmer.ask('יש שינויים שלא נשמרו. לצאת בלי לשמור?', { confirmLabel: 'יציאה בלי לשמור' }));
   }
 
   /** שומר, עם סטטוס חדש אם ניתן; מוצר חדש עובר לכתובת שלו אחרי השמירה הראשונה. */
@@ -158,8 +161,8 @@ export class ProductEditPage implements HasUnsavedChanges {
   /**
    * משכפל לטיוטה חדשה ופותח אותה. שינויים שלא נשמרו — שואל פעם אחת לפני השכפול, וה-Guard לא שואל שוב במעבר לעותק.
    */
-  protected duplicate(): void {
-    if (!this.canLeave()) return;
+  protected async duplicate(): Promise<void> {
+    if (!(await this.canLeave())) return;
     this.state.duplicate().subscribe((copy) => {
       if (!copy) return;
       this.toast.show('נוצר עותק כטיוטה.');
@@ -197,9 +200,11 @@ export class ProductEditPage implements HasUnsavedChanges {
   }
 
   /** משחזר גרסה מהיומן, אחרי אישור. */
-  protected restore(entry: ProductHistoryEntry): void {
+  protected async restore(entry: ProductHistoryEntry): Promise<void> {
     const unsaved = this.state.dirty() ? ' השינויים שלא נשמרו יאבדו.' : '';
-    if (!this.document.defaultView?.confirm(`לשחזר את הגרסה מ-${formatDateTime(entry.changedAt)}? המלאי והסטטוס לא ישתנו.${unsaved}`)) {
+    const sure = await this.confirmer.ask(`לשחזר את הגרסה מ-${formatDateTime(entry.changedAt)}? המלאי והסטטוס לא ישתנו.${unsaved}`,
+      { confirmLabel: 'שחזור' });
+    if (!sure) {
       return;
     }
     this.state.restore(entry.id).subscribe((product) => {

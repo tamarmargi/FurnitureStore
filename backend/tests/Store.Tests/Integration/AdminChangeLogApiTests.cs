@@ -117,6 +117,17 @@ public sealed class AdminChangeLogApiTests(ApiFixture fixture) : IAsyncLifetime
         Assert.Equal(2, log.Count);
         var removal = Assert.Single(log[0].Changes);
         Assert.Equal(($"{name} ({second.Code})", "מידע, במפרט, מקום 2", (string?)null), (removal.Field, removal.Before, removal.After));
+
+        // Leave the shared database as it was: other test classes seed the catalog again.
+        var current = (await _admin.GetFromJsonAsync<AdminCategoryDto>($"/api/admin/categories/{category.Id}"))!;
+        Assert.Equal(HttpStatusCode.NoContent,
+            (await _admin.DeleteAsync($"/api/admin/categories/{category.Id}?rowVersion={Uri.EscapeDataString(current.RowVersion)}")).StatusCode);
+        foreach (var id in new[] { first.Id, second.Id })
+        {
+            var attribute = (await _admin.GetFromJsonAsync<AdminAttributeDto>($"/api/admin/attributes/{id}"))!;
+            Assert.Equal(HttpStatusCode.NoContent,
+                (await _admin.DeleteAsync($"/api/admin/attributes/{id}?rowVersion={Uri.EscapeDataString(attribute.RowVersion)}")).StatusCode);
+        }
     }
 
     /// <summary>פס עליון ועמוד תוכן: ההודעה שנוספה, והתוכן שהשתנה מסומן בלי הטקסט עצמו.</summary>

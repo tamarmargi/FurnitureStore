@@ -10,7 +10,9 @@ export interface AdminLeadListItem {
   type: LeadType;
   status: LeadStatus;
   name: string;
+  /** Empty when the customer left no phone (D71); the email is shown instead. */
   phone: string;
+  email: string | null;
   productId: number | null;
   productName: string | null;
   city: string | null;
