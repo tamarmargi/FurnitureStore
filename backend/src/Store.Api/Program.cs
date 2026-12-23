@@ -7,6 +7,7 @@ using Store.Api.Startup;
 using Store.BL;
 using Store.BL.Caching;
 using Store.DAL;
+using Store.DAL.External.Email;
 using Store.DAL.External.Images;
 
 // נקודת הכניסה של ה-API: רישום השכבות (BL ו-DAL), ההתחברות, ובניית צינור הבקשות.
@@ -36,8 +37,10 @@ builder.Services.AddOptions<StoreOptions>()
     .Validate(o => Uri.TryCreate(o.PublicBaseUrl, UriKind.Absolute, out _), "Store:PublicBaseUrl must be an absolute URL.")
     .ValidateOnStart();
 
-// שולח מיילים לקבצים רק בפיתוח. ב-Production אין עדיין ספק, והמיילים מחכים בתור עד שייבחר.
+// המיילים: שליחה אמיתית כשמוגדר Email:Smtp:Host (הסיסמה מ-user-secrets או ממשתנה סביבה, לא מ-appsettings); אחרת קבצים
+// בתיקייה, רק מחוץ ל-Production. בלי שניהם המיילים מחכים בתור.
 var emailPickupFolder = builder.Environment.IsProduction() ? null : builder.Configuration["Email:PickupFolder"];
+var smtp = builder.Configuration.GetSection(SmtpOptions.SectionName).Get<SmtpOptions>() ?? new SmtpOptions();
 builder.Services.Configure<CacheOptions>(builder.Configuration.GetSection(CacheOptions.SectionName));
 
 // התמונות שמועלות (T-53): תיקייה על השרת (נתיב יחסי מתחיל בתיקיית האפליקציה), או S3 עם CDN.
@@ -51,6 +54,8 @@ builder.Services
         EmailPickupFolder = string.IsNullOrWhiteSpace(emailPickupFolder)
             ? null
             : Path.Combine(builder.Environment.ContentRootPath, emailPickupFolder),
+        Smtp = smtp,
+        StoreName = builder.Configuration[$"{StoreOptions.SectionName}:Name"] ?? "",
         TurnstileSecretKey = builder.Configuration["Turnstile:SecretKey"],
         Images = images,
     });

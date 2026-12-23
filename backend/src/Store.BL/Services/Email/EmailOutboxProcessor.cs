@@ -42,7 +42,10 @@ public sealed class EmailOutboxProcessor(
 
     private static readonly TimeSpan DefaultLifetime = TimeSpan.FromDays(1);
 
-    /// <summary>מטפל בכל מייל בנפרד, כך שמייל אחד שנכשל לא עוצר את האחרים. השינויים נשמרים בסוף.</summary>
+    /// <summary>
+    /// מטפל בכל מייל בנפרד, כך שמייל אחד שנכשל לא עוצר את האחרים. השינויים נשמרים בסוף — וגם כשהשרת נעצר באמצע הסבב,
+    /// כדי שמיילים שכבר יצאו יסומנו Sent ולא יישלחו שוב ללקוח.
+    /// </summary>
     public async Task<int> ProcessDueAsync(CancellationToken ct)
     {
         var now = DateTime.UtcNow;
@@ -51,42 +54,51 @@ public sealed class EmailOutboxProcessor(
         var changed = false;
         EmailStore? shop = null;
 
-        foreach (var message in due)
+        try
         {
-            if (message.CreatedAt + Lifetimes.GetValueOrDefault(message.Template, DefaultLifetime) < now)
+            foreach (var message in due)
             {
-                message.Status = EmailStatus.Expired;
-                message.PayloadJson = ClearedPayload;
-                message.LastError = "Expired before it could be sent.";
-                logger.LogWarning("Email {MessageId} ({Template}) expired before sending", message.Id, message.Template);
+                if (message.CreatedAt + Lifetimes.GetValueOrDefault(message.Template, DefaultLifetime) < now)
+                {
+                    message.Status = EmailStatus.Expired;
+                    message.PayloadJson = ClearedPayload;
+                    message.LastError = "Expired before it could be sent.";
+                    logger.LogWarning("Email {MessageId} ({Template}) expired before sending", message.Id, message.Template);
+                    changed = true;
+                    continue;
+                }
+
+                if (sender is null)
+                {
+                    continue;
+                }
+
                 changed = true;
-                continue;
-            }
+                try
+                {
+                    // Only customer emails show the store details: the others (a sign-in code) never wait for them.
+                    var store = EmailTemplates.CustomerTemplates.Contains(message.Template)
+                        ? shop ??= await StoreForEmailsAsync(ct)
+                        : new EmailStore(storeOptions.Value.Name);
+                    var (subject, body) = EmailTemplates.Render(message.Template, message.PayloadJson, store);
+                    await sender.SendAsync(new EmailMessage(message.To, subject, body), ct);
 
-            if (sender is null)
-            {
-                continue;
+                    message.Status = EmailStatus.Sent;
+                    message.SentAt = DateTime.UtcNow;
+                    message.PayloadJson = ClearedPayload;
+                    sent++;
+                }
+                catch (Exception ex) when (ex is not OperationCanceledException)
+                {
+                    MarkFailedAttempt(message, ex);
+                }
             }
-
-            changed = true;
-            try
-            {
-                // Only customer emails show the store details: the others (a sign-in code) never wait for them.
-                var store = EmailTemplates.CustomerTemplates.Contains(message.Template)
-                    ? shop ??= await StoreForEmailsAsync(ct)
-                    : new EmailStore(storeOptions.Value.Name);
-                var (subject, body) = EmailTemplates.Render(message.Template, message.PayloadJson, store);
-                await sender.SendAsync(new EmailMessage(message.To, subject, body), ct);
-
-                message.Status = EmailStatus.Sent;
-                message.SentAt = DateTime.UtcNow;
-                message.PayloadJson = ClearedPayload;
-                sent++;
-            }
-            catch (Exception ex) when (ex is not OperationCanceledException)
-            {
-                MarkFailedAttempt(message, ex);
-            }
+        }
+        catch (OperationCanceledException) when (changed)
+        {
+            // Stopping mid-batch: what already went out is saved as Sent before giving up.
+            await repository.SaveChangesAsync(CancellationToken.None);
+            throw;
         }
 
         if (changed)

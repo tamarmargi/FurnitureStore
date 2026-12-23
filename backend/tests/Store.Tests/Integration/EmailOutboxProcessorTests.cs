@@ -134,6 +134,22 @@ public sealed class EmailOutboxProcessorTests(ApiFixture fixture)
         Assert.Equal(EmailStatus.Expired, (await LoadAsync(old)).Status);
     }
 
+    /// <summary>שרת שנעצר באמצע סבב: המייל שכבר יצא נשמר כ-Sent (לא יישלח שוב), והבא נשאר בתור.</summary>
+    [Fact]
+    public async Task Process_StoppedMidBatch_KeepsWhatWasSent()
+    {
+        var first = await EnqueueAsync(new Dictionary<string, string> { ["name"] = "דנה", ["code"] = "111222" });
+        var second = await EnqueueAsync(new Dictionary<string, string> { ["name"] = "דנה", ["code"] = "333444" });
+        var sender = new StopsOnSecondSender();
+
+        await Assert.ThrowsAsync<OperationCanceledException>(() => RunProcessorAsync(sender));
+
+        var statuses = new[] { (await LoadAsync(first)).Status, (await LoadAsync(second)).Status };
+        Assert.Equal(2, sender.Calls);
+        Assert.Contains(EmailStatus.Sent, statuses);
+        Assert.Contains(EmailStatus.Pending, statuses);
+    }
+
     /// <summary>מכניס מייל קוד אימות לתור עם כתובת ייחודית ומחזיר את המזהה שלו.</summary>
     private async Task<long> EnqueueAsync(Dictionary<string, string> data, string template = EmailTemplateNames.TwoFactorCode)
     {
@@ -188,6 +204,16 @@ public sealed class EmailOutboxProcessorTests(ApiFixture fixture)
             Sent.Add(message);
             return Task.CompletedTask;
         }
+    }
+
+    /// <summary>שולח ששולח את המייל הראשון, ובשני השרת נעצר (הביטול נזרק).</summary>
+    private sealed class StopsOnSecondSender : IEmailSender
+    {
+        public int Calls { get; private set; }
+
+        /// <summary>מצליח בפעם הראשונה, ובשנייה זורק ביטול כמו כיבוי של השרת.</summary>
+        public Task SendAsync(EmailMessage message, CancellationToken ct) =>
+            ++Calls == 1 ? Task.CompletedTask : throw new OperationCanceledException();
     }
 
     /// <summary>שולח שתמיד נכשל, כמו שרת מיילים שלא זמין.</summary>

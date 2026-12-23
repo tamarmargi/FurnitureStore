@@ -29,6 +29,17 @@ dotnet bin/Debug/net9.0/Store.Api.dll --environment Development --urls http://lo
 
 בעלייה הראשונה נוצרת המנהלת (המייל ב-`Store:InitialAdminEmail`) בלי סיסמה. כדי לקבוע סיסמה: `POST /api/account/forgot-password`, והמייל עם הקישור נכתב לתיקייה `src/Store.Api/App_Data/emails`. גם קוד הכניסה של המנהלת מגיע לשם.
 
+**שליחת מיילים אמיתית (D72):** כבויה כברירת מחדל, וכל המיילים נכתבים לתיקייה שלמעלה. כדי להדליק, ממלאים את `Email:Smtp` (שרת, פורט, משתמש וכתובת שולח). הסיסמה **לא** נכתבת ב-`appsettings`: במחשב הפיתוח שומרים אותה ב-user-secrets, ובשרת במשתנה סביבה (`Email__Smtp__Password`) או במאגר סודות. דוגמה לבדיקה עם Gmail (סיסמת אפליקציה של חשבון Google), מתוך `src/Store.Api`:
+
+```
+dotnet user-secrets set "Email:Smtp:Host" "smtp.gmail.com"
+dotnet user-secrets set "Email:Smtp:UserName" "<כתובת הג'ימייל>"
+dotnet user-secrets set "Email:Smtp:FromAddress" "<כתובת הג'ימייל>"
+dotnet user-secrets set "Email:Smtp:Password" "<סיסמת האפליקציה>"
+```
+
+כשמוגדר שרת, המיילים יוצאים באמת (גם מהמחשב המקומי) ולא נכתבים לתיקייה. כדי לכבות: `dotnet user-secrets remove "Email:Smtp:Host"`. פורט 587 (ברירת המחדל) עובד עם STARTTLS, ופורט 465 עם SSL. בענן (T-71) אותו קוד עובד עם Amazon SES, ומשתנות רק ההגדרות.
+
 **נתוני בדיקה (T-03):** מתוך `src/Store.Api`:
 
 ```

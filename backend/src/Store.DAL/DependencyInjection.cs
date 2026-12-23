@@ -22,6 +22,12 @@ public sealed record DalOptions
     /// <summary>תיקייה לכתיבת מיילים כקבצים (פיתוח בלבד). null = אין שליחת מיילים, והם נשארים בתור.</summary>
     public string? EmailPickupFolder { get; init; }
 
+    /// <summary>שליחה אמיתית ב-SMTP (Email:Smtp). כשמוגדר שרת היא גוברת על התיקייה; בלי שרת — כבויה.</summary>
+    public SmtpOptions? Smtp { get; init; }
+
+    /// <summary>שם השולח במיילים כשלא הוגדר Email:Smtp:FromName.</summary>
+    public string StoreName { get; init; } = "";
+
     /// <summary>המפתח הסודי של Cloudflare Turnstile. ריק = בלי בדיקת ספאם (פיתוח).</summary>
     public string? TurnstileSecretKey { get; init; }
 
@@ -86,12 +92,30 @@ public static class DependencyInjection
             .SetApplicationName("FurnitureStore")
             .PersistKeysToDbContext<AppDbContext>();
 
-        if (!string.IsNullOrWhiteSpace(options.EmailPickupFolder))
+        AddEmailSender(services, options);
+
+        return services;
+    }
+
+    /// <summary>
+    /// בוחר איך המיילים יוצאים: SMTP אמיתי כשמוגדר שרת (נכשל בעלייה בלי כתובת שולח), אחרת קבצים בתיקייה (פיתוח), ובלי
+    /// שניהם — אין שולח, והמיילים מחכים בתור.
+    /// </summary>
+    private static void AddEmailSender(IServiceCollection services, DalOptions options)
+    {
+        if (options.Smtp is { IsEnabled: true } smtp)
+        {
+            if (string.IsNullOrWhiteSpace(smtp.FromAddress) || !MimeKit.MailboxAddress.TryParse(smtp.FromAddress, out _))
+            {
+                throw new InvalidOperationException("Email:Smtp:FromAddress must be a valid address when Email:Smtp:Host is set.");
+            }
+
+            services.AddSingleton<IEmailSender>(new SmtpEmailSender(smtp, options.StoreName));
+        }
+        else if (!string.IsNullOrWhiteSpace(options.EmailPickupFolder))
         {
             services.AddSingleton<IEmailSender>(new FileEmailSender(options.EmailPickupFolder));
         }
-
-        return services;
     }
 
     /// <summary>
