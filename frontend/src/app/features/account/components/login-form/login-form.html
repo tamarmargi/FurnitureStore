@@ -50,8 +50,11 @@
       <input
         id="login-password"
         formControlName="password"
-        type="password"
+        [type]="showPassword() ? 'text' : 'password'"
         autocomplete="current-password"
+        autocapitalize="off"
+        autocorrect="off"
+        spellcheck="false"
         dir="ltr"
         maxlength="100"
         aria-required="true"
@@ -62,6 +65,10 @@
         <p class="error" id="login-password-error">{{ e }}</p>
       }
     </div>
+    <label class="check">
+      <input id="login-show-password" type="checkbox" [checked]="showPassword()" (change)="showPassword.set($any($event.target).checked)" />
+      הצגת הסיסמה
+    </label>
     <label class="check">
       <input type="checkbox" formControlName="rememberMe" />
       זכרו אותי במחשב הזה

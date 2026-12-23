@@ -137,13 +137,13 @@ describe('RegisterForm', () => {
   it('shows both passwords while the box is checked', async () => {
     const types = () => ['#reg-password', '#reg-confirm'].map((id) => el().querySelector(id)?.getAttribute('type'));
     expect(types()).toEqual(['password', 'password']);
-    const box = [...el().querySelectorAll<HTMLLabelElement>('label.check')].find((l) => l.textContent?.includes('הצגת הסיסמה'))!;
+    const box = el().querySelector<HTMLInputElement>('#reg-show-password')!;
 
-    box.querySelector('input')!.click();
+    box.click();
     await fixture.whenStable();
     expect(types()).toEqual(['text', 'text']);
 
-    box.querySelector('input')!.click();
+    box.click();
     await fixture.whenStable();
     expect(types()).toEqual(['password', 'password']);
   });

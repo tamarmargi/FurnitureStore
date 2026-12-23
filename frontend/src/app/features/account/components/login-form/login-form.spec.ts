@@ -117,7 +117,7 @@ describe('LoginForm', () => {
     respond = () => of({ requiresTwoFactor: true, user: null });
     type('login-email', 'admin@b.co');
     type('login-password', 'secret1');
-    el().querySelector<HTMLInputElement>('input[type="checkbox"]')!.click();
+    el().querySelector<HTMLInputElement>('[formcontrolname="rememberMe"]')!.click();
     await submit();
     expect(input('login-code')).not.toBeNull();
 
@@ -160,5 +160,18 @@ describe('LoginForm', () => {
 
     expect(input('login-email').value).toBe('admin@b.co');
     expect(input('login-password').value).toBe('');
+  });
+
+  it('shows the password while the box is checked, and hides it again when sending (D75)', async () => {
+    expect(input('login-password').type).toBe('password');
+
+    input('login-show-password').click();
+    await fixture.whenStable();
+    expect(input('login-password').type).toBe('text');
+
+    type('login-email', 'a@b.co');
+    type('login-password', 'secret1');
+    await submit();
+    expect(input('login-password').type).toBe('password');
   });
 });

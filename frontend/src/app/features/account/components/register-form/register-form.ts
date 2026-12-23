@@ -124,8 +124,9 @@ export class RegisterForm {
       return;
     }
     const v = this.form.getRawValue();
-    // Back to password fields, so the browser offers to save the password.
+    // Back to password fields before the request goes out, so the browser offers to save the password.
     this.showPassword.set(false);
+    this.hidePasswords('#reg-password, #reg-confirm');
     this.sending.set(true);
     this.formError.set(null);
     this.emailTaken.set(false);
@@ -159,6 +160,11 @@ export class RegisterForm {
           this.focus(Object.keys(fields).length ? '[aria-invalid="true"]' : '.form-error');
         },
       });
+  }
+
+  /** מחזיר מיד את שדות הסיסמה למצב מוסתר, בלי לחכות לעדכון המסך. */
+  private hidePasswords(selector: string): void {
+    this.host.nativeElement.querySelectorAll<HTMLInputElement>(selector).forEach((input) => (input.type = 'password'));
   }
 
   /** מעביר את הפוקוס לאלמנט הראשון שמתאים, אחרי שהמסך התעדכן. */

@@ -75,7 +75,7 @@
     }
   </div>
   <label class="check">
-    <input type="checkbox" [checked]="showPassword()" (change)="showPassword.set($any($event.target).checked)" />
+    <input id="reg-show-password" type="checkbox" [checked]="showPassword()" (change)="showPassword.set($any($event.target).checked)" />
     הצגת הסיסמה
   </label>
   <app-turnstile (status)="onTurnstileStatus($event)" (token)="onTurnstileToken($event)" />

@@ -26,7 +26,8 @@ const MESSAGES: Record<'email' | 'password' | 'code', FieldMessages> = {
 };
 
 /**
- * Sign-in with email and password (F19, D21, D43, D56). "זכרו אותי" is never ticked in advance. One message for a
+ * Sign-in with email and password (F19, D21, D43, D56), with a box that shows the password (D75). "זכרו אותי" is
+ * never ticked in advance. One message for a
  * wrong password and a locked account, so nobody learns which emails are registered. From the 4th wrong attempt the
  * server asks for the Cloudflare check, which then shows here. An admin gets a second step: the 6-digit code that
  * was emailed to her. Emits the signed-in user; the page decides where to go.
@@ -56,6 +57,8 @@ export class LoginForm {
   protected readonly turnstileStatus = signal<TurnstileStatus>('off');
   /** An admin's second step: the code sent by email. */
   protected readonly codeStep = signal(false);
+  /** "הצגת הסיסמה": the password field shows its text (D75). */
+  protected readonly showPassword = signal(false);
   private turnstileToken: string | null = null;
 
   protected readonly form = inject(FormBuilder).nonNullable.group({
@@ -83,7 +86,10 @@ export class LoginForm {
     this.turnstileToken = token;
   }
 
-  /** שולח מייל וסיסמה. מנהלת עוברת לשלב הקוד; שגיאה מציגה את ההודעה (ואת בדיקת הבוטים כשהשרת ביקש). */
+  /**
+   * שולח מייל וסיסמה (הסיסמה חוזרת להיות מוסתרת). מנהלת עוברת לשלב הקוד; שגיאה מציגה את ההודעה (ואת בדיקת הבוטים
+   * כשהשרת ביקש).
+   */
   protected submit(): void {
     if (this.sending() || (this.needsBotCheck() && this.turnstileStatus() === 'waiting')) return;
     this.submitted.set(true);
@@ -93,6 +99,9 @@ export class LoginForm {
     }
     const v = this.form.getRawValue();
     const sentToken = this.needsBotCheck();
+    // Back to a password field before the request goes out, so the browser offers to save the password.
+    this.showPassword.set(false);
+    this.hidePasswords('#login-password');
     this.start();
     this.api
       .login({
@@ -175,6 +184,11 @@ export class LoginForm {
     this.serverErrors.set(byField);
     this.formError.set(message);
     this.focus('.form-error');
+  }
+
+  /** מחזיר מיד את שדות הסיסמה למצב מוסתר, בלי לחכות לעדכון המסך. */
+  private hidePasswords(selector: string): void {
+    this.host.nativeElement.querySelectorAll<HTMLInputElement>(selector).forEach((input) => (input.type = 'password'));
   }
 
   /** מעביר את הפוקוס לאלמנט הראשון שמתאים, אחרי שהמסך התעדכן. */
