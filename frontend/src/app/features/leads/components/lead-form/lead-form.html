@@ -130,7 +130,11 @@
       />
       <span
         >אני מאשר/ת שימוש בפרטים לצורך יצירת קשר, בהתאם
-        <a [href]="privacyLink" target="_blank" rel="noopener">למדיניות הפרטיות</a></span
+        @if (privacyLink(); as privacy) {
+          <a [href]="privacy" target="_blank" rel="noopener">למדיניות הפרטיות</a>
+        } @else {
+          למדיניות הפרטיות
+        }</span
       >
     </label>
     @if (errorOf('consent'); as e) {

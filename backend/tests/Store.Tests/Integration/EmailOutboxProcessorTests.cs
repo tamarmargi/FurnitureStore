@@ -231,7 +231,7 @@ public sealed class EmailOutboxProcessorTests(ApiFixture fixture)
         public Task<Store.BL.Dtos.Content.SiteInfoDto> GetSiteInfoAsync(CancellationToken ct) =>
             fails
                 ? throw new InvalidOperationException("database down")
-                : Task.FromResult(new Store.BL.Dtos.Content.SiteInfoDto("חנות בדיקה", "הרצל 1", "03-1234567", "", [], []));
+                : Task.FromResult(new Store.BL.Dtos.Content.SiteInfoDto("חנות בדיקה", "הרצל 1", "03-1234567", "", [], [], []));
 
         /// <summary>לא בשימוש.</summary>
         public Task<IReadOnlyList<Store.BL.Dtos.Content.BannerDto>> GetBannersAsync(CancellationToken ct) => throw new NotSupportedException();

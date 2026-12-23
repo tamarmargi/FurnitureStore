@@ -27,7 +27,7 @@
     <nav aria-labelledby="footer-info">
       <h2 id="footer-info">מידע</h2>
       <ul>
-        @for (page of pages; track page.slug) {
+        @for (page of pages(); track page.slug) {
           <li>
             <a [routerLink]="contentPageLink(page.slug)">{{ page.title }}</a>
           </li>

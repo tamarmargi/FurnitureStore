@@ -59,19 +59,22 @@ describe('RegisterForm', () => {
     type('reg-name', 'שרה');
     type('reg-email', 's@b.co');
     type('reg-password', 'short1');
+    type('reg-confirm', 'short1');
     await submit();
     expect(errors()).toEqual(['הסיסמה חייבת להכיל לפחות 8 תווים.']);
 
     type('reg-password', 'longenough');
+    type('reg-confirm', 'longenough');
     await submit();
     expect(errors()).toEqual(['הסיסמה חייבת להכיל לפחות ספרה אחת.']);
     expect(requests).toEqual([]);
   });
 
-  it('creates the account with an optional phone', async () => {
+  it('creates the account without a phone (D74)', async () => {
     type('reg-name', ' שרה לוי ');
     type('reg-email', 's@b.co');
     type('reg-password', 'password1');
+    type('reg-confirm', 'password1');
 
     await submit();
 
@@ -86,6 +89,7 @@ describe('RegisterForm', () => {
     type('reg-name', 'שרה');
     type('reg-email', 's@b.co');
     type('reg-password', 'password1');
+    type('reg-confirm', 'password1');
 
     await submit();
     el().querySelector<HTMLButtonElement>('.form-error button')!.click();
@@ -102,9 +106,45 @@ describe('RegisterForm', () => {
     type('reg-name', 'שרה');
     type('reg-email', 's@b.co');
     type('reg-password', 'password1');
+    type('reg-confirm', 'password1');
 
     await submit();
 
     expect(el().querySelector('.form-error')?.textContent).toContain('שאינך רובוט');
+  });
+
+  it('asks for the password twice, and says when they differ, also after the first one changes (D74)', async () => {
+    expect(el().querySelector('#reg-phone')).toBeNull();
+    type('reg-name', 'שרה');
+    type('reg-email', 's@b.co');
+    type('reg-password', 'password1');
+    await submit();
+    expect(errors()).toEqual(['יש להזין שוב את הסיסמה.']);
+
+    type('reg-confirm', 'password2');
+    await submit();
+    expect(errors()).toEqual(['הסיסמאות אינן תואמות.']);
+    expect(el().querySelector('#reg-confirm')?.getAttribute('aria-invalid')).toBe('true');
+    expect(document.activeElement?.id).toBe('reg-confirm');
+
+    type('reg-password', 'password2');
+    await fixture.whenStable();
+    expect(errors()).toEqual([]);
+    await submit();
+    expect(requests.map((r) => r.password)).toEqual(['password2']);
+  });
+
+  it('shows both passwords while the box is checked', async () => {
+    const types = () => ['#reg-password', '#reg-confirm'].map((id) => el().querySelector(id)?.getAttribute('type'));
+    expect(types()).toEqual(['password', 'password']);
+    const box = [...el().querySelectorAll<HTMLLabelElement>('label.check')].find((l) => l.textContent?.includes('הצגת הסיסמה'))!;
+
+    box.querySelector('input')!.click();
+    await fixture.whenStable();
+    expect(types()).toEqual(['text', 'text']);
+
+    box.querySelector('input')!.click();
+    await fixture.whenStable();
+    expect(types()).toEqual(['password', 'password']);
   });
 });

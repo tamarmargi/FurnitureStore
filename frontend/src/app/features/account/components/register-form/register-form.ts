@@ -1,3 +1,4 @@
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
   afterNextRender,
   ChangeDetectionStrategy,
@@ -9,15 +10,15 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { Turnstile, TurnstileStatus } from '../../../../core/turnstile/turnstile';
 import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from '../../../../models/account.model';
 import { CurrentUser } from '../../../../models/user.model';
 import { AccountApiService } from '../../../../services/account-api.service';
 import { fieldError, FieldMessages, serverErrorsOf } from '../../../../shared/form-errors';
-import { emailLike, israeliPhone, notBlank } from '../../../../shared/validators';
+import { emailLike, notBlank } from '../../../../shared/validators';
 
-type Field = 'fullName' | 'email' | 'phone' | 'password';
+type Field = 'fullName' | 'email' | 'password' | 'confirmPassword';
 
 /** The server's texts (RegisterRequestValidator, AccountRules). */
 export const PASSWORD_MESSAGES: FieldMessages = {
@@ -42,13 +43,19 @@ const MESSAGES: Record<Field, FieldMessages> = {
     email: 'כתובת המייל אינה תקינה.',
     maxlength: 'כתובת המייל ארוכה מדי.',
   },
-  phone: { phone: 'מספר הטלפון אינו תקין.' },
   password: PASSWORD_MESSAGES,
+  confirmPassword: { required: 'יש להזין שוב את הסיסמה.', mismatch: 'הסיסמאות אינן תואמות.' },
 };
 
+/** האם אימות הסיסמה זהה לסיסמה שבאותו טופס (שדה ריק נבדק ב-required). */
+function samePassword(control: AbstractControl<string>): ValidationErrors | null {
+  const password = control.parent?.get('password')?.value as string | undefined;
+  return !control.value || control.value === password ? null : { mismatch: true };
+}
+
 /**
- * A new customer account (F19, D43, D56): full name, email, an optional phone and a password (8+ characters with a
- * digit), checked like the server. The Cloudflare check always runs here (when the store has a key). An email that is
+ * A new customer account (F19, D43, D56, D74): full name, email and a password (8+ characters with a digit) typed twice,
+ * checked like the server, with a box that shows both passwords; no phone (it is asked at checkout). The Cloudflare check always runs here (when the store has a key). An email that is
  * already registered gets the server's message with a hint to sign in. Emits the new, signed-in user.
  */
 @Component({
@@ -76,13 +83,22 @@ export class RegisterForm {
   protected readonly serverErrors = signal<Record<string, string>>({});
   protected readonly turnstileStatus = signal<TurnstileStatus>('off');
   protected readonly minLength = PASSWORD_MIN_LENGTH;
+  /** "הצגת הסיסמה": both password fields show their text. */
+  protected readonly showPassword = signal(false);
 
   protected readonly form = inject(FormBuilder).nonNullable.group({
     fullName: ['', [notBlank, Validators.maxLength(200)]],
     email: ['', [notBlank, emailLike, Validators.maxLength(256)]],
-    phone: ['', [israeliPhone]],
     password: ['', PASSWORD_VALIDATORS],
+    confirmPassword: ['', [Validators.required, samePassword]],
   });
+
+  /** בודק שוב את האימות כשהסיסמה משתנה, כדי שההודעה "אינן תואמות" תתעדכן בשני הכיוונים. */
+  constructor() {
+    this.form.controls.password.valueChanges
+      .pipe(takeUntilDestroyed())
+      .subscribe(() => this.form.controls.confirmPassword.updateValueAndValidity({ emitEvent: false }));
+  }
 
   /** הודעת השגיאה של שדה. */
   protected errorOf(field: Field): string | null {
@@ -99,7 +115,7 @@ export class RegisterForm {
     this.turnstileToken = token;
   }
 
-  /** בודק ושולח; בהצלחה הלקוח מחובר מיד. */
+  /** בודק ושולח (הסיסמה חוזרת להיות מוסתרת, כדי שהדפדפן יציע לשמור אותה); בהצלחה הלקוח מחובר מיד. */
   protected submit(): void {
     if (this.sending() || this.turnstileStatus() === 'waiting') return;
     this.submitted.set(true);
@@ -108,6 +124,8 @@ export class RegisterForm {
       return;
     }
     const v = this.form.getRawValue();
+    // Back to password fields, so the browser offers to save the password.
+    this.showPassword.set(false);
     this.sending.set(true);
     this.formError.set(null);
     this.emailTaken.set(false);
@@ -117,7 +135,7 @@ export class RegisterForm {
         fullName: v.fullName.trim(),
         email: v.email.trim(),
         password: v.password,
-        phone: v.phone.trim() || null,
+        phone: null,
         turnstileToken: this.turnstileToken,
       })
       .subscribe({
@@ -131,7 +149,7 @@ export class RegisterForm {
           this.turnstile()?.reset();
           const { byField, message } = serverErrorsOf(
             error,
-            ['fullName', 'email', 'phone', 'password', 'turnstileToken'],
+            ['fullName', 'email', 'password', 'turnstileToken'],
             'לא הצלחנו ליצור את החשבון. נסו שוב.',
           );
           const { turnstileToken: botMessage, ...fields } = byField;

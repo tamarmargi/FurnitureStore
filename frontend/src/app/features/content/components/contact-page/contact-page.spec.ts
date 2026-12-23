@@ -29,7 +29,7 @@ describe('ContactPage', () => {
       imports: [ContactPage],
       providers: [
         provideRouter([]),
-        { provide: LayoutState, useValue: { site } },
+        { provide: LayoutState, useValue: { site, pageLink: () => null } },
         {
           provide: LeadsApiService,
           useValue: {

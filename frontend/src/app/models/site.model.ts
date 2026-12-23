@@ -10,6 +10,14 @@ export interface SiteInfo {
   email?: string;
   /** Active top-bar messages only, in display order. */
   topBar: TopBarMessage[];
+  /** Content pages that have content, in footer order (D73); only these are linked. Missing from an older server. */
+  pages?: ContentPageLink[];
+}
+
+/** A link to a content page that has content: its address and the title the owner set. */
+export interface ContentPageLink {
+  slug: string;
+  title: string;
 }
 
 export interface TopBarMessage {

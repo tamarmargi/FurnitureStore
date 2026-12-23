@@ -54,6 +54,10 @@ public sealed class ContentQueryService(
             var rows = await content.GetSettingsAsync(SiteKeys, token);
             var details = ContentMapping.ToStoreDetails(rows.FirstOrDefault(r => r.Key == SiteSettingValues.StoreDetailsKey));
             var topBar = ContentMapping.ToTopBar(rows.FirstOrDefault(r => r.Key == SiteSettingValues.TopBarKey));
+            var pages = (await content.ListPagesAsync(token))
+                .Where(p => ContentRules.IsPublishedPage(p.Slug, p.IsEmpty))
+                .Select(p => new ContentPageLinkDto(p.Slug, p.Title))
+                .ToList();
             return new SiteInfoDto(
                 storeOptions.Value.Name,
                 details.Address,
@@ -61,6 +65,7 @@ public sealed class ContentQueryService(
                 details.OpeningHours,
                 details.ShowroomImages,
                 topBar.Messages.Where(m => m.IsActive).Select(m => new TopBarMessageDto(m.Text, m.LinkUrl)).ToList(),
+                pages,
                 details.Email);
         }, ct))!;
 

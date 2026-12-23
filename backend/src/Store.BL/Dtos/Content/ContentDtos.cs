@@ -2,7 +2,8 @@ namespace Store.BL.Dtos.Content;
 
 /// <summary>
 /// מה שכל עמוד באתר צריך (F28): שם החנות, פרטי החנות (כולל מייל החנות, D71) ופס ההודעות העליון (רק ההודעות הפעילות). OpeningHours = טקסט
-/// חופשי בכמה שורות (D35). שדה שהמנהלת עוד לא מילאה מגיע ריק.
+/// חופשי בכמה שורות (D35). שדה שהמנהלת עוד לא מילאה מגיע ריק. Pages = עמודי התוכן שיש בהם תוכן, לפי הסדר — רק אליהם
+/// מקשרים באתר (D73).
 /// </summary>
 public sealed record SiteInfoDto(
     string StoreName,
@@ -11,7 +12,11 @@ public sealed record SiteInfoDto(
     string OpeningHours,
     IReadOnlyList<string> ShowroomImages,
     IReadOnlyList<TopBarMessageDto> TopBar,
+    IReadOnlyList<ContentPageLinkDto> Pages,
     string Email = "");
+
+/// <summary>קישור לעמוד תוכן שיש בו תוכן: הכתובת והכותרת שהמנהלת קבעה.</summary>
+public sealed record ContentPageLinkDto(string Slug, string Title);
 
 /// <summary>הודעה בפס העליון. LinkUrl = לאן ההודעה מובילה (רשות).</summary>
 public sealed record TopBarMessageDto(string Text, string? LinkUrl);

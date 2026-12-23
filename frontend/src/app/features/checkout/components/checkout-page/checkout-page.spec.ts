@@ -3,6 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { Observable, of, Subject, throwError } from 'rxjs';
 import { ApiError } from '../../../../core/api-error';
+import { LayoutState } from '../../../../core/layout/layout.state';
 import { AuthService } from '../../../../core/auth.service';
 import { Cart } from '../../../../models/cart.model';
 import { AccountProfile, Checkout, CreateOrderRequest } from '../../../../models/order.model';
@@ -28,6 +29,8 @@ describe('CheckoutPage', () => {
   let profile: () => Observable<AccountProfile>;
   let orderPhase: 'Processing' | 'Paid' | 'Cancelled';
   const signedIn = signal(false);
+  /** The content pages that have content (D73). */
+  const pages = signal<string[]>([]);
   const el = () => fixture.nativeElement as HTMLElement;
   const input = (id: string) => el().querySelector<HTMLInputElement>(`#${id}`)!;
   const errors = () => [...el().querySelectorAll('form .error')].map((e) => e.textContent?.trim());
@@ -51,6 +54,10 @@ describe('CheckoutPage', () => {
         },
         { provide: AccountApiService, useValue: { profile: () => profile() } },
         { provide: AuthService, useValue: { isSignedIn: signedIn, known: signal(true) } },
+        {
+          provide: LayoutState,
+          useValue: { pageLink: (slug: string) => (pages().includes(slug) ? `/page/${slug}` : null) },
+        },
       ],
     });
     fixture = TestBed.createComponent(CheckoutPage);
@@ -287,5 +294,21 @@ describe('CheckoutPage', () => {
 
     expect(el().querySelector('app-payment-step')).toBeNull();
     expect(el().querySelector('.form-error')?.textContent).toContain('הסל השתנה');
+  });
+
+  it('links to the terms and the cancellation policy only when those pages have content (D73)', async () => {
+    pages.set([]);
+    await open();
+    const consent = () => el().querySelector('label:has([formcontrolname="acceptTerms"])')!;
+    expect(consent().textContent).toContain('התקנון');
+    expect(consent().textContent).toContain('מדיניות הביטולים');
+    expect(consent().querySelectorAll('a').length).toBe(0);
+
+    pages.set(['terms', 'shipping-returns']);
+    await fixture.whenStable();
+    expect([...consent().querySelectorAll('a')].map((a) => a.getAttribute('href'))).toEqual([
+      '/page/terms',
+      '/page/shipping-returns',
+    ]);
   });
 });

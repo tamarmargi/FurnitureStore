@@ -2,6 +2,7 @@ import { DOCUMENT, isPlatformBrowser } from '@angular/common';
 import {
   afterNextRender,
   ChangeDetectionStrategy,
+  computed,
   Component,
   DestroyRef,
   effect,
@@ -18,7 +19,8 @@ import { RouterLink } from '@angular/router';
 import { debounceTime } from 'rxjs';
 import { ApiError } from '../../../../core/api-error';
 import { AuthService } from '../../../../core/auth.service';
-import { contentPageLink, SITE_LINKS } from '../../../../core/layout/site-links';
+import { LayoutState } from '../../../../core/layout/layout.state';
+import { SITE_LINKS } from '../../../../core/layout/site-links';
 import { Cart } from '../../../../models/cart.model';
 import { AccountProfile, Checkout, CreateOrderRequest } from '../../../../models/order.model';
 import { AccountApiService } from '../../../../services/account-api.service';
@@ -102,8 +104,10 @@ export class CheckoutPage {
 
   protected readonly cart = inject(CartState);
   protected readonly links = SITE_LINKS;
-  protected readonly termsLink = contentPageLink('terms');
-  protected readonly returnsLink = contentPageLink('shipping-returns');
+  private readonly layout = inject(LayoutState);
+  /** The terms and returns pages, linked only when they have content (D73). */
+  protected readonly termsLink = computed(() => this.layout.pageLink('terms'));
+  protected readonly returnsLink = computed(() => this.layout.pageLink('shipping-returns'));
   protected readonly limits = CHECKOUT_LIMITS;
 
   protected readonly submitted = signal(false);

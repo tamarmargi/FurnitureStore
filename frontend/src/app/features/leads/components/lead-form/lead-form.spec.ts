@@ -1,7 +1,9 @@
+import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { Observable, of, Subject, throwError } from 'rxjs';
 import { ApiError } from '../../../../core/api-error';
+import { LayoutState } from '../../../../core/layout/layout.state';
 import { ToastService } from '../../../../core/toast/toast.service';
 import { Turnstile } from '../../../../core/turnstile/turnstile';
 import { CreateLeadRequest } from '../../../../models/lead.model';
@@ -57,6 +59,7 @@ describe('LeadForm', () => {
     TestBed.configureTestingModule({
       imports: [LeadForm],
       providers: [
+        { provide: LayoutState, useValue: { pageLink: () => null } },
         {
           provide: LeadsApiService,
           useValue: {
@@ -291,5 +294,21 @@ describe('LeadForm', () => {
       expect(field('phone').hasAttribute('aria-required')).toBe(false);
       expect(el().querySelector(`label[for$="-phone"]`)?.textContent).toContain('לא חובה');
     }
+  });
+
+  it('links to the privacy page only when it has content (D73)', async () => {
+    const pages = signal<string[]>([]);
+    TestBed.overrideProvider(LayoutState, {
+      useValue: { pageLink: (slug: string) => (pages().includes(slug) ? `/page/${slug}` : null) },
+    });
+    await open('question');
+    const consent = () => el().querySelector('label:has([formcontrolname="consent"])')!;
+
+    expect(consent().textContent).toContain('למדיניות הפרטיות');
+    expect(consent().querySelector('a')).toBeNull();
+
+    pages.set(['privacy']);
+    await fixture.whenStable();
+    expect(consent().querySelector('a')?.getAttribute('href')).toBe('/page/privacy');
   });
 });

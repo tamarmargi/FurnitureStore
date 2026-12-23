@@ -44,7 +44,7 @@ public sealed class SitemapService(
             .Concat(nodes.Select(n => new SitemapEntryDto(CategoryTree.PathPrefix + EscapePath(n.Path), null)))
             .Concat(productRows.Select(p => new SitemapEntryDto(ProductPaths.Of(Uri.EscapeDataString(p.Slug)), p.UpdatedAt)))
             .Concat(pages
-                .Where(p => !p.IsEmpty && ContentPageSlugs.IsKnown(p.Slug))
+                .Where(p => ContentRules.IsPublishedPage(p.Slug, p.IsEmpty))
                 .Select(p => new SitemapEntryDto($"/page/{Uri.EscapeDataString(p.Slug)}", p.UpdatedAt)))
             .ToList()
             .AsReadOnly();

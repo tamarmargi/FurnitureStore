@@ -250,10 +250,16 @@ public sealed class ContentApiTests(ApiFixture fixture) : IAsyncLifetime
             new UpdateContentPageRequest("הצהרת נגישות", $"<p>חדש {tag}</p>", null, null, saved.RowVersion)))
             .Content.ReadFromJsonAsync<AdminContentPageDto>())!;
         Assert.Equal($"<p>חדש {tag}</p>", (await _public.GetFromJsonAsync<ContentPageDto>($"/api/pages/{ContentPageSlugs.Accessibility}"))!.Html);
+        // A page with content is linked from the site (D73), with the title the owner set.
+        Assert.Contains(new ContentPageLinkDto(ContentPageSlugs.Accessibility, "הצהרת נגישות"),
+            (await _public.GetFromJsonAsync<SiteInfoDto>("/api/site"))!.Pages);
         var emptied = await _admin.PutAsJsonAsync($"/api/admin/content/pages/{ContentPageSlugs.Accessibility}",
             new UpdateContentPageRequest("הצהרת נגישות", "<p></p>", null, null, resaved.RowVersion));
         Assert.Equal(HttpStatusCode.OK, emptied.StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await _public.GetAsync($"/api/pages/{ContentPageSlugs.Accessibility}")).StatusCode);
+        // An emptied page is no longer linked (D73).
+        Assert.DoesNotContain((await _public.GetFromJsonAsync<SiteInfoDto>("/api/site"))!.Pages,
+            p => p.Slug == ContentPageSlugs.Accessibility);
 
         Assert.Equal(HttpStatusCode.NotFound, (await _admin.PutAsJsonAsync("/api/admin/content/pages/blog",
             new UpdateContentPageRequest("בלוג", "<p>x</p>", null, null, saved.RowVersion))).StatusCode);

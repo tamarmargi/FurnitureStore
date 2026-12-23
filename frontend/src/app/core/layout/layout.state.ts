@@ -6,6 +6,7 @@ import { SiteInfo } from '../../models/site.model';
 import { CategoriesApiService } from '../../services/categories-api.service';
 import { ContentApiService } from '../../services/content-api.service';
 import { transferCached } from '../transfer-cached';
+import { contentPageLink } from './site-links';
 
 /** The category tree, or where its loading stands. */
 export type TreeState = CategoryNode[] | 'loading' | 'error';
@@ -42,6 +43,14 @@ export class LayoutState {
     const tree = this.tree();
     return Array.isArray(tree) ? menuOnly(tree) : [];
   });
+
+  /** The content pages that have content (D73): a page without content is not linked anywhere. */
+  readonly pages = computed(() => this.site()?.pages ?? []);
+
+  /** מחזיר את הקישור לעמוד התוכן כשיש בו תוכן, או null (ואז מציגים טקסט בלי קישור). */
+  pageLink(slug: string): string | null {
+    return this.pages().some((p) => p.slug === slug) ? contentPageLink(slug) : null;
+  }
 }
 
 /** משאיר רק קטגוריות שמסומנות "מוצג בתפריט", בכל הרמות. */

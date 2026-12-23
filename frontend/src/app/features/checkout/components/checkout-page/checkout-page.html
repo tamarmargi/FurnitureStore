@@ -225,9 +225,17 @@
                   />
                   <span
                     >אני מאשר/ת את
-                    <a [href]="termsLink" target="_blank" rel="noopener">התקנון</a>
+                    @if (termsLink(); as terms) {
+                      <a [href]="terms" target="_blank" rel="noopener">התקנון</a>
+                    } @else {
+                      התקנון
+                    }
                     ואת
-                    <a [href]="returnsLink" target="_blank" rel="noopener">מדיניות הביטולים</a></span
+                    @if (returnsLink(); as returns) {
+                      <a [href]="returns" target="_blank" rel="noopener">מדיניות הביטולים</a>
+                    } @else {
+                      מדיניות הביטולים
+                    }</span
                   >
                 </label>
                 @if (errorOf('acceptTerms'); as e) {

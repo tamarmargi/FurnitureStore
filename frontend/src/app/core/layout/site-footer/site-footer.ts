@@ -3,11 +3,11 @@ import { RouterLink } from '@angular/router';
 import { CategoryNode } from '../../../models/category.model';
 import { SiteInfo } from '../../../models/site.model';
 import { Icon } from '../../../shared/components/icon/icon';
-import { categoryLink, CONTENT_PAGES, contentPageLink, SITE_LINKS, telLink } from '../site-links';
+import { categoryLink, contentPageLink, SITE_LINKS, telLink } from '../site-links';
 
 /**
- * The footer on every page: the full logo with the slogan, the collection (top menu categories), the content pages,
- * and the showroom details from the store settings (F23, F28). Details the owner has not filled yet are not shown.
+ * The footer on every page: the full logo with the slogan, the collection (top menu categories), the content pages that
+ * have content (D73), and the showroom details from the store settings (F23, F28). Details the owner has not filled yet are not shown.
  */
 @Component({
   selector: 'app-site-footer',
@@ -22,7 +22,8 @@ export class SiteFooter {
   readonly menu = input<CategoryNode[]>([]);
 
   protected readonly links = SITE_LINKS;
-  protected readonly pages = CONTENT_PAGES;
+  /** Only the content pages that have content (D73), with the titles the owner set. */
+  protected readonly pages = computed(() => this.site()?.pages ?? []);
   protected readonly categoryLink = categoryLink;
   protected readonly contentPageLink = contentPageLink;
   protected readonly year = new Date().getFullYear();

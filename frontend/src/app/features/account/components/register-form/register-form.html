@@ -32,29 +32,15 @@
     }
   </div>
   <div class="field">
-    <label for="reg-phone">טלפון נייד <span class="hint">(לא חובה)</span></label>
-    <input
-      id="reg-phone"
-      formControlName="phone"
-      type="tel"
-      inputmode="tel"
-      autocomplete="tel"
-      dir="ltr"
-      maxlength="20"
-      [attr.aria-invalid]="errorOf('phone') ? 'true' : null"
-      [attr.aria-describedby]="errorOf('phone') ? 'reg-phone-error' : null"
-    />
-    @if (errorOf('phone'); as e) {
-      <p class="error" id="reg-phone-error">{{ e }}</p>
-    }
-  </div>
-  <div class="field">
     <label for="reg-password">סיסמה</label>
     <input
       id="reg-password"
       formControlName="password"
-      type="password"
+      [type]="showPassword() ? 'text' : 'password'"
       autocomplete="new-password"
+      autocapitalize="off"
+      autocorrect="off"
+      spellcheck="false"
       dir="ltr"
       maxlength="100"
       aria-required="true"
@@ -68,6 +54,30 @@
       <p class="error" id="reg-password-error">{{ e }}</p>
     }
   </div>
+  <div class="field">
+    <label for="reg-confirm">אימות סיסמה</label>
+    <input
+      id="reg-confirm"
+      formControlName="confirmPassword"
+      [type]="showPassword() ? 'text' : 'password'"
+      autocomplete="new-password"
+      autocapitalize="off"
+      autocorrect="off"
+      spellcheck="false"
+      dir="ltr"
+      maxlength="100"
+      aria-required="true"
+      [attr.aria-invalid]="errorOf('confirmPassword') ? 'true' : null"
+      [attr.aria-describedby]="errorOf('confirmPassword') ? 'reg-confirm-error' : null"
+    />
+    @if (errorOf('confirmPassword'); as e) {
+      <p class="error" id="reg-confirm-error">{{ e }}</p>
+    }
+  </div>
+  <label class="check">
+    <input type="checkbox" [checked]="showPassword()" (change)="showPassword.set($any($event.target).checked)" />
+    הצגת הסיסמה
+  </label>
   <app-turnstile (status)="onTurnstileStatus($event)" (token)="onTurnstileToken($event)" />
   @if (formError(); as e) {
     <div class="form-error" role="alert" tabindex="-1">

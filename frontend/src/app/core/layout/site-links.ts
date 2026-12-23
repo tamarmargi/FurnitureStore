@@ -19,15 +19,6 @@ export function categoryLink(path: string): string {
   return `/category/${path}`;
 }
 
-/** The five fixed content pages (D35), in footer order. */
-export const CONTENT_PAGES = [
-  { slug: 'about', title: 'אודות' },
-  { slug: 'terms', title: 'תקנון' },
-  { slug: 'privacy', title: 'מדיניות פרטיות' },
-  { slug: 'shipping-returns', title: 'משלוחים והחזרות' },
-  { slug: 'accessibility', title: 'הצהרת נגישות' },
-] as const;
-
 /** מחזיר את כתובת עמוד התוכן לפי ה-Slug שלו. */
 export function contentPageLink(slug: string): string {
   return `/page/${slug}`;

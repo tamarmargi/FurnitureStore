@@ -17,7 +17,7 @@ import {
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Subscription } from 'rxjs';
 import { ApiError } from '../../../../core/api-error';
-import { contentPageLink } from '../../../../core/layout/site-links';
+import { LayoutState } from '../../../../core/layout/layout.state';
 import { ToastService } from '../../../../core/toast/toast.service';
 import { Turnstile, TurnstileStatus } from '../../../../core/turnstile/turnstile';
 import { CreateLeadRequest } from '../../../../models/lead.model';
@@ -68,6 +68,7 @@ let nextFormId = 0;
 })
 export class LeadForm implements OnInit {
   private readonly api = inject(LeadsApiService);
+  private readonly layout = inject(LayoutState);
   private readonly toast = inject(ToastService);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
@@ -90,7 +91,8 @@ export class LeadForm implements OnInit {
 
   protected readonly id = `lead-${nextFormId++}`;
   protected readonly limits = LEAD_LIMITS;
-  protected readonly privacyLink = contentPageLink('privacy');
+  /** The privacy page, linked only when it has content (D73). */
+  protected readonly privacyLink = computed(() => this.layout.pageLink('privacy'));
   protected readonly sending = signal(false);
   protected readonly submitted = signal(false);
   protected readonly serverErrors = signal<Partial<Record<FieldName, string>>>({});

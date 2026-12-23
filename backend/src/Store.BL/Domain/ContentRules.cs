@@ -1,5 +1,6 @@
 using AngleSharp.Css.Dom;
 using Ganss.Xss;
+using Store.DAL.Entities;
 
 namespace Store.BL.Domain;
 
@@ -31,6 +32,9 @@ public static class ContentRules
 
         return Uri.TryCreate(url, UriKind.Absolute, out var uri) && uri.Scheme == Uri.UriSchemeHttps && uri.Host.Length > 0;
     }
+
+    /// <summary>האם עמוד התוכן מוצג באתר: עמוד מהרשימה הקבועה שיש בו תוכן (הקישורים באתר ומפת האתר, D73).</summary>
+    public static bool IsPublishedPage(string slug, bool isEmpty) => !isEmpty && ContentPageSlugs.IsKnown(slug);
 
     /// <summary>
     /// משאיר רק את התגיות המותרות ואת href בקישורים (https, mailto, tel או נתיב פנימי). מחזיר מחרוזת ריקה כשלא נשאר
