@@ -55,7 +55,7 @@ builder.Services
             ? null
             : Path.Combine(builder.Environment.ContentRootPath, emailPickupFolder),
         Smtp = smtp,
-        StoreName = builder.Configuration[$"{StoreOptions.SectionName}:Name"] ?? "",
+        StoreName = builder.Configuration[$"{StoreOptions.SectionName}:Name"] ?? StoreOptions.DefaultName,
         TurnstileSecretKey = builder.Configuration["Turnstile:SecretKey"],
         Images = images,
     });

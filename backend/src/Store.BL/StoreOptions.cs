@@ -5,8 +5,11 @@ public sealed class StoreOptions
 {
     public const string SectionName = "Store";
 
-    /// <summary>שם החנות לכותרות המיילים. ממלא מקום עד שבעלת החנות תחליט על השם.</summary>
-    public string Name { get; set; } = "החנות";
+    /// <summary>שם החנות לכותרות המיילים ולאתר (D46, D77).</summary>
+    public string Name { get; set; } = DefaultName;
+
+    /// <summary>שם החנות כשההגדרות לא קובעות אחר.</summary>
+    public const string DefaultName = "פיניש";
 
     /// <summary>הכתובת שמקבלת התראות של החנות (הזמנה חדשה, פניות).</summary>
     public string NotificationEmail { get; set; } = "";

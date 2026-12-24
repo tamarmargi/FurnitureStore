@@ -41,4 +41,13 @@ describe('SiteFooter', () => {
     await fixture.whenStable();
     expect(infoLinks()).toEqual([['צור קשר', '/contact']]);
   });
+
+  it('credits the developer on the last line, with a link to write to her (D77)', async () => {
+    fixture.componentRef.setInput('site', site([]));
+    await fixture.whenStable();
+    const credit = (fixture.nativeElement as HTMLElement).querySelector('.legal .credit')!;
+
+    expect(credit.textContent?.replace(/\s+/g, ' ').trim()).toBe('עיצוב ופיתוח: tamar48719@gmail.com');
+    expect(credit.querySelector('a')?.getAttribute('href')).toBe('mailto:tamar48719@gmail.com');
+  });
 });
