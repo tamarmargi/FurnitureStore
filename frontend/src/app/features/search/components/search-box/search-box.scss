@@ -17,6 +17,11 @@
   &:focus-within {
     border-color: var(--g7);
   }
+  // The field itself has no outline, so the whole box shows the site's focus ring (IS 5568).
+  &:has(input:focus-visible) {
+    outline: 3px solid var(--au5);
+    outline-offset: 2px;
+  }
   input {
     flex: 1;
     min-width: 0;

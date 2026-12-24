@@ -27,6 +27,9 @@ export const ROTATE_MS = 6000;
   styleUrl: './top-bar.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
+    // A landmark of its own, so the message and its pause button are reachable by landmark (IS 5568).
+    role: 'region',
+    'aria-label': 'הודעות החנות',
     '[class.empty]': '!current()',
     '(mouseenter)': 'hovering.set(true)',
     '(mouseleave)': 'hovering.set(false)',

@@ -82,4 +82,11 @@ describe('ProductCard', () => {
     expect(el().querySelectorAll('.dot').length).toBe(5);
     expect(text('.more')).toBe('+2');
   });
+
+  it('reads the product name once: the picture is decorative inside the named link (IS 5568)', async () => {
+    await render({ imageUrl: '/media/products/london.webp' });
+
+    expect(el().querySelector('a.link img')?.getAttribute('alt')).toBe('');
+    expect(text('a.link h3')).toBeTruthy();
+  });
 });

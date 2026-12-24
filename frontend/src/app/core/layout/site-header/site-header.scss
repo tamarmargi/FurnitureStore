@@ -56,8 +56,14 @@
   gap: 6px;
   font-weight: 600;
   font-size: 14px;
+  // On a phone only the icon shows; the text stays for screen readers (the link's name).
   .label {
-    display: none;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 }
 
@@ -110,7 +116,13 @@
     max-width: 520px;
   }
   .account .label,
-  .admin .label,
+  .admin .label {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+  }
   .cart .total {
     display: inline;
   }

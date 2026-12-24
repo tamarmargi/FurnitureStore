@@ -5,6 +5,7 @@
 
 .row {
   display: flex;
+  flex-wrap: wrap;
   gap: 10px;
   align-items: stretch;
 }
@@ -40,8 +41,9 @@
   }
 }
 
+// On a very narrow screen (or zoomed in) the button moves under the quantity instead of overflowing.
 .add {
-  flex: 1;
+  flex: 1 1 180px;
   font-size: 16.5px;
   padding-block: 13px;
   &:disabled {

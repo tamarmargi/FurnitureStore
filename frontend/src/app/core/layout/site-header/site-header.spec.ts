@@ -52,4 +52,14 @@ describe('SiteHeader', () => {
   it('says how many items are in the cart', () => {
     expect(cart().getAttribute('aria-label')).toBe('סל הקניות, 2 פריטים');
   });
+
+  it('is the site banner, and its links keep their names when only the icons show (IS 5568)', async () => {
+    fixture.componentRef.setInput('isAdmin', true);
+    await fixture.whenStable();
+    const host = fixture.nativeElement as HTMLElement;
+
+    expect(host.getAttribute('role')).toBe('banner');
+    expect(host.querySelector('a.account .label')?.textContent?.trim()).toBe('התחברות');
+    expect(host.querySelector('a.admin .label')?.textContent?.trim()).toBe('ממשק ניהול');
+  });
 });

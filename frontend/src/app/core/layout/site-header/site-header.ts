@@ -17,6 +17,8 @@ import { injectLoginReturn } from '../current-url';
   templateUrl: './site-header.html',
   styleUrl: './site-header.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  // The site's banner landmark, so the logo, account and cart are inside a landmark (IS 5568).
+  host: { role: 'banner' },
 })
 export class SiteHeader {
   readonly storeName = input.required<string>();

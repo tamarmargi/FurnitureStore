@@ -18,7 +18,8 @@
 
   <div class="container body">
     @if (!emptySearch()) {
-      <aside class="side" aria-label="סינון מוצרים">
+      <aside class="side" aria-labelledby="filters-heading">
+        <h2 id="filters-heading" class="visually-hidden">סינון מוצרים</h2>
         <ng-container [ngTemplateOutlet]="filters" />
       </aside>
     }
@@ -99,6 +100,7 @@
               [class.busy]="list.status() === 'loading' && list.items().length"
               [attr.aria-busy]="list.status() === 'loading'"
             >
+              <h2 class="visually-hidden">המוצרים</h2>
               <app-product-grid
                 [items]="list.items()"
                 [skeleton]="list.status() === 'loading' && !list.items().length"
@@ -124,13 +126,13 @@
   <dialog
     #filtersDialog
     class="filters-dialog"
-    aria-label="סינון מוצרים"
+    aria-labelledby="filters-dialog-title"
     (click)="onDialogClick($event)"
     (close)="filtersOpen.set(false)"
   >
     <div class="dialog-panel">
       <div class="dialog-head">
-        <span class="dialog-title">סינון</span>
+        <h2 id="filters-dialog-title" class="dialog-title">סינון מוצרים</h2>
         <button type="button" class="close" aria-label="סגירת הסינון" (click)="closeFilters()">
           ✕
         </button>

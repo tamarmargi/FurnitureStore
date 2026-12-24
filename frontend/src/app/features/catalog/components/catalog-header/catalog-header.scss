@@ -64,6 +64,8 @@ h1 {
 
 .below {
   display: grid;
+  // One column that never grows past the screen, so the subcategory strip scrolls inside it.
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
   padding-top: 16px;
 }
