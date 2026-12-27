@@ -3,6 +3,7 @@ import {
   afterNextRender,
   ChangeDetectionStrategy,
   Component,
+  computed,
   ElementRef,
   inject,
   Injector,
@@ -11,6 +12,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
+import { LayoutState } from '../../../../core/layout/layout.state';
 import { Turnstile, TurnstileStatus } from '../../../../core/turnstile/turnstile';
 import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from '../../../../models/account.model';
 import { CurrentUser } from '../../../../models/user.model';
@@ -55,7 +57,8 @@ function samePassword(control: AbstractControl<string>): ValidationErrors | null
 
 /**
  * A new customer account (F19, D43, D56, D74): full name, email and a password (8+ characters with a digit) typed twice,
- * checked like the server, with a box that shows both passwords; no phone (it is asked at checkout). The Cloudflare check always runs here (when the store has a key). An email that is
+ * checked like the server, with a box that shows both passwords; no phone (it is asked at checkout). A line says what
+ * the details are used for, with a link to the privacy policy once it has content (D78). The Cloudflare check always runs here (when the store has a key). An email that is
  * already registered gets the server's message with a hint to sign in. Emits the new, signed-in user.
  */
 @Component({
@@ -67,6 +70,7 @@ function samePassword(control: AbstractControl<string>): ValidationErrors | null
 })
 export class RegisterForm {
   private readonly api = inject(AccountApiService);
+  private readonly layout = inject(LayoutState);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
   private readonly turnstile = viewChild(Turnstile);
@@ -83,6 +87,8 @@ export class RegisterForm {
   protected readonly serverErrors = signal<Record<string, string>>({});
   protected readonly turnstileStatus = signal<TurnstileStatus>('off');
   protected readonly minLength = PASSWORD_MIN_LENGTH;
+  /** The privacy page, linked only when it has content (D73). */
+  protected readonly privacyLink = computed(() => this.layout.pageLink('privacy'));
   /** "הצגת הסיסמה": both password fields show their text. */
   protected readonly showPassword = signal(false);
 

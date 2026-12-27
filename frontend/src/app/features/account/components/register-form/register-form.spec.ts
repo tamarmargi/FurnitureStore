@@ -1,6 +1,8 @@
+import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Observable, of, throwError } from 'rxjs';
 import { ApiError } from '../../../../core/api-error';
+import { LayoutState } from '../../../../core/layout/layout.state';
 import { RegisterRequest } from '../../../../models/account.model';
 import { CurrentUser } from '../../../../models/user.model';
 import { AccountApiService } from '../../../../services/account-api.service';
@@ -14,6 +16,8 @@ describe('RegisterForm', () => {
   let respond: () => Observable<CurrentUser>;
   let registered: CurrentUser[];
   let toSignIn: number;
+  /** The content pages that have content (D73). */
+  const pages = signal<string[]>([]);
   const el = () => fixture.nativeElement as HTMLElement;
   const errors = () => [...el().querySelectorAll('.error')].map((e) => e.textContent?.trim());
 
@@ -38,6 +42,7 @@ describe('RegisterForm', () => {
     TestBed.configureTestingModule({
       imports: [RegisterForm],
       providers: [
+        { provide: LayoutState, useValue: { pageLink: (slug: string) => (pages().includes(slug) ? `/page/${slug}` : null) } },
         {
           provide: AccountApiService,
           useValue: {
@@ -146,5 +151,15 @@ describe('RegisterForm', () => {
     box.click();
     await fixture.whenStable();
     expect(types()).toEqual(['password', 'password']);
+  });
+
+  it('says what the details are used for, and links to the privacy policy once it has content (D78)', async () => {
+    const notice = () => el().querySelector('.privacy')!;
+    expect(notice().textContent).toContain('הפרטים משמשים לניהול החשבון ולהזמנות שלך');
+    expect(notice().querySelector('a')).toBeNull();
+
+    pages.set(['privacy']);
+    await fixture.whenStable();
+    expect(notice().querySelector('a')?.getAttribute('href')).toBe('/page/privacy');
   });
 });

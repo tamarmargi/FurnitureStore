@@ -15,7 +15,10 @@ Run through this list before every deployment to Staging or Production. Each ite
 - [ ] HTTPS only: HSTS (1 year) outside Development; the auth cookie is `Secure`, `HttpOnly`, `SameSite=Strict`.
 - [ ] Every API response has `X-Content-Type-Options`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`,
   `Content-Security-Policy: default-src 'none'`, `Permissions-Policy`; no `Server` header (`SecurityTests`).
-- [ ] The Angular SSR site sets its own CSP (frontend task).
+- [ ] The Angular SSR site sends its own CSP with a new nonce per page (`frontend/src/csp.ts`, D79): set
+  `NODE_ENV=production` on the site's server (startup warns when `SITE_URL` is set and the CSP is off), and add any new
+  outside origin to the policy — scripts and frames, and also `connect-src` if the API moves to another domain.
+  Rendered pages are sent `Cache-Control: private, no-store`, so the CDN must not cache them (each has its own nonce).
 - [ ] Behind a proxy or load balancer, `ReverseProxy:KnownNetworks` lists only its networks, so `X-Forwarded-For`
   cannot be forged by clients (otherwise rate limits and Turnstile see the proxy's address), and
   `ReverseProxy:ForwardLimit` equals the number of proxies (CloudFront + load balancer = 2, with CloudFront's ranges listed).

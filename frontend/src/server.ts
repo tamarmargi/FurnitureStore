@@ -10,6 +10,7 @@ import { originOf } from './app/core/seo/site-origin';
 import { robotsTxt } from './robots';
 import { SsrRequestContext } from './app/core/ssr-request-context';
 import { cacheControlFor } from './static-cache';
+import { withPolicy } from './csp';
 
 const browserDistFolder = join(import.meta.dirname, '../browser');
 
@@ -19,8 +20,8 @@ const angularApp = new AngularNodeAppEngine();
 app.disable('x-powered-by');
 
 /**
- * Basic security headers for the pages and static files. The API sets its own (D43); a full
- * Content-Security-Policy for the site comes with SEO and deployment (T-50, T-71).
+ * Basic security headers for the pages and static files. The API sets its own (D43); each page also gets a
+ * Content-Security-Policy with its own nonce when it is rendered (D79).
  */
 app.use((_req, res, next) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
@@ -71,6 +72,12 @@ app.get('/robots.txt', (req, res) => {
 });
 
 /**
+ * The build's HTML templates (index.html, index.csr.html) are never served as files: they would load the whole site
+ * without the Content-Security-Policy and with the nonce placeholder as is (D79). Every page is rendered below.
+ */
+app.get(/\.html$/i, (_req, res) => res.redirect(301, '/'));
+
+/**
  * Serve static files from /browser, with Cache-Control from cacheControlFor (static-cache.ts).
  */
 app.use(
@@ -82,14 +89,24 @@ app.use(
 );
 
 /**
+ * The Content-Security-Policy is sent by the production server only: the development server (ng serve) adds inline
+ * scripts of its own for reloading. CSP_ENABLED=true turns it on locally, to check a production build.
+ */
+const cspEnabled = process.env['NODE_ENV'] === 'production' || process.env['CSP_ENABLED'] === 'true';
+
+/**
  * Handle all other requests by rendering the Angular application.
  */
 app.use((req, res, next) => {
   angularApp
     .handle(req, { forwardedFor: forwardedFor(req) } satisfies SsrRequestContext)
-    .then((response) => (response ? writeResponseToNodeResponse(response, res) : next()))
+    .then(async (response) => {
+      if (!response) return next();
+      return writeResponseToNodeResponse(cspEnabled ? await withPolicy(response) : response, res);
+    })
     .catch(next);
 });
+
 
 /** כתובת האתר מ-SITE_URL, ואם אינה מוגדרת, מהבקשה (פיתוח מקומי). */
 function siteOrigin(req: express.Request): string {
@@ -129,6 +146,10 @@ if (isMainModule(import.meta.url) || process.env['pm_id']) {
     // Behind a load balancer the request address may be an internal one; canonical links and robots.txt must use
     // the same public address as the API's Store:PublicBaseUrl (the sitemap), D57.
     console.warn('SITE_URL is not set: canonical links and robots.txt use the request address.');
+  }
+  if (originOf(process.env['SITE_URL']) && !cspEnabled) {
+    // A deployed site (SITE_URL set) without NODE_ENV=production would go out with no Content-Security-Policy (D79).
+    console.warn('The Content-Security-Policy is off: set NODE_ENV=production on the site server.');
   }
   app.listen(port, (error) => {
     if (error) {

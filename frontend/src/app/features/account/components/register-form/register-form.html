@@ -78,6 +78,12 @@
     <input id="reg-show-password" type="checkbox" [checked]="showPassword()" (change)="showPassword.set($any($event.target).checked)" />
     הצגת הסיסמה
   </label>
+  <p class="hint privacy">
+    הפרטים משמשים לניהול החשבון ולהזמנות שלך, ולא מועברים לאחרים מעבר למה שנדרש כדי לבצע את ההזמנה.
+    @if (privacyLink(); as privacy) {
+      פרטים נוספים ב<a [href]="privacy" target="_blank" rel="noopener">מדיניות הפרטיות</a>.
+    }
+  </p>
   <app-turnstile (status)="onTurnstileStatus($event)" (token)="onTurnstileToken($event)" />
   @if (formError(); as e) {
     <div class="form-error" role="alert" tabindex="-1">
