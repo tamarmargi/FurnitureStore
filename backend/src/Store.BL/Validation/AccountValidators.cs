@@ -153,3 +153,11 @@ public sealed class ConfirmEmailChangeRequestValidator : AbstractValidator<Confi
             .MaximumLength(2048).WithMessage("הקישור אינו תקין.");
     }
 }
+
+/// <summary>מחיקת חשבון: חובה להזין סיסמה.</summary>
+public sealed class DeleteAccountRequestValidator : AbstractValidator<DeleteAccountRequest>
+{
+    /// <summary>סיסמה לא ריקה, עד 100 תווים כמו בהתחברות.</summary>
+    public DeleteAccountRequestValidator() =>
+        RuleFor(r => r.Password).NotEmpty().WithMessage("יש להזין סיסמה.").MaximumLength(100);
+}

@@ -89,6 +89,8 @@ public sealed class CartController(
                 return Problem(statusCode: StatusCodes.Status409Conflict, title: "הכמות המבוקשת אינה זמינה במלאי.");
             case CartCommandResult.CouponRejected rejected:
                 return Problem(statusCode: StatusCodes.Status422UnprocessableEntity, title: rejected.Message);
+            case CartCommandResult.AccountGone:
+                return Problem(statusCode: StatusCodes.Status401Unauthorized, title: "החשבון אינו קיים עוד.");
             default:
                 throw new InvalidOperationException("Unhandled cart result.");
         }

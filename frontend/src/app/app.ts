@@ -25,6 +25,7 @@ import { LoadingService } from './core/loading.service';
 import { Toast } from './core/toast/toast';
 import { CartState } from './features/cart/cart.state';
 import { MiniCart } from './features/cart/components/mini-cart/mini-cart';
+import { ConfirmHost } from './shared/confirm/confirm-host';
 
 /**
  * The site shell: top bar, header, menu, page content and footer (T-20). Public parts are rendered on the server;
@@ -41,6 +42,7 @@ import { MiniCart } from './features/cart/components/mini-cart/mini-cart';
     SiteFooter,
     LoadingBar,
     MiniCart,
+    ConfirmHost,
     Toast,
   ],
   templateUrl: './app.html',

@@ -27,4 +27,7 @@ public abstract record CartCommandResult
 
     /// <summary>הקופון לא קיים, לא פעיל, לא בתוקף או נוצל עד הסוף. Message = הסבר ללקוח.</summary>
     public sealed record CouponRejected(string Message) : CartCommandResult;
+
+    /// <summary>החשבון של העוגייה נמחק (במכשיר אחר, D81), ואין למי ליצור סל.</summary>
+    public sealed record AccountGone : CartCommandResult;
 }

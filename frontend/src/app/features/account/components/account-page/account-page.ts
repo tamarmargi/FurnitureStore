@@ -8,11 +8,13 @@ import {
 } from '@angular/core';
 import { Router } from '@angular/router';
 import { AuthService } from '../../../../core/auth.service';
+import { ToastService } from '../../../../core/toast/toast.service';
 import { SITE_LINKS } from '../../../../core/layout/site-links';
 import { AccountProfile } from '../../../../models/order.model';
 import { AccountApiService } from '../../../../services/account-api.service';
 import { CartState } from '../../../cart/cart.state';
 import { AddressForm } from '../address-form/address-form';
+import { DeleteAccountForm } from '../delete-account-form/delete-account-form';
 import { DetailsForm } from '../details-form/details-form';
 import { EmailChangeForm } from '../email-change-form/email-change-form';
 
@@ -20,12 +22,13 @@ type PageState = 'loading' | 'ready' | 'error';
 
 /**
  * The account area, /account (F21, D44, D56): "הפרטים שלי" (name and phone), "כתובת להובלה" (the one saved address
- * that fills the checkout), "כתובת המייל" (changed through a confirmation link) and sign-out. A visitor who is not
+ * that fills the checkout), "כתובת המייל" (changed through a confirmation link), sign-out and "מחיקת החשבון" (D81).
+ * A visitor who is not
  * signed in is sent to sign in and comes back here. "ההזמנות שלי" (F20) is out of scope. Personal: browser only.
  */
 @Component({
   selector: 'app-account-page',
-  imports: [DetailsForm, AddressForm, EmailChangeForm],
+  imports: [DetailsForm, AddressForm, EmailChangeForm, DeleteAccountForm],
   templateUrl: './account-page.html',
   styleUrl: './account-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -35,6 +38,7 @@ export class AccountPage {
   private readonly auth = inject(AuthService);
   private readonly cart = inject(CartState);
   private readonly router = inject(Router);
+  private readonly toast = inject(ToastService);
   private loaded = false;
 
   protected readonly user = this.auth.currentUser;
@@ -46,7 +50,7 @@ export class AccountPage {
   /** כשידוע מי מחובר: טוען את הפרטים, או שולח להתחברות ומשם חזרה לכאן. */
   constructor() {
     effect(() => {
-      // Signing out navigates home by itself; the "not signed in" redirect must not race it.
+      // Signing out (or deleting the account) navigates home by itself; the "not signed in" redirect must not race it.
       if (!this.auth.known() || this.signingOut()) return;
       const signedIn = this.auth.isSignedIn();
       untracked(() => {
@@ -80,6 +84,15 @@ export class AccountPage {
     this.profile.set(profile);
     const user = this.auth.currentUser();
     if (user) this.auth.signedIn({ ...user, fullName: profile.fullName, phone: profile.phone });
+  }
+
+  /** החשבון נמחק והשרת כבר ניתק: מנקה את המשתמש, טוען סל אורח ריק, מודיע שהחשבון נמחק וחוזר לדף הבית. */
+  protected accountDeleted(): void {
+    this.signingOut.set(true);
+    this.auth.markSignedOut();
+    this.cart.refresh();
+    this.toast.show('החשבון נמחק.');
+    void this.router.navigateByUrl(SITE_LINKS.home);
   }
 
   /** מתנתק, טוען את הסל של האורח (ריק), וחוזר לדף הבית. */

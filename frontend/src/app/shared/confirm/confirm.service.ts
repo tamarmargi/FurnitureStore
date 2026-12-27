@@ -12,10 +12,10 @@ export interface ConfirmRequest {
 }
 
 /**
- * Asks the admin to confirm in a window inside the page (D71), instead of the browser's own confirm(), which some
- * browsers and embedded browser panes block or hide (then nothing seemed to happen). The window is drawn by
- * <app-confirm-host> in the admin layout; where no host is on the page (unit tests), the browser's confirm() answers.
- * Only one question at a time: a new one answers the previous with "no".
+ * Asks the admin or the customer to confirm in a window inside the page (D71), instead of the browser's own confirm(),
+ * which some browsers and embedded browser panes block or hide (then nothing seemed to happen). The window is drawn by
+ * <app-confirm-host> in the app shell (D71, D81); where no host is on the page (unit tests), the browser's confirm()
+ * answers. Only one question at a time: a new one answers the previous with "no".
  */
 @Injectable({ providedIn: 'root' })
 export class ConfirmService {

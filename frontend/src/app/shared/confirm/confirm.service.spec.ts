@@ -3,7 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { ConfirmHost } from './confirm-host';
 import { ConfirmService } from './confirm.service';
 
-/** A page with the confirm window on it, like the admin layout. */
+/** A page with the confirm window on it, like the app shell. */
 @Component({ imports: [ConfirmHost], template: '<button id="opener">פעולה</button><app-confirm-host />' })
 class Page {}
 

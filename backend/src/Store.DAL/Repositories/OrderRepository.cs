@@ -39,6 +39,9 @@ public interface IOrderRepository
     /// <summary>עד take הזמנות שממתינות לתשלום ונוצרו לפני cutoffUtc, הישנות קודם, לעדכון.</summary>
     Task<IReadOnlyList<Order>> GetPendingCreatedBeforeAsync(DateTime cutoffUtc, int take, CancellationToken ct);
 
+    /// <summary>האם למשתמש יש הזמנה באחד מהסטטוסים (לחסימת מחיקת חשבון כשהזמנה בתהליך).</summary>
+    Task<bool> HasUserOrderInAsync(int userId, IReadOnlyCollection<OrderStatus> statuses, CancellationToken ct);
+
     /// <summary>
     /// שומר את השינויים (גם של סל שנטען באותו DbContext). false כשהזמנה או סל השתנו במקביל (RowVersion), למשל
     /// callback ששילם את ההזמנה באותו רגע; אז השינויים נזרקים.
@@ -99,6 +102,10 @@ public sealed class OrderRepository(AppDbContext db) : IOrderRepository
             .Take(take)
             .ToListAsync(ct);
     }
+
+    /// <summary>לפי האינדקס על UserId.</summary>
+    public Task<bool> HasUserOrderInAsync(int userId, IReadOnlyCollection<OrderStatus> statuses, CancellationToken ct) =>
+        db.Orders.AnyAsync(o => o.UserId == userId && statuses.Contains(o.Status), ct);
 
     /// <summary>התנגשות RowVersion = false, וה-ChangeTracker מתנקה כדי שהסבב הבא יטען נתונים טריים.</summary>
     public async Task<bool> TrySaveChangesAsync(CancellationToken ct)

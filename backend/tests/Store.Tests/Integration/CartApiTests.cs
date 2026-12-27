@@ -104,6 +104,39 @@ public sealed class CartApiTests(ApiFixture fixture) : IAsyncLifetime
         Assert.True(cart.CanCheckout);
     }
 
+    /// <summary>
+    /// מחיקת חשבון (D81): הסל של החשבון נמחק איתו. במכשיר אחר שבו העוגייה עוד תקפה (עד 5 דקות), הוספה לסל מחזירה 401
+    /// ולא 500, וסל האורח של אותו מכשיר לא מתאחד לחשבון שכבר לא קיים.
+    /// </summary>
+    [Fact]
+    public async Task DeletedAccount_OnAnotherDevice()
+    {
+        var variant = await SimpleVariantAsync();
+        var email = $"cart-{Guid.NewGuid():N}@example.com";
+        using var laptop = NewBrowser();
+        using var phone = NewBrowser();
+        await laptop.PostAsJsonAsync("/api/account/register", new RegisterRequest("לקוחה", email, Password, null, FakeTurnstileVerifier.PassToken));
+        Assert.Equal(HttpStatusCode.OK, (await AddAsync(laptop, variant.Id)).StatusCode);
+        await AddAsync(phone, variant.Id);
+        await phone.PostAsJsonAsync("/api/account/login", new LoginRequest(email, Password, false));
+
+        int userId;
+        await using (var db = fixture.CreateDbContext())
+        {
+            userId = await db.Users.Where(u => u.NormalizedEmail == email.ToUpperInvariant()).Select(u => u.Id).SingleAsync();
+            Assert.True(await db.Carts.AnyAsync(c => c.UserId == userId));
+        }
+
+        Assert.Equal(HttpStatusCode.NoContent,
+            (await laptop.PostAsJsonAsync("/api/account/delete", new DeleteAccountRequest(Password))).StatusCode);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, (await AddAsync(phone, variant.Id)).StatusCode);
+        await using (var db = fixture.CreateDbContext())
+        {
+            Assert.False(await db.Carts.AnyAsync(c => c.UserId == userId));
+        }
+    }
+
     /// <summary>מוצר מוסתר, טיוטה או "מחיר לפי הצעה", או וריאציה שלא קיימת: 404, ולא נוצר סל.</summary>
     [Fact]
     public async Task UnavailableProducts_Return404()

@@ -20,3 +20,6 @@ public sealed record RequestEmailChangeRequest(string? NewEmail);
 
 /// <summary>אישור החלפת המייל לפי הקישור: המשתמש, הכתובת החדשה והטוקן.</summary>
 public sealed record ConfirmEmailChangeRequest(int UserId, string? NewEmail, string? Token);
+
+/// <summary>מחיקת החשבון (D81): הסיסמה הנוכחית, כאישור שזו הלקוחה עצמה.</summary>
+public sealed record DeleteAccountRequest(string? Password);

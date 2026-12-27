@@ -15,7 +15,7 @@ namespace Store.Api.Controllers;
 [ApiController]
 [Route("api/account")]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-public sealed class AccountProfileController(IAccountProfileService profiles) : ControllerBase
+public sealed class AccountProfileController(IAccountProfileService profiles, IAccountService accounts) : ControllerBase
 {
     /// <summary>הפרטים והכתובת (לאזור האישי, ולמילוי טופס הקופה). 200, או 401.</summary>
     [HttpGet("profile")]
@@ -68,6 +68,28 @@ public sealed class AccountProfileController(IAccountProfileService profiles) : 
             var other => ToActionResult(other),
         };
 
+    /// <summary>
+    /// מחיקת החשבון של המשתמש המחובר, עם הסיסמה (D81). 204 ויציאה מהחשבון; 400 לסיסמה שגויה; 401; 403 לחשבון ניהול;
+    /// 409 כשיש הזמנה בתהליך; 429 כשהחשבון ננעל.
+    /// </summary>
+    [HttpPost("delete")]
+    [Authorize]
+    [EnableRateLimiting(RateLimitingStartup.AuthPolicy)]
+    public async Task<IActionResult> DeleteAccount(DeleteAccountRequest request, CancellationToken ct)
+    {
+        var result = await profiles.DeleteAccountAsync(User, request, ct);
+        if (result is not ProfileResult.Success)
+        {
+            return result is ProfileResult.AdminNotAllowed
+                ? Problem(statusCode: StatusCodes.Status403Forbidden,
+                    title: "חשבון ניהול לא נמחק מכאן. קודם מסירים את הרשאת הניהול בממשק הניהול.")
+                : ToActionResult(result);
+        }
+
+        await accounts.LogoutAsync();
+        return NoContent();
+    }
+
     /// <summary>ממפה את תוצאת הפעולה לקוד HTTP.</summary>
     private IActionResult ToActionResult(ProfileResult result) => result switch
     {
@@ -80,6 +102,11 @@ public sealed class AccountProfileController(IAccountProfileService profiles) : 
             title: "את המייל של חשבון ניהול מחליפים דרך ניהול המנהלים."),
         ProfileResult.TooManyRequests => Problem(statusCode: StatusCodes.Status429TooManyRequests,
             title: "נשלחו כבר כמה בקשות בשעה האחרונה. אפשר לנסות שוב מאוחר יותר."),
+        ProfileResult.WrongPassword => Problem(statusCode: StatusCodes.Status400BadRequest, title: "הסיסמה שגויה."),
+        ProfileResult.LockedOut => Problem(statusCode: StatusCodes.Status429TooManyRequests,
+            title: "הוזנו יותר מדי סיסמאות שגויות. אפשר לנסות שוב בעוד 15 דקות."),
+        ProfileResult.OrderInProgress => Problem(statusCode: StatusCodes.Status409Conflict,
+            title: "יש לך הזמנה בתהליך. אפשר למחוק את החשבון אחרי שההזמנה תימסר."),
         _ => throw new InvalidOperationException("Unhandled profile result."),
     };
 }

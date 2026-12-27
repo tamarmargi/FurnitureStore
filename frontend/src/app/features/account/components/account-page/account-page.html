@@ -41,6 +41,11 @@
             <p class="form-error" role="alert">{{ e }}</p>
           }
         </section>
+
+        <section class="card" aria-labelledby="delete-title">
+          <h2 id="delete-title">מחיקת החשבון</h2>
+          <app-delete-account-form (deleted)="accountDeleted()" />
+        </section>
       </div>
     }
     @default {

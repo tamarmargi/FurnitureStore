@@ -70,7 +70,10 @@ public sealed class CartCommandService(
         return await RetryOnConflictAsync(() => TryAddItemAsync(owner, request, ct));
     }
 
-    /// <summary>ניסיון אחד של הוספה. null = התנגשות עם בקשה מקבילה, והפעולה תרוץ שוב על נתונים טריים.</summary>
+    /// <summary>
+    /// ניסיון אחד של הוספה. null = התנגשות עם בקשה מקבילה, והפעולה תרוץ שוב על נתונים טריים. AccountGone כשהחשבון של
+    /// העוגייה נמחק במכשיר אחר (D81).
+    /// </summary>
     private async Task<CartCommandResult?> TryAddItemAsync(CartOwner owner, AddCartItemRequest request, CancellationToken ct)
     {
         var variant = (await carts.GetVariantsAsync([request.VariantId], ct)).SingleOrDefault();
@@ -90,7 +93,18 @@ public sealed class CartCommandService(
             return new CartCommandResult.OutOfStock();
         }
 
-        var cart = await FindCartAsync(owner, ct) ?? NewCart(owner);
+        var cart = await FindCartAsync(owner, ct);
+        if (cart is null)
+        {
+            // A deleted account's cart is gone too; creating one would fail on the foreign key (D81).
+            if (owner.UserId is { } userId && !await carts.UserExistsAsync(userId, ct))
+            {
+                return new CartCommandResult.AccountGone();
+            }
+
+            cart = NewCart(owner);
+        }
+
         var addonIds = request.AddonIds.Order().ToList();
         var priceOptionIds = request.PriceOptionIds.Order().ToList();
         var line = cart.Items.FirstOrDefault(i => i.VariantId == variant.VariantId
@@ -285,7 +299,7 @@ public sealed class CartCommandService(
 
     /// <summary>
     /// ניסיון אחד של איחוד. null = התנגשות; true = שורות האורח אוחדו לסל של המשתמש שכבר היו בו פריטים;
-    /// false = אין מה לאחד, או שסל האורח פשוט עבר למשתמש.
+    /// false = אין מה לאחד, סל האורח פשוט עבר למשתמש, או שהחשבון כבר נמחק (D81) וסל האורח נשאר כמו שהוא.
     /// </summary>
     private async Task<bool?> TryMergeGuestCartAsync(int userId, Guid guestToken, CancellationToken ct)
     {
@@ -299,6 +313,12 @@ public sealed class CartCommandService(
         var mergedIntoExisting = userCart is { Items.Count: > 0 } && guest.Items.Count > 0;
         if (userCart is null)
         {
+            if (!await carts.UserExistsAsync(userId, ct))
+            {
+                // The account was deleted on another device (D81): the guest cart stays as it is.
+                return false;
+            }
+
             guest.UserId = userId;
             guest.AnonymousToken = null;
             guest.UpdatedAt = DateTime.UtcNow;

@@ -27,4 +27,13 @@ public abstract record ProfileResult
 
     /// <summary>יותר מדי בקשות להחלפת מייל בשעה האחרונה.</summary>
     public sealed record TooManyRequests : ProfileResult;
+
+    /// <summary>מחיקת חשבון: הסיסמה שגויה.</summary>
+    public sealed record WrongPassword : ProfileResult;
+
+    /// <summary>מחיקת חשבון: החשבון נעול אחרי יותר מדי סיסמאות שגויות.</summary>
+    public sealed record LockedOut : ProfileResult;
+
+    /// <summary>מחיקת חשבון: יש הזמנה ששולמה ועוד לא נמסרה, בוטלה או הוחזרה (D81).</summary>
+    public sealed record OrderInProgress : ProfileResult;
 }

@@ -4,9 +4,11 @@ import { provideRouter, Router } from '@angular/router';
 import { Observable, of, throwError } from 'rxjs';
 import { ApiError } from '../../../../core/api-error';
 import { AuthService } from '../../../../core/auth.service';
+import { ToastService } from '../../../../core/toast/toast.service';
 import { AccountProfile } from '../../../../models/order.model';
 import { CurrentUser } from '../../../../models/user.model';
 import { AccountApiService } from '../../../../services/account-api.service';
+import { ConfirmService } from '../../../../shared/confirm/confirm.service';
 import { CartState } from '../../../cart/cart.state';
 import { AccountPage } from './account-page';
 
@@ -22,6 +24,8 @@ describe('AccountPage', () => {
   let fixture: ComponentFixture<AccountPage>;
   let calls: string[];
   let emailChange: () => Observable<void>;
+  let deleteAccount: () => Observable<void>;
+  let sure: boolean;
   const user = signal<CurrentUser | null>(USER);
   const known = signal(true);
   const el = () => fixture.nativeElement as HTMLElement;
@@ -45,9 +49,14 @@ describe('AccountPage', () => {
               user.set(null);
               return of(undefined);
             },
+            markSignedOut: () => {
+              calls.push('signed out');
+              user.set(null);
+            },
           },
         },
         { provide: CartState, useValue: { refresh: () => calls.push('cart') } },
+        { provide: ToastService, useValue: { show: (text: string) => calls.push(`toast ${text}`) } },
         {
           provide: AccountApiService,
           useValue: {
@@ -63,6 +72,19 @@ describe('AccountPage', () => {
             requestEmailChange: (email: string) => {
               calls.push(`email ${email}`);
               return emailChange();
+            },
+            deleteAccount: (password: string) => {
+              calls.push(`delete account ${password}`);
+              return deleteAccount();
+            },
+          },
+        },
+        {
+          provide: ConfirmService,
+          useValue: {
+            ask: (message: string) => {
+              calls.push(`ask ${message}`);
+              return Promise.resolve(sure);
             },
           },
         },
@@ -84,7 +106,20 @@ describe('AccountPage', () => {
     calls = [];
     user.set(USER);
     emailChange = () => of(undefined);
+    deleteAccount = () => of(undefined);
+    sure = true;
   });
+
+  /** מקליד סיסמה בטופס המחיקה ושולח אותו. */
+  async function deleteWith(password: string): Promise<HTMLElement> {
+    const box = section('מחיקת החשבון');
+    const input = box.querySelector<HTMLInputElement>('#acc-delete-password')!;
+    input.value = password;
+    input.dispatchEvent(new Event('input'));
+    box.querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true }));
+    await fixture.whenStable();
+    return box;
+  }
 
   it('sends a guest to sign in and back here', async () => {
     user.set(null);
@@ -189,5 +224,44 @@ describe('AccountPage', () => {
     await fixture.whenStable();
 
     expect(calls.filter((c) => c.startsWith('email '))).toEqual(['email bad@b', 'email good@b.co']);
+  });
+
+  it('asks for the password before deleting, and deletes nothing when the window is cancelled', async () => {
+    await open();
+
+    const box = await deleteWith('');
+    expect(box.textContent).toContain('יש להזין סיסמה.');
+    expect(calls.some((c) => c.startsWith('ask'))).toBe(false);
+
+    sure = false;
+    await deleteWith('Secret123');
+    expect(calls.some((c) => c.startsWith('ask למחוק את החשבון?'))).toBe(true);
+    expect(calls.some((c) => c.startsWith('delete account'))).toBe(false);
+  });
+
+  it('shows a wrong password on the field and an order in progress under the form', async () => {
+    await open();
+
+    deleteAccount = () => throwError(() => new ApiError(400, 'הסיסמה שגויה.', null, {}, null, null));
+    let box = await deleteWith('Wrong123');
+    expect(box.querySelector('#acc-delete-password-error')?.textContent).toContain('הסיסמה שגויה.');
+
+    deleteAccount = () =>
+      throwError(() => new ApiError(409, 'יש לך הזמנה בתהליך. אפשר למחוק את החשבון אחרי שההזמנה תימסר.', null, {}, null, null));
+    box = await deleteWith('Secret123');
+    expect(box.querySelector('#acc-delete-password-error')).toBeNull();
+    expect(box.querySelector('.form-error')?.textContent).toContain('יש לך הזמנה בתהליך');
+    expect(calls).not.toContain('signed out');
+  });
+
+  it('after deleting: signs out here, reloads the cart and goes home', async () => {
+    await open();
+
+    await deleteWith('Secret123');
+
+    expect(calls).toEqual(
+      expect.arrayContaining(['delete account Secret123', 'signed out', 'cart', 'toast החשבון נמחק.', 'go /']),
+    );
+    expect(calls.some((c) => c.startsWith('navigate ["/account/login"]'))).toBe(false);
   });
 });

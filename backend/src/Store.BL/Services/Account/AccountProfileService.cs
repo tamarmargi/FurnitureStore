@@ -44,12 +44,19 @@ public interface IAccountProfileService
     /// של החשבון מתבטלות.
     /// </summary>
     Task<ProfileResult> ConfirmEmailChangeAsync(ConfirmEmailChangeRequest request, CancellationToken ct);
+
+    /// <summary>
+    /// מוחק את החשבון של המשתמש המחובר אחרי בדיקת הסיסמה (D81). WrongPassword / LockedOut לסיסמה; AdminNotAllowed לחשבון
+    /// ניהול; OrderInProgress כשיש הזמנה פעילה. ההזמנות נשארות בלי קשר לחשבון; הכתובת והסל נמחקים.
+    /// </summary>
+    Task<ProfileResult> DeleteAccountAsync(ClaimsPrincipal principal, DeleteAccountRequest request, CancellationToken ct);
 }
 
 /// <summary>מימוש מעל Identity וה-Repository של הכתובות. בלוג רק מזהים.</summary>
 public sealed class AccountProfileService(
     UserManager<AppUser> userManager,
     IUserAddressRepository addresses,
+    IOrderRepository orders,
     IEmailOutbox emailOutbox,
     IEmailChangeThrottle throttle,
     IOptions<StoreOptions> storeOptions,
@@ -57,6 +64,7 @@ public sealed class AccountProfileService(
     IValidator<SaveAddressRequest> addressValidator,
     IValidator<RequestEmailChangeRequest> emailValidator,
     IValidator<ConfirmEmailChangeRequest> confirmValidator,
+    IValidator<DeleteAccountRequest> deleteValidator,
     ILogger<AccountProfileService> logger) : IAccountProfileService
 {
     /// <summary>המשתמש לפי העוגייה, והכתובת שלו.</summary>
@@ -198,6 +206,53 @@ public sealed class AccountProfileService(
         }
 
         logger.LogInformation("User {UserId} changed the email", user.Id);
+        return new ProfileResult.Success(null);
+    }
+
+    /// <summary>
+    /// סיסמה שגויה נספרת לנעילה כמו בהתחברות, כדי שעוגייה גנובה לא תאפשר לנחש סיסמאות. המחיקה היא DELETE אחד: המסד
+    /// מוחק את הכתובת, הסל והתפקידים (Cascade) ומנתק את ההזמנות (SetNull). פרטי ההזמנה עצמם נשמרים להובלה ולחשבונאות.
+    /// מחיקה כפולה במקביל (שתי לשוניות): השנייה מקבלת NotFound.
+    /// </summary>
+    public async Task<ProfileResult> DeleteAccountAsync(ClaimsPrincipal principal, DeleteAccountRequest request, CancellationToken ct)
+    {
+        await deleteValidator.EnsureValidAsync(request, ct);
+        if (await userManager.GetUserAsync(principal) is not { } user)
+        {
+            return new ProfileResult.NotFound();
+        }
+
+        if (await userManager.IsLockedOutAsync(user))
+        {
+            return new ProfileResult.LockedOut();
+        }
+
+        if (!await userManager.CheckPasswordAsync(user, request.Password!))
+        {
+            await userManager.AccessFailedAsync(user);
+            return await userManager.IsLockedOutAsync(user) ? new ProfileResult.LockedOut() : new ProfileResult.WrongPassword();
+        }
+
+        await userManager.ResetAccessFailedCountAsync(user);
+        if (await userManager.IsInRoleAsync(user, AuthConstants.AdminRole))
+        {
+            return new ProfileResult.AdminNotAllowed();
+        }
+
+        if (await orders.HasUserOrderInAsync(user.Id, OrderStatusTransitions.Active, ct))
+        {
+            return new ProfileResult.OrderInProgress();
+        }
+
+        var deleted = await userManager.DeleteAsync(user);
+        if (deleted.Errors.Any(e => e.Code == nameof(IdentityErrorDescriber.ConcurrencyFailure)))
+        {
+            // Another request (a second tab) deleted the account a moment ago.
+            return new ProfileResult.NotFound();
+        }
+
+        Ensure(deleted, "delete the account");
+        logger.LogInformation("User {UserId} deleted the account", user.Id);
         return new ProfileResult.Success(null);
     }
 

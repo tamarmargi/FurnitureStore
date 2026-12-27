@@ -83,6 +83,14 @@ export class AccountApiService {
     return this.http.post('/api/account/email-change', { newEmail }).pipe(map(() => undefined));
   }
 
+  /**
+   * מחיקת החשבון עם הסיסמה (D81). 204 והשרת כבר ניתק את העוגייה; 400 לסיסמה שגויה, 409 כשיש הזמנה בתהליך, 403 לחשבון
+   * ניהול, 429 כשהחשבון ננעל.
+   */
+  deleteAccount(password: string): Observable<void> {
+    return this.http.post('/api/account/delete', { password }).pipe(map(() => undefined));
+  }
+
   /** אישור החלפת המייל מהקישור. אחרי האישור נכנסים מחדש עם המייל החדש. */
   confirmEmailChange(request: ConfirmEmailChangeRequest): Observable<void> {
     return this.http.post('/api/account/email-change/confirm', request).pipe(map(() => undefined));

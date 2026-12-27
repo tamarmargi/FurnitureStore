@@ -32,6 +32,8 @@ public sealed class SqlServerCollection : ICollectionFixture<ApiFixture>
 public sealed class ApiFixture : IAsyncLifetime
 {
     public const string AdminEmail = "admin@store.test";
+    /// <summary>הסיסמה שהמנהלת קובעת בבדיקות (SignInAsAdminAsync).</summary>
+    public const string AdminPassword = "AdminPass1";
     public const string PublicBaseUrl = "http://localhost:4200";
     public const string StoreNotificationEmail = "store@store.test";
 
@@ -134,7 +136,7 @@ public sealed class ApiFixture : IAsyncLifetime
     /// <summary>מחבר את המנהלת בדפדפן שקיבל.</summary>
     public async Task SignInAsAdminAsync(HttpClient browser)
     {
-        const string adminPassword = "AdminPass1";
+        const string adminPassword = AdminPassword;
         await browser.PostAsJsonAsync("/api/account/forgot-password", new ForgotPasswordRequest(AdminEmail));
         var resetUrl = new Uri((await LatestEmailDataAsync(AdminEmail, EmailTemplateNames.PasswordReset))["url"]);
         var query = System.Web.HttpUtility.ParseQueryString(resetUrl.Query);

@@ -10,6 +10,9 @@ public interface ICartRepository
     /// <summary>הסל של המשתמש, עם השורות, לעדכון. null אם אין לו סל.</summary>
     Task<Cart?> FindByUserAsync(int userId, CancellationToken ct);
 
+    /// <summary>האם המשתמש עדיין קיים (עוגייה במכשיר אחר תקפה עד 5 דקות אחרי מחיקת החשבון, D81).</summary>
+    Task<bool> UserExistsAsync(int userId, CancellationToken ct);
+
     /// <summary>סל האורח לפי הטוקן מהעוגייה, עם השורות, לעדכון. null אם אין סל כזה (או שנמחק אחרי 30 יום).</summary>
     Task<Cart?> FindByGuestTokenAsync(Guid token, CancellationToken ct);
 
@@ -53,6 +56,9 @@ public sealed class CartRepository(AppDbContext db) : ICartRepository
     /// <summary>שאילתה אחת עם השורות.</summary>
     public Task<Cart?> FindByUserAsync(int userId, CancellationToken ct) =>
         db.Carts.Include(c => c.Items).FirstOrDefaultAsync(c => c.UserId == userId, ct);
+
+    /// <summary>לפי המפתח הראשי.</summary>
+    public Task<bool> UserExistsAsync(int userId, CancellationToken ct) => db.Users.AnyAsync(u => u.Id == userId, ct);
 
     /// <summary>שאילתה אחת עם השורות.</summary>
     public Task<Cart?> FindByGuestTokenAsync(Guid token, CancellationToken ct) =>

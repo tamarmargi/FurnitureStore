@@ -1,8 +1,10 @@
 using System.Net;
 using System.Net.Http.Json;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.EntityFrameworkCore;
 using Store.BL.Dtos.Account;
 using Store.BL.Services.Email;
+using Store.DAL.Entities;
 
 namespace Store.Tests.Integration;
 
@@ -157,6 +159,95 @@ public sealed class AccountProfileApiTests(ApiFixture fixture)
         Assert.Equal(1, db.UserAddresses.Count(a => a.User.NormalizedEmail == email.ToUpperInvariant()));
     }
 
+    /// <summary>
+    /// מחיקת חשבון (D81): סיסמה שגויה = 400 והחשבון נשאר; עם הסיסמה = 204, העוגייה מתבטלת ואי אפשר להתחבר. הכתובת והסל
+    /// נמחקים; הזמנה שנמסרה והזמנה שממתינה לתשלום נשארות עם הפרטים להובלה, בלי קשר לחשבון; ואפשר להירשם שוב עם אותו מייל.
+    /// </summary>
+    [Fact]
+    public async Task DeleteAccount_KeepsOrdersWithoutAccount()
+    {
+        var (browser, email) = await CustomerAsync();
+        int delivered, pending, userId;
+        using (browser)
+        {
+            await browser.PutAsJsonAsync("/api/account/address", new SaveAddressRequest("בני ברק", "רבי עקיבא 10", null, false, null));
+            userId = await UserIdAsync(email);
+            delivered = await AddOrderAsync(userId, OrderStatus.Delivered);
+            pending = await AddOrderAsync(userId, OrderStatus.PendingPayment);
+
+            Assert.Equal(HttpStatusCode.BadRequest,
+                (await browser.PostAsJsonAsync("/api/account/delete", new DeleteAccountRequest("Wrong123"))).StatusCode);
+            Assert.Equal(HttpStatusCode.BadRequest,
+                (await browser.PostAsJsonAsync("/api/account/delete", new DeleteAccountRequest(""))).StatusCode);
+            Assert.Equal(HttpStatusCode.OK, (await browser.GetAsync("/api/account/profile")).StatusCode);
+
+            Assert.Equal(HttpStatusCode.NoContent,
+                (await browser.PostAsJsonAsync("/api/account/delete", new DeleteAccountRequest(Password))).StatusCode);
+            Assert.Equal(HttpStatusCode.Unauthorized, (await browser.GetAsync("/api/account/me")).StatusCode);
+        }
+
+        await using (var db = fixture.CreateDbContext())
+        {
+            Assert.False(await db.Users.AnyAsync(u => u.Id == userId));
+            Assert.False(await db.UserAddresses.AnyAsync(a => a.UserId == userId));
+            Assert.False(await db.Carts.AnyAsync(c => c.UserId == userId));
+            var kept = await db.Orders.AsNoTracking().Where(o => o.Id == delivered || o.Id == pending).ToListAsync();
+            Assert.Equal(2, kept.Count);
+            Assert.All(kept, o => Assert.Equal((null as int?, "רחל", "בני ברק"), (o.UserId, o.FirstName, o.City)));
+        }
+
+        using var fresh = fixture.Factory.CreateClient(new WebApplicationFactoryClientOptions { HandleCookies = true });
+        Assert.Equal(HttpStatusCode.Unauthorized,
+            (await fresh.PostAsJsonAsync("/api/account/login", new LoginRequest(email, Password, false))).StatusCode);
+        var (again, _) = await RegisterAsync(email);
+        again.Dispose();
+    }
+
+    /// <summary>
+    /// הזמנה ששולמה ועוד לא נמסרה חוסמת את המחיקה (409) והחשבון נשאר; חשבון ניהול לא נמחק מכאן (403); בלי התחברות = 401.
+    /// </summary>
+    [Fact]
+    public async Task DeleteAccount_BlockedForActiveOrdersAndAdmins()
+    {
+        var (browser, email) = await CustomerAsync();
+        using (browser)
+        {
+            await AddOrderAsync(await UserIdAsync(email), OrderStatus.DeliveryScheduled);
+            Assert.Equal(HttpStatusCode.Conflict,
+                (await browser.PostAsJsonAsync("/api/account/delete", new DeleteAccountRequest(Password))).StatusCode);
+            Assert.Equal(HttpStatusCode.OK, (await browser.GetAsync("/api/account/profile")).StatusCode);
+        }
+
+        using var admin = await fixture.CreateAdminClientAsync();
+        Assert.Equal(HttpStatusCode.Forbidden,
+            (await admin.PostAsJsonAsync("/api/account/delete", new DeleteAccountRequest(ApiFixture.AdminPassword))).StatusCode);
+
+        using var guest = fixture.Factory.CreateClient();
+        Assert.Equal(HttpStatusCode.Unauthorized,
+            (await guest.PostAsJsonAsync("/api/account/delete", new DeleteAccountRequest(Password))).StatusCode);
+    }
+
+    /// <summary>5 סיסמאות שגויות נועלות את החשבון (429), ואז גם הסיסמה הנכונה לא מוחקת אותו.</summary>
+    [Fact]
+    public async Task DeleteAccount_WrongPasswordsLockTheAccount()
+    {
+        var (browser, _) = await CustomerAsync();
+        using (browser)
+        {
+            for (var i = 0; i < 4; i++)
+            {
+                Assert.Equal(HttpStatusCode.BadRequest,
+                    (await browser.PostAsJsonAsync("/api/account/delete", new DeleteAccountRequest("Wrong123"))).StatusCode);
+            }
+
+            Assert.Equal(HttpStatusCode.TooManyRequests,
+                (await browser.PostAsJsonAsync("/api/account/delete", new DeleteAccountRequest("Wrong123"))).StatusCode);
+            Assert.Equal(HttpStatusCode.TooManyRequests,
+                (await browser.PostAsJsonAsync("/api/account/delete", new DeleteAccountRequest(Password))).StatusCode);
+            Assert.Equal(HttpStatusCode.OK, (await browser.GetAsync("/api/account/profile")).StatusCode);
+        }
+    }
+
     /// <summary>כל פעולות האזור האישי דורשות התחברות.</summary>
     [Fact]
     public async Task Anonymous_IsRejected()
@@ -176,6 +267,29 @@ public sealed class AccountProfileApiTests(ApiFixture fixture)
     {
         var link = new Uri((await fixture.LatestEmailDataAsync(email, EmailTemplateNames.EmailChange))["url"]);
         return System.Web.HttpUtility.ParseQueryString(link.Fragment.TrimStart('#'));
+    }
+
+    /// <summary>המזהה של המשתמש לפי המייל.</summary>
+    private async Task<int> UserIdAsync(string email)
+    {
+        await using var db = fixture.CreateDbContext();
+        return await db.Users.Where(u => u.NormalizedEmail == email.ToUpperInvariant()).Select(u => u.Id).SingleAsync();
+    }
+
+    /// <summary>מוסיף ישירות במסד הזמנה (בלי שורות) של המשתמש בסטטוס נתון, ומחזיר את המזהה שלה.</summary>
+    private async Task<int> AddOrderAsync(int userId, OrderStatus status)
+    {
+        await using var db = fixture.CreateDbContext();
+        var now = DateTime.UtcNow;
+        var order = new Order
+        {
+            UserId = userId, Status = status, FirstName = "רחל", LastName = "כהן", Phone = "0501234567",
+            Email = "rachel@example.com", City = "בני ברק", Street = "רבי עקיבא 10", TermsAcceptedAt = now,
+            Subtotal = 100, Total = 100, CreatedAt = now, UpdatedAt = now,
+        };
+        db.Orders.Add(order);
+        await db.SaveChangesAsync();
+        return order.Id;
     }
 
     /// <summary>נרשם עם מייל נתון.</summary>
