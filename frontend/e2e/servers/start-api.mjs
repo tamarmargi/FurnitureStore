@@ -19,9 +19,9 @@ if (!existsSync(dll)) {
 }
 
 // --seed deletes the catalog, orders, payments, leads and coupons: refuse any database that is not an E2E one.
-const database = /(?:Database|Initial Catalog)\s*=\s*([^;]+)/i.exec(E2E.sql)?.[1]?.trim();
+const database = databaseName(E2E.sql);
 if (!database || !/_E2E$/i.test(database)) {
-  console.error(`Refusing to seed "${database ?? '(no database)'}": the end-to-end database name must end with _E2E.`);
+  console.error(`Refusing to seed "${database ?? '(no single database name)'}": the end-to-end database name must end with _E2E.`);
   process.exit(1);
 }
 
@@ -64,6 +64,18 @@ if (seed.status !== 0) process.exit(seed.status ?? 1);
 const api = spawn('dotnet', [dll, ...args, '--urls', E2E.apiUrl], { cwd: apiDir, env, stdio: 'inherit' });
 for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => api.kill(signal));
 api.on('exit', (code) => process.exit(code ?? 0));
+
+/**
+ * שם המסד מה-Connection String, או null כשהוא חסר, מופיע יותר מפעם אחת (SqlClient לוקח את האחרון), או כשמצורף קובץ
+ * מסד (AttachDbFilename), כדי שאי אפשר יהיה לעקוף את הבדיקה ולמחוק מסד אחר.
+ */
+function databaseName(connectionString) {
+  const pairs = connectionString.split(';').map((part) => part.split('=')).filter((kv) => kv.length >= 2);
+  const key = (kv) => kv[0].trim().toLowerCase().replace(/\s+/g, ' ');
+  if (pairs.some((kv) => key(kv) === 'attachdbfilename')) return null;
+  const names = pairs.filter((kv) => ['database', 'initial catalog'].includes(key(kv)));
+  return names.length === 1 ? names[0].slice(1).join('=').trim() : null;
+}
 
 /** ה-DLL מתיקיית ה-Build העדכנית ביותר (bin/Debug/net*), או הנתיב של net9.0 כשאין עדיין Build. */
 function newestBuild() {

@@ -16,6 +16,7 @@ namespace Store.Api.Controllers;
 public sealed class PaymentsController(
     IPaymentCallbackService callbacks,
     IOptions<NedarimPaymentOptions> options,
+    IHostApplicationLifetime lifetime,
     ILogger<PaymentsController> logger) : ControllerBase
 {
     private const int MaxBodyBytes = 16 * 1024;
@@ -25,6 +26,7 @@ public sealed class PaymentsController(
     /// מנסה שוב, ולכן כל מקרה שטופל עונה 200 (גם כפילות, ניסיון שנכשל, חריגה שנשמרה לטיפול, ועדכון כללי של המוסד),
     /// עם WEBDocID = מספר ההזמנה כשהיא ידועה (נשמר בהיסטוריה של נדרים פלוס להצלבה). 401 כשהמקור לא אומת; 400 כשהגוף
     /// לא תקין או שחסר מזהה עסקה; 503 כשהנתונים השתנו במקביל שוב ושוב (ההתאמה מול ההיסטוריה תקלוט את העסקה).
+    /// אחרי האימות התשלום נרשם גם אם נדרים פלוס ניתקה את החיבור באמצע.
     /// </summary>
     [HttpPost("nedarim/callback")]
     [EnableRateLimiting(RateLimitingStartup.PaymentCallbackPolicy)]
@@ -64,7 +66,11 @@ public sealed class PaymentsController(
             return Ok();
         }
 
-        return await callbacks.HandleAsync(notification, ct) switch
+        // Nedarim does not resend a callback, so once the request is verified the payment is recorded even if Nedarim
+        // closes the connection meanwhile (the retries can take a second); only a server shutdown or 30 s stop it.
+        using var processing = CancellationTokenSource.CreateLinkedTokenSource(lifetime.ApplicationStopping);
+        processing.CancelAfter(TimeSpan.FromSeconds(30));
+        return await callbacks.HandleAsync(notification, processing.Token) switch
         {
             PaymentCallbackResult.Busy => Problem(statusCode: StatusCodes.Status503ServiceUnavailable,
                 title: "העסקה לא עובדה כרגע."),

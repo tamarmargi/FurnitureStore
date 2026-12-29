@@ -38,10 +38,16 @@ public sealed class PaymentCallbackService(
 {
     public const string CallbackActor = "system:nedarim-callback";
     public const string ReconciliationActor = "system:nedarim-reconciliation";
-    private const int MaxAttempts = 3;
+    // Payments for the same product all update its row (SalesCount, stock fields), so a burst of payments collides;
+    // nedarim does not resend a callback, so retry generously with a random wait that spreads the attempts apart.
+    private const int MaxAttempts = 10;
+    private const int RetryDelayMs = 25;
     private const int MaxTransactionIdLength = 100;
 
-    /// <summary>ניסיון שנכשל חוזר מיד; עסקה מוצלחת נבדקת (מזהה) ומטופלת עד 3 פעמים כשיש התנגשות.</summary>
+    /// <summary>
+    /// ניסיון שנכשל חוזר מיד; עסקה מוצלחת נבדקת (מזהה) ומטופלת עד 10 פעמים כשיש התנגשות, עם המתנה אקראית שגדלה בין
+    /// הניסיונות, כדי שתשלומים רבים על אותו מוצר באותו רגע לא ייכשלו.
+    /// </summary>
     public async Task<PaymentCallbackResult> HandleAsync(PaymentNotification notification, CancellationToken ct)
     {
         if (!notification.Approved)
@@ -59,6 +65,11 @@ public sealed class PaymentCallbackService(
             if (await TryHandleAsync(notification, ct) is { } result)
             {
                 return result;
+            }
+
+            if (attempt < MaxAttempts)
+            {
+                await Task.Delay(Random.Shared.Next(RetryDelayMs, RetryDelayMs * (attempt + 1)), ct);
             }
         }
 

@@ -5,7 +5,9 @@ import { randomBytes } from 'node:crypto';
 
 const port = Number(process.env.FAKE_NEDARIM_PORT ?? 4398);
 const created = new Map();
-let next = 100000;
+// Transaction ids are unique in the database; the load test keeps its database between runs, so it starts each run
+// from a new number (FAKE_NEDARIM_START). The end-to-end database is reseeded on every run.
+let next = Number(process.env.FAKE_NEDARIM_START ?? 100000);
 
 /** קורא את גוף הבקשה כטקסט. */
 function readBody(req) {
