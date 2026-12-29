@@ -1,0 +1,14 @@
+/* Type-checks the end-to-end tests (Playwright only strips types). Not part of the Angular build. */
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "module": "preserve",
+    "moduleResolution": "bundler",
+    "types": ["node"],
+    "allowJs": true,
+    "checkJs": false
+  },
+  "files": [],
+  "include": ["e2e/**/*.ts", "e2e/**/*.d.cts", "playwright.config.ts"]
+}

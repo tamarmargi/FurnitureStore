@@ -23,12 +23,13 @@ import { SeoService } from '../../../../core/seo/seo.service';
 })
 export class NotFoundPage {
   protected readonly links = SITE_LINKS;
-  readonly pageTitle = input('העמוד לא נמצא');
+  /** The title; the router sets it to undefined when the route has no such data (input binding), hence the fallback. */
+  readonly pageTitle = input<string | undefined>('העמוד לא נמצא');
 
   /** בשרת מחזיר סטטוס 404, ומסמן noindex עם כותרת העמוד, כדי שמנועי חיפוש לא יאנדקסו את הכתובת. */
   constructor() {
     const seo = inject(SeoService);
-    effect(() => seo.noindex(this.pageTitle()));
+    effect(() => seo.noindex(this.pageTitle() || 'העמוד לא נמצא'));
     const response = inject(RESPONSE_INIT, { optional: true });
     if (response) {
       response.status = 404;

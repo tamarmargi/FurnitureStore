@@ -1,0 +1,10 @@
+{
+  "/api": {
+    "target": "http://localhost:5381",
+    "secure": false
+  },
+  "/media": {
+    "target": "http://localhost:5381",
+    "secure": false
+  }
+}

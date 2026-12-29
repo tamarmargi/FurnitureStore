@@ -35,3 +35,55 @@ jobs:
       - run: npm ci
       - run: npx ng build
       - run: npx ng test --watch=false
+
+  # End-to-end tests (T-62, D83): the site and the API in a browser against SQL Server with Full-Text in a container,
+  # with a fake Nedarim Plus. The report and traces are kept when a test fails.
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 9.0.x
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.x
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Start SQL Server with Full-Text
+        run: |
+          SA_PASSWORD="E2e-$(openssl rand -hex 12)-Aa1"
+          echo "::add-mask::$SA_PASSWORD"
+          echo "E2E_SQL=Server=localhost,1433;Database=FurnitureStore_E2E;User Id=sa;Password=$SA_PASSWORD;TrustServerCertificate=True" >> "$GITHUB_ENV"
+          docker build -t furniturestore-mssql-fts:2022 backend/tests/Store.Tests/Docker/mssql-fts
+          docker run -d --name sql -e ACCEPT_EULA=Y -e "MSSQL_SA_PASSWORD=$SA_PASSWORD" -p 1433:1433 furniturestore-mssql-fts:2022
+          for i in $(seq 1 60); do
+            if docker exec sql /opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P "$SA_PASSWORD" -Q "SELECT 1" > /dev/null 2>&1; then exit 0; fi
+            sleep 2
+          done
+          docker logs sql
+          exit 1
+      - name: Build the API
+        working-directory: backend
+        run: dotnet build src/Store.Api
+      - name: Install the site and the browser
+        working-directory: frontend
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+      - name: Type-check the end-to-end tests
+        working-directory: frontend
+        run: npx tsc -p tsconfig.e2e.json
+      - name: Run the end-to-end tests
+        working-directory: frontend
+        run: npm run e2e
+      # Kept also when a test passed only on its retry, so a flaky test leaves its trace.
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: playwright-report
+          path: |
+            frontend/playwright-report
+            frontend/test-results
+          retention-days: 7
