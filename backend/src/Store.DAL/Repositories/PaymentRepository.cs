@@ -10,11 +10,29 @@ namespace Store.DAL.Repositories;
 /// </summary>
 public interface IPaymentRepository
 {
-    /// <summary>העסקה עם המזהה הזה, אם כבר נרשמה (callback כפול), לעדכון. null אם לא.</summary>
+    /// <summary>העסקה עם המזהה הזה, עם ההזמנה שלה, אם כבר נרשמה (callback כפול), לעדכון. null אם לא.</summary>
     Task<PaymentTransaction?> FindTransactionAsync(string providerTransactionId, CancellationToken ct);
 
     /// <summary>ההזמנה לפי המספר שלה, עם השורות, לעדכון. null אם אין כזו.</summary>
     Task<Order?> FindOrderByNumberAsync(int orderNumber, CancellationToken ct);
+
+    /// <summary>ההזמנה שנפתחה לה העסקה הזו בנדרים פלוס (D82), עם השורות, לעדכון. null אם אין כזו.</summary>
+    Task<Order?> FindOrderByPaymentTransactionAsync(string paymentTransactionId, CancellationToken ct);
+
+    /// <summary>ההזמנה לפי המספר שלה, לקריאה בלבד (להתאמה מול ההיסטוריה). null אם אין כזו.</summary>
+    Task<OrderPaymentRow?> GetOrderPaymentRowAsync(int orderNumber, CancellationToken ct);
+
+    /// <summary>עסקה שההתאמה רשמה להזמנה (MissingCallback) באותו סכום, לעדכון. null אם אין.</summary>
+    Task<PaymentTransaction?> FindReconciledTransactionAsync(int orderId, decimal amount, CancellationToken ct);
+
+    /// <summary>האם להזמנה כבר יש תשלום מאושר שהגיע ב-callback באותו סכום.</summary>
+    Task<bool> HasCallbackPaymentAsync(int orderNumber, decimal amount, CancellationToken ct);
+
+    /// <summary>ערך הגדרה מהמסד (SiteSettings), או null.</summary>
+    Task<string?> GetSettingAsync(string key, CancellationToken ct);
+
+    /// <summary>שומר ערך הגדרה מיד (יוצר או מעדכן).</summary>
+    Task SaveSettingAsync(string key, string value, string updatedBy, CancellationToken ct);
 
     /// <summary>הווריאציות עם המוצר שלהן וכל הווריאציות של המוצר, לעדכון מלאי ולחישוב מחדש של שדות המוצר.</summary>
     Task<IReadOnlyList<ProductVariant>> GetVariantsForStockAsync(IReadOnlyCollection<int> variantIds, CancellationToken ct);
@@ -35,12 +53,56 @@ public interface IPaymentRepository
     Task<bool> TrySaveChangesAsync(CancellationToken ct);
 }
 
+/// <summary>מה שההתאמה מול ההיסטוריה צריכה לדעת על הזמנה: אם היא עוד ממתינה לתשלום, ומתי נוצרה.</summary>
+public sealed record OrderPaymentRow(int OrderNumber, OrderStatus Status, DateTime CreatedAt);
+
 /// <summary>מימוש מול AppDbContext.</summary>
 public sealed class PaymentRepository(AppDbContext db) : IPaymentRepository
 {
     /// <summary>לפי האינדקס הייחודי של ProviderTransactionId.</summary>
     public Task<PaymentTransaction?> FindTransactionAsync(string providerTransactionId, CancellationToken ct) =>
-        db.PaymentTransactions.FirstOrDefaultAsync(p => p.ProviderTransactionId == providerTransactionId, ct);
+        db.PaymentTransactions.Include(p => p.Order).FirstOrDefaultAsync(p => p.ProviderTransactionId == providerTransactionId, ct);
+
+    /// <summary>לפי האינדקס הייחודי על PaymentTransactionId.</summary>
+    public Task<Order?> FindOrderByPaymentTransactionAsync(string paymentTransactionId, CancellationToken ct) =>
+        db.Orders.Include(o => o.Items).Include(o => o.Coupon)
+            .FirstOrDefaultAsync(o => o.PaymentTransactionId == paymentTransactionId, ct);
+
+    /// <summary>הקרנה של שלושה שדות, בלי Tracking.</summary>
+    public Task<OrderPaymentRow?> GetOrderPaymentRowAsync(int orderNumber, CancellationToken ct) =>
+        db.Orders.AsNoTracking().Where(o => o.OrderNumber == orderNumber)
+            .Select(o => new OrderPaymentRow(o.OrderNumber, o.Status, o.CreatedAt))
+            .FirstOrDefaultAsync(ct);
+
+    /// <summary>לפי האינדקס על OrderId.</summary>
+    public Task<PaymentTransaction?> FindReconciledTransactionAsync(int orderId, decimal amount, CancellationToken ct) =>
+        db.PaymentTransactions.FirstOrDefaultAsync(p => p.OrderId == orderId && p.Amount == amount
+            && p.Source == PaymentSource.Reconciliation && p.AttentionReason == PaymentAttentionReason.MissingCallback, ct);
+
+    /// <summary>שאילתת Any אחת.</summary>
+    public Task<bool> HasCallbackPaymentAsync(int orderNumber, decimal amount, CancellationToken ct) =>
+        db.PaymentTransactions.AnyAsync(p => p.Order!.OrderNumber == orderNumber && p.Amount == amount
+            && p.Source == PaymentSource.Callback && p.Status == PaymentTransactionStatus.Approved, ct);
+
+    /// <summary>לפי המפתח, בלי Tracking.</summary>
+    public Task<string?> GetSettingAsync(string key, CancellationToken ct) =>
+        db.SiteSettings.AsNoTracking().Where(s => s.Key == key).Select(s => s.Value).FirstOrDefaultAsync(ct);
+
+    /// <summary>טוען ומעדכן, או מוסיף; שמירה נפרדת מהטרנזקציה של התשלום.</summary>
+    public async Task SaveSettingAsync(string key, string value, string updatedBy, CancellationToken ct)
+    {
+        var setting = await db.SiteSettings.FirstOrDefaultAsync(s => s.Key == key, ct);
+        if (setting is null)
+        {
+            setting = new SiteSetting { Key = key };
+            db.SiteSettings.Add(setting);
+        }
+
+        setting.Value = value;
+        setting.UpdatedAt = DateTime.UtcNow;
+        setting.UpdatedBy = updatedBy;
+        await db.SaveChangesAsync(ct);
+    }
 
     /// <summary>לפי האינדקס הייחודי של OrderNumber, עם השורות והקופון.</summary>
     public Task<Order?> FindOrderByNumberAsync(int orderNumber, CancellationToken ct) =>

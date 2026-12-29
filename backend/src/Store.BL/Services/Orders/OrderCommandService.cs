@@ -4,13 +4,16 @@ using System.Text.Json;
 using System.Text.Unicode;
 using FluentValidation;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using Store.BL.Domain;
 using Store.BL.Dtos.Cart;
 using Store.BL.Dtos.Orders;
 using Store.BL.Results;
 using Store.BL.Services.Cart;
+using Store.BL.Services.Payments;
 using Store.BL.Validation;
 using Store.DAL.Entities;
+using Store.DAL.External.Nedarim;
 using Store.DAL.Repositories;
 
 namespace Store.BL.Services.Orders;
@@ -36,6 +39,12 @@ public interface IOrderCommandService
 
     /// <summary>מבטל הזמנות שממתינות לתשלום יותר מ-24 שעות. מחזיר כמה בוטלו.</summary>
     Task<int> CancelExpiredPendingAsync(CancellationToken ct);
+
+    /// <summary>
+    /// חלון התשלום להזמנה שממתינה לתשלום, לפי הטוקן שבקישור (D15): העסקה שכבר נפתחה לה, או עסקה חדשה בנדרים פלוס
+    /// כשהפתיחה בקופה נכשלה.
+    /// </summary>
+    Task<OpenPaymentResult> OpenPaymentAsync(Guid publicToken, CancellationToken ct);
 }
 
 /// <summary>מימוש מעל הסל (המחיר מחושב שם, R4) וה-Repository של ההזמנות.</summary>
@@ -44,6 +53,9 @@ public sealed class OrderCommandService(
     ICartRepository carts,
     IOrderRepository orders,
     ICouponRepository coupons,
+    INedarimClient nedarim,
+    IOptions<NedarimPaymentOptions> paymentOptions,
+    IOptions<StoreOptions> storeOptions,
     IValidator<CreateOrderRequest> validator,
     ILogger<OrderCommandService> logger) : IOrderCommandService
 {
@@ -183,12 +195,105 @@ public sealed class OrderCommandService(
         logger.LogInformation("Order {OrderNumber} created, pending payment; {Replaced} earlier pending orders cancelled",
             order.OrderNumber, replaced.Count);
 
-        var payment = new PaymentRequestDto(
-            order.Total,
-            Param1: order.OrderNumber.ToString(CultureInfo.InvariantCulture),
-            Param2: order.PaymentNonce.ToString("N"),
-            OrderLimits.MaxInstallments);
+        var payment = (await OpenPaymentAsync(order, ct)).Payment ?? new PaymentRequestDto(null, OrderLimits.MaxInstallments);
         return new CreateOrderResult.Created(new CheckoutDto(order.OrderNumber, order.PublicToken, order.Total, payment));
+    }
+
+    /// <summary>
+    /// העסקה שכבר נפתחה להזמנה, או פתיחה חדשה. שתי פתיחות במקביל לאותה הזמנה: השמירה השנייה נכשלת ב-RowVersion,
+    /// וחוזרת העסקה שהראשונה שמרה.
+    /// </summary>
+    public async Task<OpenPaymentResult> OpenPaymentAsync(Guid publicToken, CancellationToken ct)
+    {
+        for (var attempt = 1; attempt <= MaxAttempts; attempt++)
+        {
+            var order = await orders.FindByPublicTokenAsync(publicToken, ct);
+            if (order is null)
+            {
+                return new OpenPaymentResult.NotFound();
+            }
+
+            if (order.Status != OrderStatus.PendingPayment)
+            {
+                return new OpenPaymentResult.NotPending();
+            }
+
+            if (order.PaymentTransactionId is { } existingId && order.PaymentKey is { } existingKey)
+            {
+                return new OpenPaymentResult.Opened(Payment(existingId, existingKey));
+            }
+
+            var (payment, saved) = await OpenPaymentAsync(order, ct);
+            if (saved)
+            {
+                return payment is null ? new OpenPaymentResult.Unavailable() : new OpenPaymentResult.Opened(payment);
+            }
+        }
+
+        return new OpenPaymentResult.Unavailable();
+    }
+
+    /// <summary>
+    /// פותח בנדרים פלוס עסקה בסכום הנעול של ההזמנה (שיטה 3, עסקה מהשרת, D82) ושומר את המזהה והמפתח בהזמנה. Payment
+    /// null = אין פרטי חיבור או שנדרים פלוס לא זמינה (ההזמנה נשמרת בכל מקרה, והלקוח יכול לנסות שוב); Saved false =
+    /// ההזמנה השתנתה במקביל (פתיחה נוספת), והקורא טוען אותה מחדש.
+    /// </summary>
+    private async Task<(PaymentRequestDto? Payment, bool Saved)> OpenPaymentAsync(Order order, CancellationToken ct)
+    {
+        if (!nedarim.CanCreateTransactions)
+        {
+            logger.LogWarning("Order {OrderNumber}: Nedarim Plus is not configured, the payment window is not available",
+                order.OrderNumber);
+            return (null, true);
+        }
+
+        var options = paymentOptions.Value;
+        var callbackBase = string.IsNullOrWhiteSpace(options.CallbackBaseUrl) ? storeOptions.Value.PublicBaseUrl : options.CallbackBaseUrl;
+        // נדרים פלוס שולחת רק לכתובת https; בפיתוח (localhost) אין callback, והתשלום נקלט רק בהתאמה מול ההיסטוריה.
+        var callbackUrl = callbackBase.StartsWith("https://", StringComparison.OrdinalIgnoreCase)
+            // נדרים פלוס מחליפה את [ID] במזהה העסקה, וכך כל callback (גם של ניסיון שנכשל) מגיע עם העסקה שלו.
+            ? $"{callbackBase.TrimEnd('/')}/api/payments/nedarim/callback?created=[ID]"
+            : "";
+        var result = await nedarim.CreateTransactionAsync(new NedarimCreateRequest(
+            order.Total,
+            order.FirstName,
+            order.LastName,
+            order.Phone,
+            order.Email,
+            order.Floor is { } floor ? $"{order.Street}, קומה {floor}" : order.Street,
+            order.City,
+            $"הזמנה {order.OrderNumber.ToString(CultureInfo.InvariantCulture)}",
+            order.PaymentNonce.ToString("N"),
+            callbackUrl,
+            options.CallbackMailError,
+            $"{order.OrderNumber.ToString(CultureInfo.InvariantCulture)}-{Guid.NewGuid():N}"), ct);
+        if (result is not NedarimCreateResult.Created created)
+        {
+            logger.LogWarning("Order {OrderNumber}: the payment could not be opened in Nedarim Plus", order.OrderNumber);
+            return (null, true);
+        }
+
+        order.PaymentTransactionId = created.TransactionId;
+        order.PaymentKey = created.Key;
+        order.UpdatedAt = DateTime.UtcNow;
+        return await orders.TrySaveChangesAsync(ct) ? (Payment(created.TransactionId, created.Key), true) : (null, false);
+    }
+
+    /// <summary>
+    /// כתובת חלון התשלום: העסקה (מזהה ומפתח), בורר תשלומים עד 12, וטקסט הכפתור. אמצעי התשלום (כרטיס, ארנקים, ביט)
+    /// הם מה שהמוסד מחובר אליו בנדרים פלוס.
+    /// </summary>
+    private PaymentRequestDto Payment(string transactionId, string key)
+    {
+        var options = paymentOptions.Value;
+        var query = string.Join('&',
+            "language=he",
+            $"TransactionId={Uri.EscapeDataString(transactionId)}",
+            $"Key={Uri.EscapeDataString(key)}",
+            $"MaxPayments={OrderLimits.MaxInstallments.ToString(CultureInfo.InvariantCulture)}",
+            $"ButtonText={Uri.EscapeDataString(options.ButtonText)}");
+        var separator = options.IframeUrl.Contains('?') ? '&' : '?';
+        return new PaymentRequestDto($"{options.IframeUrl}{separator}{query}", OrderLimits.MaxInstallments);
     }
 
     /// <summary>
@@ -199,12 +304,15 @@ public sealed class OrderCommandService(
     public async Task<int> CancelExpiredPendingAsync(CancellationToken ct)
     {
         var cutoff = DateTime.UtcNow - OrderLimits.PendingPaymentLifetime;
+        // הזמנה שנפתח לה חלון תשלום מחכה עוד סבב התאמה (וחלון ההמתנה שלו) לפני ביטול: אולי שולמה וה-callback אבד.
+        var openedCutoff = cutoff - paymentOptions.Value.ReconcileInterval - PaymentReconciliationService.CallbackGrace
+                           - TimeSpan.FromMinutes(15);
         var cancelled = 0;
         var conflicts = 0;
 
         while (conflicts < MaxAttempts)
         {
-            var batch = await orders.GetPendingCreatedBeforeAsync(cutoff, ExpiryBatchSize, ct);
+            var batch = await orders.GetPendingCreatedBeforeAsync(cutoff, openedCutoff, ExpiryBatchSize, ct);
             if (batch.Count == 0)
             {
                 break;

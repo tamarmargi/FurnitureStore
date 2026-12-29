@@ -21,6 +21,7 @@ public sealed class StoreApiFactory : WebApplicationFactory<Program>
         builder.UseSetting("Email:OutboxJobEnabled", "false");
         builder.UseSetting("Cart:CleanupJobEnabled", "false");
         builder.UseSetting("Orders:ExpiryJobEnabled", "false");
+        builder.UseSetting("Nedarim:ReconcileJobEnabled", "false");
         builder.UseSetting("Admin:ChangeLogCleanupJobEnabled", "false");
         builder.UseSetting("RateLimiting:GlobalPermitPerMinute", "100000");
 

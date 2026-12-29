@@ -11,7 +11,7 @@ using Store.BL.Services.Orders;
 namespace Store.Api.Controllers;
 
 /// <summary>
-/// יצירת הזמנה מהקופה (F16, R5) ועמוד מצב ההזמנה (F18). התשלום עצמו עובר ב-iframe של נדרים פלוס (T-33).
+/// יצירת הזמנה מהקופה (F16, R5), חלון התשלום שלה, ועמוד מצב ההזמנה (F18). התשלום עצמו עובר בחלון של נדרים פלוס.
 /// </summary>
 [ApiController]
 [Route("api/orders")]
@@ -35,7 +35,7 @@ public sealed class OrdersController(
     }
 
     /// <summary>
-    /// יוצר הזמנה ממתינה לתשלום מהסל של הלקוח, עם סכום נעול. 201 עם נתוני התשלום ל-iframe, 400 לטופס לא תקין,
+    /// יוצר הזמנה ממתינה לתשלום מהסל של הלקוח, עם סכום נעול. 201 עם חלון התשלום (או בלעדיו כשנדרים פלוס לא זמינה), 400 לטופס לא תקין,
     /// 409 כשהסל ריק, כשיש בו שורה שאי אפשר לקנות, או כשהתאחד עכשיו עם פריטים מהחשבון (עם הסל ב-cart).
     /// הזמנה קודמת שממתינה לתשלום מאותו סל מתבטלת. מוגבל במספר הבקשות לדקה.
     /// </summary>
@@ -61,6 +61,24 @@ public sealed class OrdersController(
                 throw new InvalidOperationException("Unhandled create order result.");
         }
     }
+
+    /// <summary>
+    /// חלון התשלום להזמנה שממתינה לתשלום (D82), לפי הטוקן שבקישור: כשהפתיחה בקופה נכשלה, או לחזרה לתשלום מעמוד
+    /// ההזמנה. 200 עם כתובת החלון; 404 כשאין הזמנה כזו; 409 כשהיא כבר שולמה או בוטלה; 503 כשנדרים פלוס לא זמינה.
+    /// </summary>
+    [HttpPost("{token:guid}/payment")]
+    [EnableRateLimiting(RateLimitingStartup.CheckoutPolicy)]
+    public async Task<ActionResult<PaymentRequestDto>> OpenPayment(Guid token, CancellationToken ct) =>
+        await orderCommands.OpenPaymentAsync(token, ct) switch
+        {
+            OpenPaymentResult.Opened opened => Ok(opened.Payment),
+            OpenPaymentResult.NotFound => Problem(statusCode: StatusCodes.Status404NotFound, title: "ההזמנה לא נמצאה."),
+            OpenPaymentResult.NotPending => Problem(statusCode: StatusCodes.Status409Conflict,
+                title: "ההזמנה כבר לא ממתינה לתשלום."),
+            OpenPaymentResult.Unavailable => Problem(statusCode: StatusCodes.Status503ServiceUnavailable,
+                title: "התשלום לא זמין כרגע. נסו שוב בעוד כמה דקות."),
+            _ => throw new InvalidOperationException("Unhandled open payment result."),
+        };
 
     /// <summary>409 בפורמט ProblemDetails, עם הסל המעודכן כשדה נוסף, כדי שהלקוח יראה מה השתנה.</summary>
     private ObjectResult CartConflict(string title, CartDto cart)

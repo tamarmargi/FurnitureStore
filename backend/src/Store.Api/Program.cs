@@ -6,7 +6,9 @@ using Store.Api.ErrorHandling;
 using Store.Api.Startup;
 using Store.BL;
 using Store.BL.Caching;
+using Store.BL.Services.Payments;
 using Store.DAL;
+using Store.DAL.External.Nedarim;
 using Store.DAL.External.Email;
 using Store.DAL.External.Images;
 
@@ -43,6 +45,9 @@ var emailPickupFolder = builder.Environment.IsProduction() ? null : builder.Conf
 var smtp = builder.Configuration.GetSection(SmtpOptions.SectionName).Get<SmtpOptions>() ?? new SmtpOptions();
 builder.Services.Configure<CacheOptions>(builder.Configuration.GetSection(CacheOptions.SectionName));
 
+// התשלום בנדרים פלוס (D82): חלון התשלום, כתובת ה-callback ואימות החתימה. מפתחות החתימה ומפתח ה-API מסודות בלבד.
+builder.Services.Configure<NedarimPaymentOptions>(builder.Configuration.GetSection(NedarimPaymentOptions.SectionName));
+
 // התמונות שמועלות (T-53): תיקייה על השרת (נתיב יחסי מתחיל בתיקיית האפליקציה), או S3 עם CDN.
 var images = builder.Configuration.GetSection(ImageStorageOptions.SectionName).Get<ImageStorageOptions>() ?? new ImageStorageOptions();
 images = images with { LocalPath = Path.GetFullPath(Path.Combine(builder.Environment.ContentRootPath, images.LocalPath)) };
@@ -58,6 +63,8 @@ builder.Services
         StoreName = builder.Configuration[$"{StoreOptions.SectionName}:Name"] ?? StoreOptions.DefaultName,
         TurnstileSecretKey = builder.Configuration["Turnstile:SecretKey"],
         Images = images,
+        Nedarim = builder.Configuration.GetSection(NedarimClientOptions.SectionName).Get<NedarimClientOptions>()
+                  ?? new NedarimClientOptions(),
     });
 
 builder.Services.AddStoreAuth(builder.Environment);
@@ -86,6 +93,12 @@ if (builder.Configuration.GetValue("Orders:ExpiryJobEnabled", true))
     builder.Services.AddHostedService<OrderExpiryJob>();
 }
 
+// התאמה מול היסטוריית העסקאות בנדרים פלוס (T-35): קולטת תשלומים שה-callback שלהם לא הגיע. בלי מפתח API לא עושה כלום.
+if (builder.Configuration.GetValue("Nedarim:ReconcileJobEnabled", true))
+{
+    builder.Services.AddHostedService<PaymentReconciliationJob>();
+}
+
 var app = builder.Build();
 
 // "dotnet Store.Api.dll --migrate" או "--seed": פעולה על המסד ויציאה, בלי להפעיל את השרת.
@@ -107,6 +120,31 @@ if (!app.Environment.IsDevelopment() && !app.Environment.IsEnvironment("Testing"
     && SecurityStartup.KnownNetworks(app.Configuration).Count == 0)
 {
     app.Logger.LogWarning("ReverseProxy:KnownNetworks is empty; behind a proxy every client shares the proxy's address");
+}
+
+// הגדרות התשלום (D82): בלי מפתח חתימה כל callback נדחה, בלי מפתח API אין התאמה, ובמוסד הבדיקות חובה מייל לתקלות.
+if (!app.Environment.IsDevelopment() && !app.Environment.IsEnvironment("Testing"))
+{
+    var nedarim = app.Services.GetRequiredService<IOptions<NedarimPaymentOptions>>().Value;
+    if (string.IsNullOrWhiteSpace(app.Configuration["Nedarim:MosadId"]))
+    {
+        app.Logger.LogCritical("Nedarim:MosadId is not set; the payment window cannot be opened");
+    }
+
+    if (nedarim.RequireSignature && !nedarim.WebhookSecrets.Any(s => !string.IsNullOrWhiteSpace(s)))
+    {
+        app.Logger.LogCritical("Nedarim:WebhookSecrets is empty while signatures are required; every payment callback will be rejected");
+    }
+
+    if (string.IsNullOrWhiteSpace(app.Configuration["Nedarim:ApiPassword"]))
+    {
+        app.Logger.LogWarning("Nedarim:ApiPassword is not set; payments whose callback is lost will not be reconciled");
+    }
+
+    if (app.Configuration["Nedarim:MosadId"]?.Trim() == "0" && string.IsNullOrWhiteSpace(nedarim.CallbackMailError))
+    {
+        app.Logger.LogWarning("Nedarim:CallbackMailError is required by the test institution (0) when a callback is sent");
+    }
 }
 
 if (app.Services.GetRequiredService<IOptions<StoreOptions>>().Value.SeedIdentityOnStartup)

@@ -19,10 +19,12 @@ public sealed class CreateOrderRequest
 }
 
 /// <summary>
-/// ההזמנה שנוצרה, ממתינה לתשלום. PublicToken לכתובת עמוד ההזמנה (D15). Payment = הנתונים לשליחה ל-iframe של
-/// נדרים פלוס (T-33): הסכום הנעול, Param1 (מספר ההזמנה) ו-Param2 (טוקן חד-פעמי שנבדק ב-callback).
+/// ההזמנה שנוצרה, ממתינה לתשלום. PublicToken לכתובת עמוד ההזמנה (D15). Payment = חלון התשלום של נדרים פלוס (T-33).
 /// </summary>
 public sealed record CheckoutDto(int OrderNumber, Guid PublicToken, decimal Total, PaymentRequestDto Payment);
 
-/// <summary>נתוני העסקה ל-iframe: סכום, מזהי ההזמנה, ומספר התשלומים המרבי (עד 12 בכל הזמנה, F17).</summary>
-public sealed record PaymentRequestDto(decimal Amount, string Param1, string Param2, int MaxInstallments);
+/// <summary>
+/// חלון התשלום (D82): FrameUrl = כתובת חלון נדרים פלוס עם העסקה שהשרת פתח (מזהה ומפתח; הסכום נעול בשרת), או null
+/// כשנדרים פלוס לא הייתה זמינה, ואז הלקוח מנסה שוב. MaxInstallments = עד 12 תשלומים בכל הזמנה (F17).
+/// </summary>
+public sealed record PaymentRequestDto(string? FrameUrl, int MaxInstallments);

@@ -8,7 +8,7 @@ internal sealed class OrderConfiguration : IEntityTypeConfiguration<Order>
 {
     /// <summary>
     /// הזמנה: מספר רץ מ-Sequence, טוקן ציבורי ייחודי, RowVersion לעדכון סטטוס,
-    /// ואינדקסים לרשימת ההזמנות בניהול (סטטוס ותאריך, טלפון, שם) וללוח הבקרה (תאריך התשלום).
+    /// מזהה העסקה בנדרים פלוס (ייחודי), ואינדקסים לרשימת ההזמנות בניהול (סטטוס ותאריך, טלפון, שם) וללוח הבקרה (תאריך התשלום).
     /// </summary>
     public void Configure(EntityTypeBuilder<Order> builder)
     {
@@ -24,6 +24,8 @@ internal sealed class OrderConfiguration : IEntityTypeConfiguration<Order>
         builder.Property(o => o.CouponCode).HasMaxLength(50);
         builder.Property(o => o.DeliveryWindow).HasMaxLength(50);
         builder.Property(o => o.InternalNotes).HasMaxLength(4000);
+        builder.Property(o => o.PaymentTransactionId).HasMaxLength(50);
+        builder.Property(o => o.PaymentKey).HasMaxLength(50);
         builder.Property(o => o.RowVersion).IsRowVersion();
 
         // עד 12 תשלומים בכל הזמנה (F17).
@@ -41,6 +43,8 @@ internal sealed class OrderConfiguration : IEntityTypeConfiguration<Order>
 
         builder.HasIndex(o => o.OrderNumber).IsUnique();
         builder.HasIndex(o => o.PublicToken).IsUnique();
+        // ה-callback מזהה את ההזמנה לפי העסקה שנפתחה לה בנדרים פלוס (D82).
+        builder.HasIndex(o => o.PaymentTransactionId).IsUnique();
         builder.HasIndex(o => new { o.Status, o.CreatedAt }).IsDescending(false, true);
         builder.HasIndex(o => o.CreatedAt).IsDescending();
         // Total באינדקס, כדי שסכום החודש בלוח הבקרה ייקרא מהאינדקס בלי לגשת לכל הזמנה.

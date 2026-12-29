@@ -3,8 +3,8 @@ using Store.DAL.Entities;
 namespace Store.BL.Results;
 
 /// <summary>
-/// תוצאת טיפול ב-callback של תשלום. נדרים פלוס מקבלת 200 בכל המקרים שטופלו (גם כפילות וגם חריגה שנשמרה לטיפול),
-/// כדי שלא תשלח שוב; Busy = 503, כדי שתנסה שוב.
+/// תוצאת טיפול בעסקה מנדרים פלוס (D82). נדרים פלוס שולחת callback פעם אחת בלבד ולא מנסה שוב, ולכן כל מקרה שטופל
+/// עונה 200; עסקה שלא נקלטה נמצאת בהתאמה מול היסטוריית העסקאות.
 /// </summary>
 public abstract record PaymentCallbackResult
 {
@@ -14,18 +14,16 @@ public abstract record PaymentCallbackResult
     /// <summary>ההזמנה סומנה כשולמה.</summary>
     public sealed record Paid(int OrderNumber) : PaymentCallbackResult;
 
-    /// <summary>העסקה כבר נרשמה קודם (callback כפול). לא השתנה כלום.</summary>
-    public sealed record AlreadyProcessed : PaymentCallbackResult;
+    /// <summary>העסקה כבר נרשמה קודם (callback כפול). לא השתנה כלום. OrderNumber = ההזמנה שלה, אם יש.</summary>
+    public sealed record AlreadyProcessed(int? OrderNumber) : PaymentCallbackResult;
 
-    /// <summary>
-    /// לא היה אפשר לאמת את העסקה מול נדרים פלוס (לא נמצאה, לא זמינה, או שאין עדיין פרטי חיבור). לא נשמר כלום,
-    /// ונדרים פלוס תנסה שוב (503), כדי שתשלום אמיתי לא יינעל כ"לא מאומת".
-    /// </summary>
-    public sealed record Unverified : PaymentCallbackResult;
+    /// <summary>ניסיון תשלום שנכשל (כרטיס שסורב, שלב ביניים כמו בקשת קאפצ'ה). לא נרשם, והלקוח יכול לנסות שוב.</summary>
+    public sealed record AttemptFailed : PaymentCallbackResult;
 
-    /// <summary>העסקה נשמרה, אבל ההזמנה לא סומנה כשולמה: נדחתה, או שדורשת טיפול של המנהלת.</summary>
-    public sealed record Recorded(PaymentTransactionStatus Status, PaymentAttentionReason Reason) : PaymentCallbackResult;
+    /// <summary>העסקה נשמרה, אבל ההזמנה לא סומנה כשולמה: דורשת טיפול של המנהלת.</summary>
+    public sealed record Recorded(int? OrderNumber, PaymentTransactionStatus Status, PaymentAttentionReason Reason)
+        : PaymentCallbackResult;
 
-    /// <summary>נתונים השתנו במקביל שוב ושוב. נדרים פלוס תנסה שוב.</summary>
+    /// <summary>נתונים השתנו במקביל שוב ושוב. העסקה תיקלט בהתאמה הבאה מול ההיסטוריה.</summary>
     public sealed record Busy : PaymentCallbackResult;
 }

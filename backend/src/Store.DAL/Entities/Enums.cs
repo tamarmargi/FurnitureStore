@@ -36,8 +36,11 @@ public enum PaymentTransactionStatus { Approved, Rejected, AmountMismatch, Unver
 /// <summary>מאיפה נודע על העסקה: מה-callback, או מההתאמה היומית מול היסטוריית העסקאות.</summary>
 public enum PaymentSource { Callback, Reconciliation }
 
-/// <summary>למה עסקה דורשת טיפול של המנהלת (D14). None = תקינה.</summary>
-public enum PaymentAttentionReason { None, PaidAfterCancel, DuplicatePayment, OutOfStock, NoMatchingOrder, MissingCallback, NonceMismatch, AmountMismatch }
+/// <summary>
+/// למה עסקה דורשת טיפול של המנהלת (D14). None = תקינה. TemporaryTransaction = עסקה זמנית בלי מספר אישור, שעוד לא
+/// חויבה בחברת האשראי (D82).
+/// </summary>
+public enum PaymentAttentionReason { None, PaidAfterCancel, DuplicatePayment, OutOfStock, NoMatchingOrder, MissingCallback, NonceMismatch, AmountMismatch, TemporaryTransaction }
 
 /// <summary>הנחה באחוזים או בסכום קבוע (F32).</summary>
 public enum CouponType { Percent, FixedAmount }

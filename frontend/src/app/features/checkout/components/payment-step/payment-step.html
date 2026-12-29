@@ -17,11 +17,40 @@
       <dd>עד {{ order.payment.maxInstallments }} תשלומים של {{ perInstallment() | shekel }}</dd>
     </div>
   </dl>
-  <!-- The Nedarim Plus payment window goes here (T-33), with the locked amount from order.payment. -->
-  <div class="frame" id="payment-frame">
-    <p>כאן יוצג טופס התשלום המאובטח בכרטיס אשראי.</p>
-    <p class="soon">חיבור התשלום יושלם בקרוב.</p>
-  </div>
+
+  @if (frameUrl(); as url) {
+    @if (state() === 'confirming') {
+      <p class="confirming" role="status">התשלום התקבל. מאשרים את ההזמנה…</p>
+    }
+    @if (inBrowser()) {
+      <div class="frame-box" [class.loading]="state() === 'loading'">
+        @if (state() === 'loading') {
+          <p class="wait" role="status">טוען את טופס התשלום המאובטח…</p>
+        }
+        <!-- allow="payment" lets Google Pay / Apple Pay open inside the window (D82). -->
+        <iframe
+          #frame
+          [src]="url"
+          title="טופס תשלום מאובטח של נדרים פלוס"
+          allow="payment"
+          scrolling="no"
+          [style.height.px]="height()"
+        ></iframe>
+      </div>
+    }
+    <p class="secure">התשלום מאובטח ומתבצע אצל נדרים פלוס. פרטי הכרטיס לא נשמרים באתר.</p>
+  } @else {
+    <div class="unavailable" role="alert">
+      <p>לא הצלחנו לפתוח את טופס התשלום כרגע. ההזמנה שמורה, ואפשר לנסות שוב.</p>
+      @if (retryError(); as e) {
+        <p class="error">{{ e }}</p>
+      }
+      <button type="button" class="btn btn-primary" [disabled]="retrying()" (click)="retry()">
+        {{ retrying() ? 'פותח…' : 'נסו שוב' }}
+      </button>
+    </div>
+  }
+
   <p class="note">
     ההזמנה ממתינה לתשלום 24 שעות.
     <a [routerLink]="['/order', order.publicToken]">למצב ההזמנה</a>

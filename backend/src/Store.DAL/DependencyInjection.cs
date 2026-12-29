@@ -33,6 +33,9 @@ public sealed record DalOptions
 
     /// <summary>איפה נשמרות התמונות שמועלות (T-53). LocalPath כאן כבר נתיב מלא.</summary>
     public ImageStorageOptions Images { get; init; } = new();
+
+    /// <summary>פרטי החיבור לנדרים פלוס (הסעיף "Nedarim"). ריק = אי אפשר לפתוח עסקאות, והתשלום לא זמין.</summary>
+    public NedarimClientOptions Nedarim { get; init; } = new();
 }
 
 public static class DependencyInjection
@@ -81,8 +84,14 @@ public static class DependencyInjection
         services.AddScoped<IPaymentRepository, PaymentRepository>();
         AddImages(services, options.Images);
 
-        // עד שיתקבלו פרטי החיבור והתיעוד מנדרים פלוס, אף עסקה לא מאומתת (D14), ולכן אף הזמנה לא מסומנת כשולמה.
-        services.AddSingleton<INedarimClient, UnconfiguredNedarimClient>();
+        // HttpClient אחד לנדרים פלוס, בלי הלוג המובנה של HttpClient (כתובת ההיסטוריה כוללת את מפתח ה-API). עד 20 שניות.
+        services.AddSingleton<INedarimClient>(sp => new NedarimClient(
+            new HttpClient(new SocketsHttpHandler { PooledConnectionLifetime = TimeSpan.FromMinutes(5) })
+            {
+                Timeout = TimeSpan.FromSeconds(20),
+            },
+            options.Nedarim,
+            sp.GetRequiredService<Microsoft.Extensions.Logging.ILogger<NedarimClient>>()));
         services.AddScoped<ITransactionRunner, TransactionRunner>();
         services.AddScoped<DatabaseMigrator>();
         services.AddScoped<DatabaseSeeder>();

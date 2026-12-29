@@ -98,15 +98,24 @@ public sealed class OrdersApiTests(ApiFixture fixture) : IAsyncLifetime
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         var checkout = (await response.Content.ReadFromJsonAsync<CheckoutDto>())!;
         Assert.Equal(cart.Total, checkout.Total);
-        Assert.Equal(cart.Total, checkout.Payment.Amount);
-        Assert.Equal(checkout.OrderNumber.ToString(), checkout.Payment.Param1);
         Assert.Equal(OrderLimits.MaxInstallments, checkout.Payment.MaxInstallments);
 
         await using var db = fixture.CreateDbContext();
         var order = await db.Orders.Include(o => o.Items).Include(o => o.StatusHistory)
             .SingleAsync(o => o.PublicToken == checkout.PublicToken);
         Assert.Equal(OrderStatus.PendingPayment, order.Status);
-        Assert.Equal(order.PaymentNonce.ToString("N"), checkout.Payment.Param2);
+
+        // העסקה נפתחה בנדרים פלוס בסכום הנעול, עם מספר ההזמנה בהערה, הטוקן ב-Param2 וכתובת ה-callback (D82).
+        var request = fixture.Nedarim.RequestFor(order.PaymentTransactionId!);
+        Assert.Equal(cart.Total, request.Amount);
+        Assert.Equal($"הזמנה {checkout.OrderNumber}", request.Comment);
+        Assert.Equal(order.PaymentNonce.ToString("N"), request.Param2);
+        Assert.Equal($"{ApiFixture.NedarimCallbackBaseUrl}/api/payments/nedarim/callback?created=[ID]", request.CallbackUrl);
+        Assert.Equal(("שרה", "כהן", "sara@example.com"), (request.FirstName, request.LastName, request.Mail));
+        Assert.StartsWith("https://www.matara.pro/nedarimplus/iframe/v3/?language=he&", checkout.Payment.FrameUrl);
+        Assert.Contains($"TransactionId={order.PaymentTransactionId}", checkout.Payment.FrameUrl);
+        Assert.Contains($"Key={order.PaymentKey}", checkout.Payment.FrameUrl);
+        Assert.Contains("MaxPayments=12", checkout.Payment.FrameUrl);
         Assert.Equal((cart.Subtotal, cart.DeliveryTotal, cart.Total), (order.Subtotal, order.DeliveryFee, order.Total));
         Assert.Equal("0501234567", order.Phone);
         Assert.Null(order.DeliveryNotes);
@@ -283,18 +292,28 @@ public sealed class OrdersApiTests(ApiFixture fixture) : IAsyncLifetime
     }
 
     /// <summary>
-    /// הזמנה שלא שולמה 24 שעות מתבטלת עם רשומת Audit; הזמנה חדשה יותר נשארת ממתינה. הרצה שנייה לא מבטלת כלום.
+    /// הזמנה שלא שולמה 24 שעות מתבטלת עם רשומת Audit; הזמנה שנפתח לה חלון תשלום מחכה עוד סבב התאמה (25.5 שעות), כי
+    /// החלון עדיין שמיש וה-callback אולי אבד (D82); הזמנה חדשה יותר נשארת ממתינה. הרצה שנייה לא מבטלת כלום.
     /// </summary>
     [Fact]
     public async Task ExpiredPendingOrders_AreCancelled()
     {
         using var oldBrowser = await BrowserWithCartAsync(6);
         using var newBrowser = await BrowserWithCartAsync(8);
+        using var windowBrowser = await BrowserWithCartAsync(10);
+        using var noWindowBrowser = await BrowserWithCartAsync(12);
         var oldOrder = await CreateOrderAsync(oldBrowser);
         var newOrder = await CreateOrderAsync(newBrowser);
+        var windowOrder = await CreateOrderAsync(windowBrowser);
+        var noWindowOrder = await CreateOrderAsync(noWindowBrowser);
         await using var db = fixture.CreateDbContext();
         await db.Orders.Where(o => o.PublicToken == oldOrder.PublicToken)
+            .ExecuteUpdateAsync(s => s.SetProperty(o => o.CreatedAt, DateTime.UtcNow.AddHours(-27)));
+        await db.Orders.Where(o => o.PublicToken == windowOrder.PublicToken)
             .ExecuteUpdateAsync(s => s.SetProperty(o => o.CreatedAt, DateTime.UtcNow.AddHours(-25)));
+        await db.Orders.Where(o => o.PublicToken == noWindowOrder.PublicToken)
+            .ExecuteUpdateAsync(s => s.SetProperty(o => o.CreatedAt, DateTime.UtcNow.AddHours(-25))
+                .SetProperty(o => o.PaymentTransactionId, (string?)null).SetProperty(o => o.PaymentKey, (string?)null));
 
         await using var scope = fixture.Factory.Services.CreateAsyncScope();
         var service = scope.ServiceProvider.GetRequiredService<IOrderCommandService>();
@@ -309,5 +328,9 @@ public sealed class OrdersApiTests(ApiFixture fixture) : IAsyncLifetime
         Assert.Contains(cancelled.StatusHistory, h => h.NewStatus == OrderStatus.Cancelled && h.ChangedBy == OrderCommandService.ExpiryActor);
         Assert.Equal(OrderStatus.PendingPayment,
             await db.Orders.Where(o => o.PublicToken == newOrder.PublicToken).Select(o => o.Status).SingleAsync());
+        Assert.Equal(OrderStatus.PendingPayment,
+            await db.Orders.Where(o => o.PublicToken == windowOrder.PublicToken).Select(o => o.Status).SingleAsync());
+        Assert.Equal(OrderStatus.Cancelled,
+            await db.Orders.Where(o => o.PublicToken == noWindowOrder.PublicToken).Select(o => o.Status).SingleAsync());
     }
 }

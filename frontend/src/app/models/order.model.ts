@@ -23,11 +23,13 @@ export interface Checkout {
   payment: PaymentRequest;
 }
 
-/** What the Nedarim Plus iframe gets (T-33): the locked amount, the order ids and up to 12 installments (F17). */
+/**
+ * The Nedarim Plus payment window (D82): the address of the window for the transaction the server opened (the
+ * amount is locked there), or null when Nedarim Plus was not available and the customer can try again; up to 12
+ * installments (F17).
+ */
 export interface PaymentRequest {
-  amount: number;
-  param1: string;
-  param2: string;
+  frameUrl: string | null;
   maxInstallments: number;
 }
 

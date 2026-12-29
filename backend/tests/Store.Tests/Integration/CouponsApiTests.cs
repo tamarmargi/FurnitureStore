@@ -231,7 +231,7 @@ public sealed class CouponsApiTests(ApiFixture fixture) : IAsyncLifetime
         await using (var db = fixture.CreateDbContext())
         {
             await db.Orders.Where(o => o.PublicToken == secondCheckout.PublicToken)
-                .ExecuteUpdateAsync(s => s.SetProperty(o => o.CreatedAt, DateTime.UtcNow.AddHours(-25)));
+                .ExecuteUpdateAsync(s => s.SetProperty(o => o.CreatedAt, DateTime.UtcNow.AddHours(-27)));
         }
 
         await using (var scope = fixture.Factory.Services.CreateAsyncScope())
@@ -337,7 +337,7 @@ public sealed class CouponsApiTests(ApiFixture fixture) : IAsyncLifetime
         await using (var db = fixture.CreateDbContext())
         {
             await db.Orders.Where(o => o.PublicToken == cancelled.PublicToken)
-                .ExecuteUpdateAsync(s => s.SetProperty(o => o.CreatedAt, DateTime.UtcNow.AddHours(-25)));
+                .ExecuteUpdateAsync(s => s.SetProperty(o => o.CreatedAt, DateTime.UtcNow.AddHours(-27)));
         }
 
         await using (var scope = fixture.Factory.Services.CreateAsyncScope())
@@ -350,22 +350,8 @@ public sealed class CouponsApiTests(ApiFixture fixture) : IAsyncLifetime
         Assert.Equal(2, await UsedCountAsync(coupon.Id));
     }
 
-    /// <summary>תשלום מאושר בנדרים פלוס המדומה, ו-callback עליו.</summary>
-    private Task<HttpResponseMessage> PayAsync(CheckoutDto checkout)
-    {
-        var id = $"T{Guid.NewGuid():N}";
-        fixture.Nedarim.Add(new NedarimTransaction(id, true, checkout.Payment.Amount, 1, "A1", checkout.Payment.Param1,
-            checkout.Payment.Param2));
-        return fixture.Factory.CreateClient().PostAsync("/api/payments/nedarim/callback", new FormUrlEncodedContent(
-            new Dictionary<string, string>
-            {
-                ["TransactionId"] = id,
-                ["Param1"] = checkout.Payment.Param1,
-                ["Param2"] = checkout.Payment.Param2,
-                ["Amount"] = checkout.Payment.Amount.ToString(System.Globalization.CultureInfo.InvariantCulture),
-                ["LastNum"] = "4580",
-            }));
-    }
+    /// <summary>תשלום מוצלח על ההזמנה: callback חתום כמו מנדרים פלוס.</summary>
+    private Task<HttpResponseMessage> PayAsync(CheckoutDto checkout) => NedarimCallbacks.PayAsync(fixture, checkout);
 
     /// <summary>אורח 401 בניהול הקופונים.</summary>
     [Fact]

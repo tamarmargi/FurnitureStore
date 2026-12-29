@@ -35,6 +35,8 @@ public sealed class ApiFixture : IAsyncLifetime
     /// <summary>הסיסמה שהמנהלת קובעת בבדיקות (SignInAsAdminAsync).</summary>
     public const string AdminPassword = "AdminPass1";
     public const string PublicBaseUrl = "http://localhost:4200";
+    /// <summary>הכתובת שנדרים פלוס מקבלת לשליחת ה-callback (https, כמו בענן).</summary>
+    public const string NedarimCallbackBaseUrl = "https://store.test";
     public const string StoreNotificationEmail = "store@store.test";
 
     /// <summary>התיקייה שבה נשמרות התמונות שמועלות בבדיקות.</summary>
@@ -104,6 +106,10 @@ public sealed class ApiFixture : IAsyncLifetime
             // ניקוי הסלים נבדק ישירות דרך השירות, בלי משימת רקע שרצה במקביל לבדיקות.
             builder.UseSetting("Cart:CleanupJobEnabled", "false");
             builder.UseSetting("Orders:ExpiryJobEnabled", "false");
+            // ה-callback של נדרים פלוס חתום במפתח של הבדיקות, וההתאמה מול ההיסטוריה נבדקת ישירות דרך השירות.
+            builder.UseSetting("Nedarim:WebhookSecrets:0", NedarimCallbacks.Secret);
+            builder.UseSetting("Nedarim:CallbackBaseUrl", NedarimCallbackBaseUrl);
+            builder.UseSetting("Nedarim:ReconcileJobEnabled", "false");
             builder.UseSetting("Admin:ChangeLogCleanupJobEnabled", "false");
             builder.UseSetting("RateLimiting:GlobalPermitPerMinute", "100000");
             // תמונות שמועלות בבדיקות נשמרות בתיקייה זמנית, לא בתיקיית הפרויקט.

@@ -21,6 +21,17 @@ public static class IsraelTime
     public static DateTime StartOfDayUtc(DateOnly date) =>
         TimeZoneInfo.ConvertTimeToUtc(date.ToDateTime(TimeOnly.MinValue, DateTimeKind.Unspecified), Zone);
 
+    /// <summary>
+    /// זמן בשעון ישראל (כפי שמערכת חיצונית כותבת אותו) ב-UTC. שעה שלא קיימת במעבר לשעון קיץ נחשבת שעה אחר כך.
+    /// </summary>
+    public static DateTime ToUtc(DateTime israelTime)
+    {
+        var local = DateTime.SpecifyKind(israelTime, DateTimeKind.Unspecified);
+        return Zone.IsInvalidTime(local)
+            ? TimeZoneInfo.ConvertTimeToUtc(local.AddHours(1), Zone)
+            : TimeZoneInfo.ConvertTimeToUtc(local, Zone);
+    }
+
     /// <summary>אזור הזמן לפי השם, או null אם אינו קיים במערכת.</summary>
     private static TimeZoneInfo? Find(string id) =>
         TimeZoneInfo.TryFindSystemTimeZoneById(id, out var zone) ? zone : null;

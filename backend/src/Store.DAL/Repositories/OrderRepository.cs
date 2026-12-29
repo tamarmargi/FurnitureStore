@@ -30,14 +30,21 @@ public interface IOrderRepository
     /// <summary>שומר את השינויים.</summary>
     Task SaveChangesAsync(CancellationToken ct);
 
+    /// <summary>ההזמנה לפי הטוקן הציבורי, לעדכון (פתיחת חלון התשלום מחדש). null אם אין כזו.</summary>
+    Task<Order?> FindByPublicTokenAsync(Guid publicToken, CancellationToken ct);
+
     /// <summary>ההזמנות שממתינות לתשלום ונוצרו מהסל הזה, לעדכון (כדי לבטל אותן כשנוצרת הזמנה חדשה מאותו סל).</summary>
     Task<IReadOnlyList<Order>> GetPendingByCartAsync(int cartId, CancellationToken ct);
 
     /// <summary>ההזמנה לפי הטוקן הציבורי, אם נוצרה אחרי createdAfterUtc, לקריאה בלבד עם השורות. null אם אין כזו.</summary>
     Task<OrderStatusRow?> GetStatusAsync(Guid publicToken, DateTime createdAfterUtc, CancellationToken ct);
 
-    /// <summary>עד take הזמנות שממתינות לתשלום ונוצרו לפני cutoffUtc, הישנות קודם, לעדכון.</summary>
-    Task<IReadOnlyList<Order>> GetPendingCreatedBeforeAsync(DateTime cutoffUtc, int take, CancellationToken ct);
+    /// <summary>
+    /// עד take הזמנות שממתינות לתשלום, הישנות קודם, לעדכון: שנוצרו לפני cutoffUtc, או לפני openedPaymentCutoffUtc כשכבר
+    /// נפתח להן חלון תשלום (שעדיין שמיש, וה-callback שלו אולי עוד ייקלט בהתאמה).
+    /// </summary>
+    Task<IReadOnlyList<Order>> GetPendingCreatedBeforeAsync(DateTime cutoffUtc, DateTime openedPaymentCutoffUtc, int take,
+        CancellationToken ct);
 
     /// <summary>האם למשתמש יש הזמנה באחד מהסטטוסים (לחסימת מחיקת חשבון כשהזמנה בתהליך).</summary>
     Task<bool> HasUserOrderInAsync(int userId, IReadOnlyCollection<OrderStatus> statuses, CancellationToken ct);
@@ -57,6 +64,10 @@ public sealed class OrderRepository(AppDbContext db) : IOrderRepository
 
     /// <summary>שומר בטרנזקציה אחת (SaveChanges).</summary>
     public Task SaveChangesAsync(CancellationToken ct) => db.SaveChangesAsync(ct);
+
+    /// <summary>לפי האינדקס הייחודי על PublicToken.</summary>
+    public Task<Order?> FindByPublicTokenAsync(Guid publicToken, CancellationToken ct) =>
+        db.Orders.FirstOrDefaultAsync(o => o.PublicToken == publicToken, ct);
 
     /// <summary>לפי האינדקס על CartId, עם הקופון (להחזרת השימוש כשההזמנה מוחלפת).</summary>
     public async Task<IReadOnlyList<Order>> GetPendingByCartAsync(int cartId, CancellationToken ct)
@@ -93,11 +104,13 @@ public sealed class OrderRepository(AppDbContext db) : IOrderRepository
     }
 
     /// <summary>לפי האינדקס (Status, CreatedAt).</summary>
-    public async Task<IReadOnlyList<Order>> GetPendingCreatedBeforeAsync(DateTime cutoffUtc, int take, CancellationToken ct)
+    public async Task<IReadOnlyList<Order>> GetPendingCreatedBeforeAsync(DateTime cutoffUtc, DateTime openedPaymentCutoffUtc,
+        int take, CancellationToken ct)
     {
         return await db.Orders
             .Include(o => o.Coupon)
-            .Where(o => o.Status == OrderStatus.PendingPayment && o.CreatedAt < cutoffUtc)
+            .Where(o => o.Status == OrderStatus.PendingPayment
+                        && (o.PaymentTransactionId == null ? o.CreatedAt < cutoffUtc : o.CreatedAt < openedPaymentCutoffUtc))
             .OrderBy(o => o.CreatedAt)
             .Take(take)
             .ToListAsync(ct);

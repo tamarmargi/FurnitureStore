@@ -67,6 +67,7 @@ export const ATTENTION_REASON_LABELS: Record<string, string> = {
   MissingCallback: 'שולמה בלי הודעה מנדרים פלוס',
   NonceMismatch: 'פרטי האימות לא תואמים',
   AmountMismatch: 'הסכום לא תואם להזמנה',
+  TemporaryTransaction: 'עסקה זמנית, עוד לא חויבה',
 };
 
 /** The transaction result from Nedarim Plus. */

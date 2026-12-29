@@ -14,6 +14,8 @@
       [checkout]="order"
       [priceChanged]="priceChanged()"
       (back)="backToDetails()"
+      (opened)="paymentOpened($event)"
+      (paid)="paymentDone()"
     />
   } @else {
     @switch (cart.status()) {

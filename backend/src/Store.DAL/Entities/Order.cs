@@ -44,6 +44,12 @@ public class Order : ITimestamped
     public OrderStatus Status { get; set; }
     /// <summary>טוקן חד-פעמי שנשלח לנדרים פלוס ב-Param2 ונבדק ב-callback.</summary>
     public Guid PaymentNonce { get; set; } = Guid.NewGuid();
+    /// <summary>
+    /// העסקה שנפתחה בנדרים פלוס לחלון התשלום (CreateTransaction, D82): המזהה חוזר ב-callback ומזהה את ההזמנה, והמפתח
+    /// נשלח לחלון עם המזהה. null = עוד לא נפתחה (נדרים פלוס לא הייתה זמינה), והלקוח יכול לנסות שוב.
+    /// </summary>
+    public string? PaymentTransactionId { get; set; }
+    public string? PaymentKey { get; set; }
     public DateTime? PaidAt { get; set; }
     public DateTime? CancelledAt { get; set; }
 

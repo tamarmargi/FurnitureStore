@@ -106,17 +106,7 @@ public sealed class AdminOrdersApiTests(ApiFixture fixture) : IAsyncLifetime
 
         if (paid)
         {
-            var transactionId = $"T{Guid.NewGuid():N}";
-            fixture.Nedarim.Add(new NedarimTransaction(transactionId, true, checkout.Payment.Amount, 1, "A1",
-                checkout.Payment.Param1, checkout.Payment.Param2));
-            var callback = await fixture.Factory.CreateClient().PostAsync("/api/payments/nedarim/callback",
-                new FormUrlEncodedContent(new Dictionary<string, string>
-                {
-                    ["TransactionId"] = transactionId,
-                    ["Param1"] = checkout.Payment.Param1,
-                    ["Param2"] = checkout.Payment.Param2,
-                    ["Amount"] = checkout.Payment.Amount.ToString(CultureInfo.InvariantCulture),
-                }));
+            var callback = await NedarimCallbacks.PayAsync(fixture, checkout);
             Assert.Equal(HttpStatusCode.OK, callback.StatusCode);
         }
 

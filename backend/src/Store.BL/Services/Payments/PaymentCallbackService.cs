@@ -8,20 +8,18 @@ using Store.BL.Results;
 using Store.BL.Services.Email;
 using Store.BL.Services.Orders;
 using Store.DAL.Entities;
-using Store.DAL.External.Nedarim;
 using Store.DAL.Repositories;
 using CartEntity = Store.DAL.Entities.Cart;
 using ValidationException = Store.BL.Exceptions.ValidationException;
 
 namespace Store.BL.Services.Payments;
 
-/// <summary>טיפול ב-callback של תשלום מנדרים פלוס (R5, D14). רק כאן הזמנה מסומנת כשולמה.</summary>
+/// <summary>טיפול בעסקה מנדרים פלוס (R5, D14, D82). רק כאן הזמנה מסומנת כשולמה.</summary>
 public interface IPaymentCallbackService
 {
     /// <summary>
-    /// מאמת את העסקה מול נדרים פלוס, רושם אותה, ואם הכול תואם מסמן את ההזמנה כשולמה. callback כפול לא משנה דבר.
-    /// עסקה שלא אומתה לא נרשמת, ונדרים פלוס מתבקשת לשלוח שוב.
-    /// מזהה עסקה חסר או ארוך מדי זורק ValidationException.
+    /// רושם עסקה מוצלחת, ואם הכול תואם מסמן את ההזמנה כשולמה. עסקה כפולה לא משנה דבר; ניסיון שנכשל לא נרשם. את המקור
+    /// (חתימה על ה-callback) בודק ה-Controller לפני הקריאה. מזהה עסקה חסר או ארוך מדי זורק ValidationException.
     /// </summary>
     Task<PaymentCallbackResult> HandleAsync(PaymentNotification notification, CancellationToken ct);
 }
@@ -33,22 +31,27 @@ public interface IPaymentCallbackService
 /// </summary>
 public sealed class PaymentCallbackService(
     IPaymentRepository payments,
-    INedarimClient nedarim,
     ICatalogCache catalogCache,
     IDashboardCache dashboardCache,
     IOptions<StoreOptions> storeOptions,
     ILogger<PaymentCallbackService> logger) : IPaymentCallbackService
 {
     public const string CallbackActor = "system:nedarim-callback";
+    public const string ReconciliationActor = "system:nedarim-reconciliation";
     private const int MaxAttempts = 3;
     private const int MaxTransactionIdLength = 100;
 
-    /// <summary>בודק את מזהה העסקה, ומנסה עד 3 פעמים כשיש התנגשות.</summary>
+    /// <summary>ניסיון שנכשל חוזר מיד; עסקה מוצלחת נבדקת (מזהה) ומטופלת עד 3 פעמים כשיש התנגשות.</summary>
     public async Task<PaymentCallbackResult> HandleAsync(PaymentNotification notification, CancellationToken ct)
     {
-        if (string.IsNullOrWhiteSpace(notification.TransactionId) || notification.TransactionId.Length > MaxTransactionIdLength)
+        if (!notification.Approved)
         {
-            throw new ValidationException(nameof(PaymentNotification.TransactionId), "מזהה העסקה חסר או לא תקין.");
+            return new PaymentCallbackResult.AttemptFailed();
+        }
+
+        if (string.IsNullOrWhiteSpace(notification.HistoryId) || notification.HistoryId.Trim().Length > MaxTransactionIdLength)
+        {
+            throw new ValidationException(nameof(PaymentNotification.HistoryId), "מזהה העסקה חסר או לא תקין.");
         }
 
         for (var attempt = 1; attempt <= MaxAttempts; attempt++)
@@ -59,43 +62,53 @@ public sealed class PaymentCallbackService(
             }
         }
 
-        logger.LogWarning("Payment callback kept conflicting with concurrent changes; the provider will retry");
+        logger.LogError("Payment {Source} kept conflicting with concurrent changes; reconciliation will pick it up",
+            notification.Source);
         return new PaymentCallbackResult.Busy();
     }
 
     /// <summary>
-    /// ניסיון אחד. הסדר: כפילות → אימות מול נדרים פלוס → הזמנה לפי Param1 → טוקן (Param2) → סכום → סטטוס ההזמנה.
-    /// עסקה שלא אומתה לא נשמרת בכלל (נדרים פלוס תשלח שוב), כדי שתשלום אמיתי לא יינעל. כל חריגה אחרת נשמרת כעסקה
-    /// עם סיבה לטיפול, ולא נזרקת (D14). null = התנגשות.
+    /// ניסיון אחד. הסדר: כפילות → ההזמנה (לפי העסקה שנפתחה לה, או לפי מספר מההתאמה) → טוקן (Param2) → סכום → סטטוס
+    /// ההזמנה. כל חריגה נשמרת כעסקה עם סיבה לטיפול, ולא נזרקת (D14). null = התנגשות.
     /// </summary>
     private async Task<PaymentCallbackResult?> TryHandleAsync(PaymentNotification notification, CancellationToken ct)
     {
-        var transactionId = notification.TransactionId.Trim();
+        var transactionId = notification.HistoryId!.Trim();
         var existing = await payments.FindTransactionAsync(transactionId, ct);
+        var now = DateTime.UtcNow;
+        var order = notification.OrderNumber is { } number ? await payments.FindOrderByNumberAsync(number, ct)
+            : string.IsNullOrWhiteSpace(notification.CreatedId) ? null
+            : await payments.FindOrderByPaymentTransactionAsync(notification.CreatedId.Trim(), ct);
         if (existing is not null && !CanReopen(existing))
         {
-            return new PaymentCallbackResult.AlreadyProcessed();
+            // ההתאמה קלטה את העסקה לפני שה-callback הגיע: callback תואם מאשר אותה, וההתראה נסגרת.
+            if (existing is { Source: PaymentSource.Reconciliation, AttentionReason: PaymentAttentionReason.MissingCallback }
+                && MatchesCallback(notification, order) && existing.OrderId == order!.Id)
+            {
+                return await ConfirmReconciledAsync(existing, order, ct);
+            }
+
+            return new PaymentCallbackResult.AlreadyProcessed(existing.Order?.OrderNumber);
         }
 
-        var verified = await nedarim.GetTransactionAsync(transactionId, ct);
-        if (verified is null)
+        // אותו חיוב שההתאמה קלטה עם מזהה אחר (בביט או בהעברה המזהה ב-callback עשוי להיות שונה מזה שבהיסטוריה).
+        if (existing is null && notification.Source == PaymentSource.Callback && order is not null
+            && MatchesCallback(notification, order)
+            && await payments.FindReconciledTransactionAsync(order.Id, notification.Amount!.Value, ct) is { } reconciled)
         {
-            logger.LogWarning("Payment callback could not be verified with the provider; asking it to retry");
-            return new PaymentCallbackResult.Unverified();
+            return await ConfirmReconciledAsync(reconciled, order, ct);
         }
 
-        var now = DateTime.UtcNow;
-        var orderNumber = ParseOrderNumber(verified.Param1 ?? notification.Param1);
-        var order = orderNumber is { } number ? await payments.FindOrderByNumberAsync(number, ct) : null;
-        var (status, reason) = Classify(verified, order, notification);
+        var amount = notification.Amount;
+        var (status, reason) = Classify(notification, order, amount);
 
         PaymentTransaction transaction;
         if (existing is not null)
         {
-            // עסקה שנרשמה קודם כלא שייכת להזמנה: רק callback שמתאים עכשיו להזמנה מחליף אותה.
+            // עסקה שנרשמה קודם כלא שייכת להזמנה: רק עסקה שמתאימה עכשיו להזמנה מחליפה אותה.
             if (reason is PaymentAttentionReason.NoMatchingOrder or PaymentAttentionReason.NonceMismatch)
             {
-                return new PaymentCallbackResult.AlreadyProcessed();
+                return new PaymentCallbackResult.AlreadyProcessed(existing.Order?.OrderNumber);
             }
 
             // גם אם המנהלת כבר סגרה את ההתראה: הכסף התקבל על הזמנה אמיתית, ולכן הסגירה הקודמת כבר לא רלוונטית.
@@ -106,21 +119,24 @@ public sealed class PaymentCallbackService(
         }
         else
         {
-            transaction = new PaymentTransaction { ProviderTransactionId = transactionId, Source = PaymentSource.Callback };
+            transaction = new PaymentTransaction { ProviderTransactionId = transactionId, Source = notification.Source };
             payments.AddTransaction(transaction);
         }
 
         transaction.OrderId = order?.Id;
-        transaction.Amount = verified.Amount;
-        transaction.Installments = Math.Clamp(verified.Installments, 1, OrderLimits.MaxInstallments);
-        transaction.ApprovalNumber = verified.ApprovalNumber;
+        transaction.Amount = amount ?? 0;
+        transaction.Installments = Math.Clamp(notification.Installments ?? 1, 1, OrderLimits.MaxInstallments);
+        transaction.ApprovalNumber = notification.Confirmation;
         transaction.ReceivedAt = now;
         transaction.VerifiedAt = now;
         transaction.RawPayload = notification.RawPayload;
         transaction.Status = status;
         transaction.AttentionReason = reason;
 
-        var paid = status == PaymentTransactionStatus.Approved && reason == PaymentAttentionReason.None;
+        // עסקה שנמצאה רק בהתאמה עם ההיסטוריה (מקור מאומת במפתח ה-API) מסמנת את ההזמנה כשולמה, כדי שהזמנה ששולמה לא
+        // תבוטל אחרי 24 שעות; היא נשארת מסומנת MissingCallback, כדי שהמנהלת תדע שה-callback לא הגיע.
+        var paid = status == PaymentTransactionStatus.Approved
+                   && reason is PaymentAttentionReason.None or PaymentAttentionReason.MissingCallback;
         if (paid)
         {
             await MarkPaidAsync(order!, transaction, now, ct);
@@ -144,18 +160,43 @@ public sealed class PaymentCallbackService(
         {
             // המלאי השתנה, ולכן גם "החל מ" בתפריט (D23).
             catalogCache.Invalidate();
-            logger.LogInformation("Order {OrderNumber} paid", order!.OrderNumber);
-            return new PaymentCallbackResult.Paid(order.OrderNumber);
+            logger.LogInformation("Order {OrderNumber} paid ({Source})", order!.OrderNumber, notification.Source);
+            return transaction.AttentionReason == PaymentAttentionReason.None
+                ? new PaymentCallbackResult.Paid(order.OrderNumber)
+                : new PaymentCallbackResult.Recorded(order.OrderNumber, transaction.Status, transaction.AttentionReason);
         }
 
-        logger.LogWarning("Payment callback for order {OrderNumber} recorded as {Status}/{Reason}",
-            order?.OrderNumber, transaction.Status, transaction.AttentionReason);
-        return new PaymentCallbackResult.Recorded(transaction.Status, transaction.AttentionReason);
+        logger.LogWarning("Payment {Source} for order {OrderNumber} recorded as {Status}/{Reason}",
+            notification.Source, order?.OrderNumber, transaction.Status, transaction.AttentionReason);
+        return new PaymentCallbackResult.Recorded(order?.OrderNumber, transaction.Status, transaction.AttentionReason);
     }
 
     /// <summary>
-    /// עסקה מאושרת שנרשמה כלא שייכת להזמנה (מספר הזמנה או טוקן לא נכונים) אפשר לבדוק שוב, גם אם המנהלת כבר סגרה את
-    /// ההתראה (T-45): ייתכן שמישהו שלח קודם callback מזויף עם אותו מזהה עסקה, וה-callback האמיתי מגיע עכשיו.
+    /// callback שמתאים להזמנה: הטוקן והסכום שלה. משמש לאישור עסקה שההתאמה כבר קלטה (ואז ההזמנה כבר שולמה).
+    /// </summary>
+    private static bool MatchesCallback(PaymentNotification notification, Order? order) =>
+        order is not null && notification is { Temporary: false, Param2: { } nonce, Amount: { } amount }
+        && string.Equals(nonce.Trim(), order.PaymentNonce.ToString("N"), StringComparison.OrdinalIgnoreCase)
+        && amount == order.Total;
+
+    /// <summary>סוגר את התראת MissingCallback של עסקה שההתאמה קלטה, כשה-callback שלה הגיע. התנגשות = null.</summary>
+    private async Task<PaymentCallbackResult?> ConfirmReconciledAsync(PaymentTransaction reconciled, Order order, CancellationToken ct)
+    {
+        reconciled.AttentionReason = PaymentAttentionReason.None;
+        reconciled.VerifiedAt = DateTime.UtcNow;
+        if (!await payments.TrySaveChangesAsync(ct))
+        {
+            return null;
+        }
+
+        dashboardCache.Invalidate();
+        logger.LogInformation("Callback confirmed the reconciled payment of order {OrderNumber}", order.OrderNumber);
+        return new PaymentCallbackResult.AlreadyProcessed(order.OrderNumber);
+    }
+
+    /// <summary>
+    /// עסקה מאושרת שנרשמה כלא שייכת להזמנה (לא נמצאה הזמנה, או טוקן לא נכון) אפשר לבדוק שוב, גם אם המנהלת כבר סגרה את
+    /// ההתראה (T-45): ייתכן שעדכון בלי פרטי ההזמנה הגיע קודם, וה-callback של ההזמנה מגיע עכשיו.
     /// </summary>
     private static bool CanReopen(PaymentTransaction existing) =>
         existing is
@@ -165,36 +206,38 @@ public sealed class PaymentCallbackService(
         };
 
     /// <summary>
-    /// מה קרה בעסקה המאומתת: נדחתה, לא שייכת להזמנה, טוקן שגוי, סכום שונה, תשלום על הזמנה שבוטלה, תשלום נוסף על
-    /// הזמנה ששולמה, או תשלום תקין (Approved בלי סיבה). כל מה שאינו תקין או נדחה מקבל סיבה, ולכן מופיע למנהלת.
+    /// מה קרה בעסקה: לא שייכת להזמנה, טוקן שגוי או חסר, סכום שונה או חסר, עסקה זמנית (לא חויבה), תשלום על הזמנה שבוטלה,
+    /// תשלום נוסף על הזמנה ששולמה, או תשלום תקין. החתימה מוכיחה רק שהעדכון יצא מנדרים פלוס (ApiValid גלוי), ולכן ב-callback
+    /// הטוקן (Param2) והסכום חובה; בהתאמה (מקור מאומת במפתח ה-API) אין טוקן, ותשלום תקין מסומן MissingCallback.
     /// </summary>
-    private static (PaymentTransactionStatus, PaymentAttentionReason) Classify(NedarimTransaction verified, Order? order,
-        PaymentNotification notification)
+    private static (PaymentTransactionStatus, PaymentAttentionReason) Classify(PaymentNotification notification, Order? order,
+        decimal? amount)
     {
-        if (!verified.IsApproved)
-        {
-            return (PaymentTransactionStatus.Rejected, PaymentAttentionReason.None);
-        }
-
         if (order is null)
         {
             return (PaymentTransactionStatus.Approved, PaymentAttentionReason.NoMatchingOrder);
         }
 
-        var nonce = verified.Param2 ?? notification.Param2;
-        if (!string.Equals(nonce?.Trim(), order.PaymentNonce.ToString("N"), StringComparison.OrdinalIgnoreCase))
+        if (notification.Source == PaymentSource.Callback
+            && !string.Equals(notification.Param2?.Trim(), order.PaymentNonce.ToString("N"), StringComparison.OrdinalIgnoreCase))
         {
             return (PaymentTransactionStatus.Approved, PaymentAttentionReason.NonceMismatch);
         }
 
-        if (verified.Amount != order.Total)
+        if (amount != order.Total)
         {
             return (PaymentTransactionStatus.AmountMismatch, PaymentAttentionReason.AmountMismatch);
         }
 
+        if (notification.Temporary)
+        {
+            return (PaymentTransactionStatus.Approved, PaymentAttentionReason.TemporaryTransaction);
+        }
+
         return order.Status switch
         {
-            OrderStatus.PendingPayment => (PaymentTransactionStatus.Approved, PaymentAttentionReason.None),
+            OrderStatus.PendingPayment => (PaymentTransactionStatus.Approved,
+                notification.Source == PaymentSource.Reconciliation ? PaymentAttentionReason.MissingCallback : PaymentAttentionReason.None),
             OrderStatus.Cancelled => (PaymentTransactionStatus.Approved, PaymentAttentionReason.PaidAfterCancel),
             _ => (PaymentTransactionStatus.Approved, PaymentAttentionReason.DuplicatePayment),
         };
@@ -215,7 +258,7 @@ public sealed class PaymentCallbackService(
             PreviousStatus = OrderStatus.PendingPayment,
             NewStatus = OrderStatus.Paid,
             ChangedAt = now,
-            ChangedBy = CallbackActor,
+            ChangedBy = transaction.Source == PaymentSource.Reconciliation ? ReconciliationActor : CallbackActor,
         });
 
         // וריאציה שנמחקה בין ההזמנה לתשלום: אי אפשר לספק אותה כמו שהוזמנה, ולכן העסקה מסומנת לטיפול.
@@ -321,8 +364,4 @@ public sealed class PaymentCallbackService(
             .ToList();
         return ranges.Count == 0 ? null : $"{ranges.Min(r => r.Min)}–{ranges.Max(r => r.Max)}";
     }
-
-    /// <summary>מספר ההזמנה מ-Param1, או null כשאינו מספר.</summary>
-    private static int? ParseOrderNumber(string? param1) =>
-        int.TryParse(param1?.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out var number) ? number : null;
 }

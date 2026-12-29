@@ -1,6 +1,7 @@
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { By } from '@angular/platform-browser';
+import { provideRouter, Router } from '@angular/router';
 import { Observable, of, Subject, throwError } from 'rxjs';
 import { ApiError } from '../../../../core/api-error';
 import { LayoutState } from '../../../../core/layout/layout.state';
@@ -12,13 +13,14 @@ import { CartApiService } from '../../../../services/cart-api.service';
 import { OrdersApiService } from '../../../../services/orders-api.service';
 import { cartLine, cartOf } from '../../../cart/cart.fixtures';
 import { CartState } from '../../../cart/cart.state';
+import { PaymentStep } from '../payment-step/payment-step';
 import { CheckoutPage } from './checkout-page';
 
 const CHECKOUT: Checkout = {
   orderNumber: 1001,
   publicToken: '11111111-2222-3333-4444-555555555555',
   total: 4140,
-  payment: { amount: 4140, param1: '1001', param2: 'x', maxInstallments: 12 },
+  payment: { frameUrl: null, maxInstallments: 12 },
 };
 
 describe('CheckoutPage', () => {
@@ -274,6 +276,21 @@ describe('CheckoutPage', () => {
     await open();
 
     expect(el().querySelector('app-payment-step')?.textContent).toContain('1001');
+  });
+
+  it('keeps a payment window opened by a retry, and goes to the order page after a successful payment', async () => {
+    sessionStorage.setItem('checkout-order', JSON.stringify({ checkout: CHECKOUT, cartKey: '1x1' }));
+    await open();
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    const step = fixture.debugElement.query(By.directive(PaymentStep)).componentInstance as PaymentStep;
+    const frameUrl = 'https://www.matara.pro/nedarimplus/iframe/v3/?TransactionId=5&Key=k';
+
+    step.opened.emit({ frameUrl, maxInstallments: 12 });
+    expect(JSON.parse(sessionStorage.getItem('checkout-order')!).checkout.payment.frameUrl).toBe(frameUrl);
+
+    step.paid.emit();
+    expect(navigate).toHaveBeenCalledWith(['/order', CHECKOUT.publicToken]);
+    expect(sessionStorage.getItem('checkout-order')).toBeNull();
   });
 
   it('goes back to the details when the order was paid or cancelled meanwhile', async () => {

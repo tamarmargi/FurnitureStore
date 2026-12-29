@@ -26,3 +26,22 @@ public abstract record CreateOrderResult
     /// <summary>הסל או הזמנה ממתינה ממנו השתנו במקביל שוב ושוב. הלקוח יכול לנסות שוב.</summary>
     public sealed record Conflict : CreateOrderResult;
 }
+
+/// <summary>תוצאת פתיחה מחדש של חלון התשלום להזמנה קיימת. רשימה סגורה.</summary>
+public abstract record OpenPaymentResult
+{
+    /// <summary>בנאי פרטי: רק המקרים שמוגדרים כאן אפשריים.</summary>
+    private OpenPaymentResult() { }
+
+    /// <summary>חלון התשלום מוכן.</summary>
+    public sealed record Opened(PaymentRequestDto Payment) : OpenPaymentResult;
+
+    /// <summary>אין הזמנה עם הטוקן הזה.</summary>
+    public sealed record NotFound : OpenPaymentResult;
+
+    /// <summary>ההזמנה כבר לא ממתינה לתשלום (שולמה או בוטלה).</summary>
+    public sealed record NotPending : OpenPaymentResult;
+
+    /// <summary>נדרים פלוס לא זמינה כרגע, או שאין עדיין פרטי חיבור.</summary>
+    public sealed record Unavailable : OpenPaymentResult;
+}

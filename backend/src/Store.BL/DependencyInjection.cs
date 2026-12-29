@@ -103,6 +103,8 @@ public static class DependencyInjection
         services.AddScoped<Services.Coupons.IAdminCouponQueryService, Services.Coupons.AdminCouponQueryService>();
         services.AddScoped<Services.Coupons.IAdminCouponCommandService, Services.Coupons.AdminCouponCommandService>();
         services.AddScoped<IPaymentCallbackService, PaymentCallbackService>();
+        services.AddScoped<IPaymentReconciliationService, PaymentReconciliationService>();
+        services.AddOptions<NedarimPaymentOptions>();
 
         return services;
     }

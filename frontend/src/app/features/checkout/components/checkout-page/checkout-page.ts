@@ -15,14 +15,14 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { debounceTime } from 'rxjs';
 import { ApiError } from '../../../../core/api-error';
 import { AuthService } from '../../../../core/auth.service';
 import { LayoutState } from '../../../../core/layout/layout.state';
 import { SITE_LINKS } from '../../../../core/layout/site-links';
 import { Cart } from '../../../../models/cart.model';
-import { AccountProfile, Checkout, CreateOrderRequest } from '../../../../models/order.model';
+import { AccountProfile, Checkout, CreateOrderRequest, PaymentRequest } from '../../../../models/order.model';
 import { AccountApiService } from '../../../../services/account-api.service';
 import { OrdersApiService } from '../../../../services/orders-api.service';
 import { emailLike, formFieldOf, israeliPhone, notBlank } from '../../../../shared/validators';
@@ -92,6 +92,7 @@ const MESSAGES: Record<FieldName, Record<string, string>> = {
 export class CheckoutPage {
   private readonly api = inject(OrdersApiService);
   private readonly accountApi = inject(AccountApiService);
+  private readonly router = inject(Router);
   protected readonly auth = inject(AuthService);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
@@ -198,6 +199,26 @@ export class CheckoutPage {
   protected backToDetails(): void {
     this.leaveOrder();
     this.focus('h1');
+  }
+
+  /** חלון התשלום נפתח אחרי ניסיון חוזר: נשמר בהזמנה הממתינה, כדי שרענון יציג אותו שוב. */
+  protected paymentOpened(payment: PaymentRequest): void {
+    const checkout = this.checkout();
+    if (!checkout) return;
+    const updated = { ...checkout, payment };
+    this.checkout.set(updated);
+    savePendingCheckout(this.storage, { checkout: updated, cartKey: this.orderCartKey });
+  }
+
+  /**
+   * חלון התשלום דיווח על תשלום מוצלח: שוכחים את ההזמנה הממתינה ועוברים לעמוד ההזמנה, שמחכה לאישור מהשרת
+   * ("בעיבוד" ואז "תודה").
+   */
+  protected paymentDone(): void {
+    const token = this.checkout()?.publicToken;
+    if (!token) return;
+    clearPendingCheckout(this.storage);
+    void this.router.navigate(['/order', token]);
   }
 
   /** בודק את הטופס ושולח; אחרת מעביר את הפוקוס לשדה הראשון עם שגיאה. */
