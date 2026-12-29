@@ -39,7 +39,8 @@ jobs:
   # End-to-end tests (T-62, D83): the site and the API in a browser against SQL Server with Full-Text in a container,
   # with a fake Nedarim Plus. The report and traces are kept when a test fails.
   e2e:
-    runs-on: ubuntu-latest
+    # Pinned: Playwright 1.57 does not support ubuntu-latest (26.04) yet. Move up together with Playwright.
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4

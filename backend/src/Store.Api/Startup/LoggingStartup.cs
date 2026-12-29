@@ -12,7 +12,8 @@ public static class LoggingStartup
 
     /// <summary>
     /// מחליף את הלוגים של ASP.NET ב-Serilog. רמות הלוג נקראות מ-appsettings, אבל ה-Sinks מוגדרים כאן בקוד,
-    /// כדי שכל אחד מהם יהיה עטוף ב-SanitizingSink ולא יקבל מידע אישי (R11).
+    /// כדי שכל אחד מהם יהיה עטוף ב-SanitizingSink ולא יקבל מידע אישי (R11). לכל שרת Logger משלו (preserveStaticLogger):
+    /// בלי זה כל שרת שעולה מחליף את Log.Logger הגלובלי, ושרתי בדיקה במקביל כותבים זה ללוג של זה.
     /// </summary>
     public static WebApplicationBuilder AddStoreLogging(this WebApplicationBuilder builder)
     {
@@ -21,7 +22,8 @@ public static class LoggingStartup
             // ה-Middleware של .NET 9 כותב כל חריגה במלואה לפני ה-Handler שלנו. GlobalExceptionHandler כותב אותה בעצמו.
             .MinimumLevel.Override("Microsoft.AspNetCore.Diagnostics.ExceptionHandlerMiddleware", LogEventLevel.Fatal)
             .Enrich.FromLogContext()
-            .WriteTo.Sink(new SanitizingSink(CreateSinks(services))));
+            .WriteTo.Sink(new SanitizingSink(CreateSinks(services))),
+            preserveStaticLogger: true);
 
         return builder;
     }
@@ -35,6 +37,8 @@ public static class LoggingStartup
     {
         app.UseSerilogRequestLogging(options =>
         {
+            // ה-Logger של השרת הזה (לא Log.Logger הגלובלי, preserveStaticLogger ב-AddStoreLogging).
+            options.Logger = app.Services.GetRequiredService<Serilog.ILogger>();
             options.MessageTemplate = "HTTP {RequestMethod} {RequestRoute} responded {StatusCode} in {Elapsed:0} ms";
             // בלי RequestPath (הנתיב המלא) גם כמאפיין נסתר של האירוע: רק השיטה, התבנית, הקוד והזמן.
             options.GetMessageTemplateProperties = (context, _, elapsed, statusCode) =>
