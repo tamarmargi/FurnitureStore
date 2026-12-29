@@ -401,6 +401,22 @@ public sealed class CartApiTests(ApiFixture fixture) : IAsyncLifetime
         Assert.Contains("\"Quantity\"", await response.Content.ReadAsStringAsync());
     }
 
+    /// <summary>רשימות תוספות ואפשרויות שנשלחו כ-null ב-JSON = 400 עם שני השדות, ולא 500.</summary>
+    [Fact]
+    public async Task NullSelectionLists_Return400()
+    {
+        var variant = await SimpleVariantAsync();
+        using var browser = NewBrowser();
+
+        var response = await browser.PostAsJsonAsync("/api/cart/items",
+            new { variantId = variant.Id, quantity = 1, addonIds = (int[]?)null, priceOptionIds = (int[]?)null });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var body = await response.Content.ReadAsStringAsync();
+        Assert.Contains("\"AddonIds\"", body);
+        Assert.Contains("\"PriceOptionIds\"", body);
+    }
+
     /// <summary>שם העוגייה, כמו ב-Store.Api.Http.CartCookie.</summary>
     private static class Http
     {

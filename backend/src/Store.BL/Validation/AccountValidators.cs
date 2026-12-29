@@ -57,12 +57,12 @@ public sealed class LoginRequestValidator : AbstractValidator<LoginRequest>
 /// <summary>בדיקת קוד האימות.</summary>
 public sealed class TwoFactorRequestValidator : AbstractValidator<TwoFactorRequest>
 {
-    /// <summary>הקוד הוא 6 ספרות בדיוק.</summary>
+    /// <summary>הקוד הוא 6 ספרות בדיוק (0-9 בלבד, בלי ירידת שורה בסוף).</summary>
     public TwoFactorRequestValidator()
     {
         RuleFor(r => r.Code)
             .NotEmpty().WithMessage("יש להזין את הקוד שנשלח במייל.")
-            .Matches(@"^\d{6}$").WithMessage("הקוד הוא 6 ספרות.");
+            .Matches(@"^[0-9]{6}\z").WithMessage("הקוד הוא 6 ספרות.");
     }
 }
 

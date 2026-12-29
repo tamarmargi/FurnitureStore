@@ -38,7 +38,7 @@ public sealed record AdminCouponDto(
     string RowVersion);
 
 /// <summary>
-/// יצירה או עדכון של קופון. Code = אותיות באנגלית, ספרות ומקפים (נשמר באותיות גדולות). Value = אחוז (1-100) או סכום
+/// יצירה או עדכון של קופון. Code = אותיות באנגלית, ספרות ומקפים (נשמר באותיות גדולות). Value = אחוז (1-90) או סכום
 /// בש"ח. CategoryId = רק מוצרים מהקטגוריה ותתי-הקטגוריות שלה; null = כל החנות. RowVersion חובה בעדכון.
 /// </summary>
 public sealed record SaveCouponRequest(

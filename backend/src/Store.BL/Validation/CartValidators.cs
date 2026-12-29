@@ -14,8 +14,13 @@ public sealed class AddCartItemRequestValidator : AbstractValidator<AddCartItemR
     {
         RuleFor(r => r.VariantId).GreaterThan(0).WithMessage("יש לבחור מוצר.");
         RuleFor(r => r.Quantity).ValidCartQuantity();
-        RuleFor(r => r.AddonIds).NotNull().Must(ids => ids.Count <= MaxSelections).WithMessage("יותר מדי תוספות.");
-        RuleFor(r => r.PriceOptionIds).NotNull().Must(ids => ids.Count <= MaxSelections).WithMessage("יותר מדי אפשרויות.");
+        // Stop: a JSON null replaces the default empty list, and Must would then throw.
+        RuleFor(r => r.AddonIds).Cascade(CascadeMode.Stop)
+            .NotNull().WithMessage("רשימת התוספות חסרה.")
+            .Must(ids => ids.Count <= MaxSelections).WithMessage("יותר מדי תוספות.");
+        RuleFor(r => r.PriceOptionIds).Cascade(CascadeMode.Stop)
+            .NotNull().WithMessage("רשימת האפשרויות חסרה.")
+            .Must(ids => ids.Count <= MaxSelections).WithMessage("יותר מדי אפשרויות.");
     }
 }
 
