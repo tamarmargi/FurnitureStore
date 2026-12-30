@@ -40,8 +40,8 @@ The catalog scenarios did not change between the runs (no catalog code changed);
 
 ### 1. Admin order list ("to handle" = Paid, InProduction, ReadyForDelivery, DeliveryScheduled)
 
-EF Core 9 sends a list of values as one JSON parameter (`Status IN (SELECT value FROM OPENJSON(@statuses))`). SQL Server
-cannot see the values when it compiles the plan, so it guessed a large share of the 100,000 orders, scanned the
+EF Core 9 sent a list of values as one JSON parameter (`Status IN (SELECT value FROM OPENJSON(@statuses))`). SQL Server
+could not see the values when it compiled the plan, so it guessed a large share of the 100,000 orders, scanned the
 `(Status, CreatedAt)` index in parallel and sorted.
 
 | | Logical reads (Orders) | CPU | Elapsed |
@@ -53,6 +53,9 @@ Measured by hand with `STATISTICS IO/TIME` in [`status-filter.sql`](status-filte
 
 **Change:** `AdminOrderRepository` and `AdminProductRepository` pass the status list with `EF.Constant` (sorted, distinct);
 the products change is for consistency (three statuses) and was not measured separately.
+**Since .NET 10 (D85):** EF Core 10 no longer uses `OPENJSON` by default; it sends each value as its own parameter, padded to
+fixed list sizes (`IN (@p1, @p2, ...)`), so SQL Server sees the values. The measurements above are from EF Core 9 and should be
+rerun on staging (T-71); `EF.Constant` still works and may no longer be needed.
 There are only a few status combinations, so the plan cache stays small. Other lists (product ids, SKUs, category
 scopes) stay parameters on purpose: their values vary a lot, and constants would fill the plan cache.
 
@@ -84,14 +87,14 @@ not from wide rows; SQL Server's missing-index suggestions on `Products` would s
 # 1. Build and fill the perf database (about 9 minutes)
 cd backend/src/Store.Api && dotnet build
 ConnectionStrings__Default="Server=localhost;Database=FurnitureStore_Perf;Trusted_Connection=True;TrustServerCertificate=True" \
-Store__AllowDemoSeed=true dotnet bin/Debug/net9.0/Store.Api.dll --environment Development --seed-full
+Store__AllowDemoSeed=true dotnet bin/Debug/net10.0/Store.Api.dll --environment Development --seed-full
 
 # 2. Run the API against it on port 5199 with the background jobs off and the limits high
 ConnectionStrings__Default="Server=localhost;Database=FurnitureStore_Perf;Trusted_Connection=True;TrustServerCertificate=True" \
 ASPNETCORE_URLS=http://localhost:5199 Email__OutboxJobEnabled=false Cart__CleanupJobEnabled=false \
 Orders__ExpiryJobEnabled=false Admin__ChangeLogCleanupJobEnabled=false RateLimiting__GlobalPermitPerMinute=100000 \
 RateLimiting__AuthPermitPerMinute=1000 RateLimiting__SearchPermitPerMinute=100000 \
-dotnet bin/Debug/net9.0/Store.Api.dll --environment Development
+dotnet bin/Debug/net10.0/Store.Api.dll --environment Development
 #    and enable Query Store: ALTER DATABASE FurnitureStore_Perf SET QUERY_STORE = ON (QUERY_CAPTURE_MODE = ALL)
 
 # 3. Measure (writes the tables, the heaviest SQL and SQL Server's missing-index suggestions).

@@ -4,7 +4,7 @@
 // Usage: node loadtest/start-api.mjs [--seed]   (--seed recreates the full data: 2,000 products, 100,000 orders)
 // Uses the Release build (dotnet build src/Store.Api -c Release), which is closer to production than Debug.
 import { spawn, spawnSync } from 'node:child_process';
-import { existsSync, readdirSync, statSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -97,13 +97,16 @@ function databaseName(connectionString) {
   return names.length === 1 ? names[0].slice(1).join('=').trim() : null;
 }
 
-/** ה-DLL מתיקיית ה-Release העדכנית ביותר (bin/Release/net*), או null כשאין Build. */
+/** ה-TargetFramework מ-backend/Directory.Build.props (למשל net10.0), כדי לא להריץ Build ישן של גרסה קודמת. */
+function targetFramework() {
+  const props = readFileSync(resolve(apiDir, '../../Directory.Build.props'), 'utf8');
+  const match = /<TargetFramework>\s*(net[\d.]+)\s*<\/TargetFramework>/.exec(props);
+  if (!match) throw new Error('TargetFramework not found in backend/Directory.Build.props');
+  return match[1];
+}
+
+/** ה-DLL של Build ה-Release בגרסת ה-.NET של הפרויקט, או null כשעדיין אין Build כזה. */
 function newestBuild() {
-  const release = join(apiDir, 'bin/Release');
-  if (!existsSync(release)) return null;
-  const builds = readdirSync(release)
-    .filter((name) => /^net\d+\.\d+$/.test(name) && existsSync(join(release, name, 'Store.Api.dll')))
-    .map((name) => join(release, name, 'Store.Api.dll'))
-    .sort((a, b) => statSync(b).mtimeMs - statSync(a).mtimeMs);
-  return builds[0] ?? null;
+  const path = join(apiDir, 'bin/Release', targetFramework(), 'Store.Api.dll');
+  return existsSync(path) ? path : null;
 }

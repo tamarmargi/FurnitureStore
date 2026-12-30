@@ -19,7 +19,7 @@ public static class LoggingStartup
     {
         builder.Services.AddSerilog((services, config) => config
             .ReadFrom.Configuration(builder.Configuration)
-            // ה-Middleware של .NET 9 כותב כל חריגה במלואה לפני ה-Handler שלנו. GlobalExceptionHandler כותב אותה בעצמו.
+            // ה-Middleware של ASP.NET כותב חריגה במלואה (כולל מידע אישי שבהודעה). GlobalExceptionHandler כותב אותה בעצמו, מסוננת.
             .MinimumLevel.Override("Microsoft.AspNetCore.Diagnostics.ExceptionHandlerMiddleware", LogEventLevel.Fatal)
             .Enrich.FromLogContext()
             .WriteTo.Sink(new SanitizingSink(CreateSinks(services))),

@@ -3,7 +3,7 @@
 // Uses the built Debug DLL (dotnet Store.Api.dll), like local development and CI; the newest bin/Debug/net* folder is
 // taken, so a move to a new .NET version needs no change here. E2E_API_DLL overrides the path.
 import { spawn, spawnSync } from 'node:child_process';
-import { existsSync, readdirSync, rmSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, rmSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import settings from '../support/settings.cjs';
@@ -77,14 +77,15 @@ function databaseName(connectionString) {
   return names.length === 1 ? names[0].slice(1).join('=').trim() : null;
 }
 
-/** ה-DLL מתיקיית ה-Build העדכנית ביותר (bin/Debug/net*), או הנתיב של net9.0 כשאין עדיין Build. */
+/** ה-TargetFramework מ-backend/Directory.Build.props (למשל net10.0), כדי לא להריץ Build ישן של גרסה קודמת. */
+function targetFramework() {
+  const props = readFileSync(resolve(apiDir, '../../Directory.Build.props'), 'utf8');
+  const match = /<TargetFramework>\s*(net[\d.]+)\s*<\/TargetFramework>/.exec(props);
+  if (!match) throw new Error('TargetFramework not found in backend/Directory.Build.props');
+  return match[1];
+}
+
+/** ה-DLL של Build ה-Debug בגרסת ה-.NET של הפרויקט (גם כשעדיין אין Build, כדי שהשגיאה תראה את הנתיב הנכון). */
 function newestBuild() {
-  const debug = join(apiDir, 'bin/Debug');
-  const builds = existsSync(debug)
-    ? readdirSync(debug)
-        .filter((name) => /^net\d+\.\d+$/.test(name) && existsSync(join(debug, name, 'Store.Api.dll')))
-        .map((name) => join(debug, name, 'Store.Api.dll'))
-        .sort((a, b) => statSync(b).mtimeMs - statSync(a).mtimeMs)
-    : [];
-  return builds[0] ?? join(debug, 'net9.0/Store.Api.dll');
+  return join(apiDir, 'bin/Debug', targetFramework(), 'Store.Api.dll');
 }

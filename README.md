@@ -12,7 +12,7 @@
 ASP.NET Core · EF Core · SQL Server Express · Angular (SSR) · xUnit + Testcontainers
 
 ## הרצה מקומית (צד שרת)
-דרישות: .NET 9 SDK (הגרסה ננעלת ב-`global.json`), ו-SQL Server מקומי (`localhost`, אימות Windows) עם Full-Text.
+דרישות: .NET 10 SDK (הגרסה ננעלת ב-`global.json`), ו-SQL Server מקומי (`localhost`, אימות Windows) עם Full-Text.
 
 ```
 cd backend
@@ -20,10 +20,10 @@ dotnet tool restore
 dotnet build
 dotnet test
 cd src/Store.Api
-dotnet bin/Debug/net9.0/Store.Api.dll --environment Development --urls http://localhost:5281
+dotnet bin/Debug/net10.0/Store.Api.dll --environment Development --urls http://localhost:5281
 ```
 
-ההרצה היא דרך `dotnet Store.Api.dll` ולא `dotnet run`: במחשב עם Windows 11 21H2 קובץ ה-exe קורס בגלל CET (ראו D12 ב-decisions.md).
+אפשר גם `dotnet run` או `Store.Api.exe`. ההרצה דרך ה-DLL נשארה מהתקופה שבה ה-exe קרס ב-Windows 11 21H2 בגלל CET; מאז עדכון Windows ל-26H2 שתי הדרכים עובדות (D85).
 
 בדיקת חיים: `GET http://localhost:5281/api/health`.
 
@@ -43,7 +43,7 @@ dotnet user-secrets set "Email:Smtp:Password" "<סיסמת האפליקציה>"
 **נתוני בדיקה (T-03):** מתוך `src/Store.Api`:
 
 ```
-dotnet bin/Debug/net9.0/Store.Api.dll --environment Development --seed
+dotnet bin/Debug/net10.0/Store.Api.dll --environment Development --seed
 ```
 
 `--seed` יוצר כמות קטנה לפיתוח יומיומי (300 מוצרים, 2,000 הזמנות, 500 פניות) תוך שניות. `--seed-full` יוצר את הכמות המלאה של התוכנית (2,000 מוצרים, 100,000 הזמנות, 20,000 פניות) למדידת ביצועים, וזה לוקח כמה דקות. שתי הפקודות מוחקות את הקטלוג, ההזמנות, התשלומים, הפניות, הסלים והקופונים ויוצרות אותם מחדש (משתמשים לא נמחקים). הן רצות רק בסביבת Development ורק כשמוגדר `Store:AllowDemoSeed=true` (קיים רק ב-`appsettings.Development.json`), כדי שהרצה בטעות מול מסד של שרת אמיתי תיחסם. `--migrate` רק מעדכן את מבנה המסד.

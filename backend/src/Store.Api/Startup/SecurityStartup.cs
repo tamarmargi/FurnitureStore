@@ -21,11 +21,11 @@ public static class SecurityStartup
             options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
             // כמה Proxies יש בשרשרת (למשל CloudFront ואחריו Load Balancer = 2), כדי לקחת את הכתובת של הלקוח ולא של ה-Proxy.
             options.ForwardLimit = forwardLimit;
-            options.KnownNetworks.Clear();
+            options.KnownIPNetworks.Clear();
             options.KnownProxies.Clear();
             foreach (var network in networks)
             {
-                options.KnownNetworks.Add(new Microsoft.AspNetCore.HttpOverrides.IPNetwork(network.BaseAddress, network.PrefixLength));
+                options.KnownIPNetworks.Add(network);
             }
         });
 
