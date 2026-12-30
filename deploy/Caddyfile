@@ -1,0 +1,15 @@
+# The front door of the server (T-71, D86). With a domain name in SITE_ADDRESS (shop.example.co.il), Caddy gets and
+# renews the HTTPS certificate by itself; with ":80" the site answers on plain http by the server's address (before a
+# domain is bought; Nedarim Plus and secure cookies need https). No access log: the addresses could hold search words
+# such as a phone number (R11).
+{$SITE_ADDRESS} {
+	encode zstd gzip
+
+	# The API; everything else is the site (SSR), which also serves the sitemap, the images in the build and the fonts.
+	handle /api/* {
+		reverse_proxy api:8080
+	}
+	handle {
+		reverse_proxy web:4000
+	}
+}

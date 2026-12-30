@@ -1,0 +1,161 @@
+# The whole store on one server (T-71, D86): Caddy (HTTPS) -> the site (SSR) and the API -> SQL Server Express, plus the
+# daily backup. Settings come from deploy/.env on the server (see .env.example). The images are built by
+# .github/workflows/deploy.yml and pulled from GitHub (ghcr.io); IMAGE_TAG selects the version of the site and the API
+# (going back = running the Deploy workflow with an older commit), SERVICES_TAG the version of SQL Server and the backup.
+name: furniturestore
+
+# Docker's own log files, capped (otherwise they grow without limit on the 80 GB disk).
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "20m"
+    max-file: "5"
+
+x-api-settings: &api-settings
+  ASPNETCORE_ENVIRONMENT: Production
+  # Only the containers on this network reach SQL Server; its port is not opened on the server.
+  ConnectionStrings__Default: "Server=sql;Database=FurnitureStore;User Id=sa;Password=${MSSQL_SA_PASSWORD:?};TrustServerCertificate=True"
+
+services:
+  caddy:
+    image: caddy:2.11.9-alpine
+    restart: unless-stopped
+    logging: *logging
+    networks:
+      default:
+        ipv4_address: 172.30.0.10
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:?}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - web
+      - api
+
+  web:
+    image: ${IMAGE_PREFIX:?}-web:${IMAGE_TAG:?}
+    restart: unless-stopped
+    logging: *logging
+    # Passes the stop signal to node, so an update does not wait 10 seconds and kill it.
+    init: true
+    networks:
+      default:
+        ipv4_address: 172.30.0.11
+    environment:
+      API_BASE_URL: http://api:8080
+      SITE_URL: ${SITE_URL:?}
+      # Angular SSR answers 400 to any other host name (protection against Host header attacks).
+      NG_ALLOWED_HOSTS: ${SITE_HOST:?}
+      # The public Turnstile key; set together with TURNSTILE_SECRET_KEY or not at all.
+      TURNSTILE_SITE_KEY: ${TURNSTILE_SITE_KEY:-}
+
+  api:
+    image: ${IMAGE_PREFIX:?}-api:${IMAGE_TAG:?}
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      <<: *api-settings
+      Store__PublicBaseUrl: ${SITE_URL:?}
+      Store__NotificationEmail: ${STORE_NOTIFICATION_EMAIL:?}
+      Store__InitialAdminEmail: ${STORE_ADMIN_EMAIL:?}
+      # Caddy and the SSR server are the two proxies in front of the API (D43): the visitor's address is taken from them
+      # only (their fixed addresses, not the whole network, whose gateway is where IPv6 visitors appear to come from).
+      ReverseProxy__KnownNetworks: 172.30.0.10/32,172.30.0.11/32
+      ReverseProxy__ForwardLimit: "2"
+      # Product images in the public bucket (D40); the server keeps no images.
+      Images__Provider: S3
+      Images__S3Bucket: ${IMAGES_BUCKET:?}
+      Images__S3Region: ${AWS_REGION:?}
+      Images__PublicBaseUrl: ${IMAGES_PUBLIC_URL:?}
+      AWS_ACCESS_KEY_ID: ${IMAGES_ACCESS_KEY_ID:?}
+      AWS_SECRET_ACCESS_KEY: ${IMAGES_SECRET_ACCESS_KEY:?}
+      # Nedarim Plus (D82). Empty until the institution's details arrive; the payment window then says it is unavailable.
+      Nedarim__MosadId: ${NEDARIM_MOSAD_ID:-}
+      Nedarim__ApiValid: ${NEDARIM_API_VALID:-}
+      Nedarim__ApiPassword: ${NEDARIM_API_PASSWORD:-}
+      Nedarim__WebhookSecrets__0: ${NEDARIM_WEBHOOK_SECRET:-}
+      Nedarim__CallbackBaseUrl: ${SITE_URL:?}
+      Nedarim__CallbackMailError: ${NEDARIM_CALLBACK_MAIL_ERROR:-}
+      # false only with the Nedarim Plus test institution (0), which does not sign callbacks (D82).
+      Nedarim__RequireSignature: ${NEDARIM_REQUIRE_SIGNATURE:-true}
+      # Email over SMTP, for example Amazon SES (D72). Empty = emails stay in the outbox table and are not sent.
+      Email__Smtp__Host: ${SMTP_HOST:-}
+      Email__Smtp__Port: ${SMTP_PORT:-587}
+      Email__Smtp__UserName: ${SMTP_USERNAME:-}
+      Email__Smtp__Password: ${SMTP_PASSWORD:-}
+      Email__Smtp__FromAddress: ${SMTP_FROM_ADDRESS:-}
+      # Cloudflare Turnstile (bot check). Empty = off.
+      Turnstile__SecretKey: ${TURNSTILE_SECRET_KEY:-}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  # Brings the database schema up to date before the API starts, then exits (the API never migrates by itself).
+  migrate:
+    image: ${IMAGE_PREFIX:?}-api:${IMAGE_TAG:?}
+    command: ["--migrate"]
+    restart: "no"
+    logging: *logging
+    environment:
+      <<: *api-settings
+    depends_on:
+      sql:
+        condition: service_healthy
+
+  # SQL Server and the backup have their own version (SERVICES_TAG): they change rarely, and updating the site must not
+  # restart the database.
+  sql:
+    image: ${IMAGE_PREFIX:?}-mssql:${SERVICES_TAG:?}
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: Express
+      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD:?}
+      MSSQL_MEMORY_LIMIT_MB: "2048"
+    volumes:
+      - sql_data:/var/opt/mssql
+      - backups:/var/opt/mssql/backup
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -C -Q 'SELECT 1' -b -o /dev/null"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+
+  backup:
+    image: ${IMAGE_PREFIX:?}-backup:${SERVICES_TAG:?}
+    restart: unless-stopped
+    logging: *logging
+    init: true
+    environment:
+      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD:?}
+      BACKUP_BUCKET: ${BACKUP_BUCKET:?}
+      AWS_DEFAULT_REGION: ${AWS_REGION:?}
+      AWS_ACCESS_KEY_ID: ${BACKUP_ACCESS_KEY_ID:?}
+      AWS_SECRET_ACCESS_KEY: ${BACKUP_SECRET_ACCESS_KEY:?}
+    volumes:
+      - backups:/backup
+    depends_on:
+      sql:
+        condition: service_healthy
+
+networks:
+  default:
+    ipam:
+      config:
+        # Fixed addresses (Caddy .10, the site .11) stay below .128; Docker gives the other containers .128 and up.
+        - subnet: 172.30.0.0/24
+          ip_range: 172.30.0.128/25
+
+volumes:
+  sql_data:
+  backups:
+  caddy_data:
+  caddy_config:
