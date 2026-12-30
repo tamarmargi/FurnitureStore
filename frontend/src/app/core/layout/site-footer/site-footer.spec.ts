@@ -47,7 +47,7 @@ describe('SiteFooter', () => {
     await fixture.whenStable();
     const credit = (fixture.nativeElement as HTMLElement).querySelector('.legal .credit')!;
 
-    expect(credit.textContent?.replace(/\s+/g, ' ').trim()).toBe('עיצוב ופיתוח: tamar48719@gmail.com');
+    expect(credit.textContent?.replace(/\s+/g, ' ').trim()).toBe('בניית אתרים: tamar48719@gmail.com');
     expect(credit.querySelector('a')?.getAttribute('href')).toBe('mailto:tamar48719@gmail.com');
   });
 });

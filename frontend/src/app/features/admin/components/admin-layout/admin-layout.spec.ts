@@ -54,6 +54,12 @@ describe('AdminLayout', () => {
     expect(el().querySelector('.who')?.textContent).toBe('מנהלת החנות');
   });
 
+  it('shows who built the site at the bottom of the sidebar, with a link to write to her', () => {
+    const credit = el().querySelector('.foot .credit')!;
+    expect(credit.textContent?.replace(/\s+/g, ' ').trim()).toBe('בניית אתרים: tamar48719@gmail.com');
+    expect(credit.querySelector('a')?.getAttribute('href')).toBe('mailto:tamar48719@gmail.com');
+  });
+
   it('opens the sidebar on a narrow screen with the focus in it, and leaves the rest of the page inert', async () => {
     const burger = el().querySelector<HTMLButtonElement>('.burger')!;
 

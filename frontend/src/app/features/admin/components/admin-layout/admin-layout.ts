@@ -17,6 +17,7 @@ import { NavigationStart, Router, RouterLink, RouterLinkActive, RouterOutlet } f
 import { filter } from 'rxjs';
 import { ApiError } from '../../../../core/api-error';
 import { AuthService } from '../../../../core/auth.service';
+import { DEVELOPER_CREDIT, DEVELOPER_EMAIL } from '../../../../core/layout/developer-credit';
 import { SITE_LINKS } from '../../../../core/layout/site-links';
 import { ToastService } from '../../../../core/toast/toast.service';
 import { Icon, IconName } from '../../../../shared/components/icon/icon';
@@ -65,6 +66,8 @@ export class AdminLayout {
   private readonly toast = inject(ToastService);
   protected readonly nav = ADMIN_NAV;
   protected readonly links = SITE_LINKS;
+  protected readonly developerCredit = DEVELOPER_CREDIT;
+  protected readonly developerEmail = DEVELOPER_EMAIL;
   /** The sidebar is open on a narrow screen. */
   protected readonly menuOpen = signal(false);
   protected readonly signingOut = signal(false);
