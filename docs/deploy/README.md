@@ -37,10 +37,11 @@ Staging can be stopped (or deleted from a snapshot) when not in use.
 **1. AWS account safety.** Turn on MFA for the account, and create a budget alert ("Zero spend" or a monthly limit)
 under Billing → Budgets. Both are open items in the pre-launch list.
 
-**2. Server.** Lightsail → Create instance → Linux/Unix → OS only → **Ubuntu 24.04 LTS**, region **Frankfurt
-(eu-central-1)** (the closest Lightsail region to Israel), plan 4 GB. Then:
+**2. Server.** Lightsail → Create instance → **Linux operating system** → **Ubuntu 24.04 LTS**, region **Stockholm
+(eu-north-1)** (the AWS free plan allows only this region; Frankfurt, eu-central-1, is slightly closer to Israel
+and can be used after upgrading), plan 4 GB ("General purpose", "Dual-stack"), name `finish-staging`. Then:
 - Networking → **Attach a static IP**.
-- Networking → IPv4 firewall: keep **SSH (22)**, add **HTTP (80)**, **HTTPS (443 TCP)** and **443 UDP** (HTTP/3). Restrict
+- Networking → IPv4 firewall: keep **SSH (22)**, add **HTTP (80)**, **HTTPS (443 TCP)** and **Custom UDP 443** (HTTP/3), each with source "Any IPv4 address". Restrict
   SSH to your own IP address if possible.
 - Snapshots → turn on **automatic snapshots** (a second safety net next to the database backups).
 
@@ -56,7 +57,7 @@ Close the window and connect again (so the docker group applies).
 
 **4. Buckets.** Lightsail → Storage → Create bucket, in the same region:
 - **images** bucket: Permissions → "All objects are public and read-only". Its address
-  (`https://<name>.s3.eu-central-1.amazonaws.com`) goes in `IMAGES_PUBLIC_URL`.
+  (`https://<name>.s3.eu-north-1.amazonaws.com`) goes in `IMAGES_PUBLIC_URL`.
 - **backups** bucket: keep **private**.
 - In each bucket: Permissions → Access keys → **Create access key**. Keep the two key pairs only in the server's
   `.env` (step 6) — each key works only on its own bucket.
