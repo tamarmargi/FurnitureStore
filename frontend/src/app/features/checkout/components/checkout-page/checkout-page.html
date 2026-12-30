@@ -1,5 +1,5 @@
 <div class="container page">
-  <ol class="steps" aria-label="שלבי ההזמנה">
+  <ol class="steps" [class.centered]="!!checkout()" aria-label="שלבי ההזמנה">
     <li class="done"><a [routerLink]="links.cart"><span class="n">✓</span>סל</a></li>
     <li [class.on]="!checkout()" [class.done]="!!checkout()" [attr.aria-current]="checkout() ? null : 'step'">
       <span class="n">{{ checkout() ? '✓' : '2' }}</span>פרטים והובלה

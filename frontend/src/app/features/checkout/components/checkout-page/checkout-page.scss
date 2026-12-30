@@ -43,6 +43,10 @@
     border-color: var(--g5);
     color: var(--g5);
   }
+  // בשלב התשלום הכרטיס ממורכז, והשלבים ממורכזים מעליו.
+  &.centered {
+    justify-content: center;
+  }
 }
 
 .n {
