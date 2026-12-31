@@ -146,7 +146,11 @@ jobs:
           printf '%s\n' "$SSH_KEY" > ~/.ssh/id_ed25519 && chmod 600 ~/.ssh/id_ed25519
           printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
           target="$SSH_USER@$SSH_HOST"
-          scp deploy/docker-compose.yml deploy/Caddyfile "$target:furniturestore/"
+          # Caddy is recreated when its file changed: a single-file mount keeps the file it started with, and `up -d`
+          # does not recreate a container whose settings are the same. Copied under a new name and moved, so a failed
+          # copy never leaves half a file.
+          scp deploy/docker-compose.yml "$target:furniturestore/"
+          scp deploy/Caddyfile "$target:furniturestore/Caddyfile.new"
           # The registry token is valid only while this job runs, can only read packages, and is removed from the
           # server even when a step fails (trap).
           printf '%s' "$REGISTRY_TOKEN" | ssh "$target" "set -e
@@ -154,8 +158,13 @@ jobs:
             docker login ghcr.io -u $REGISTRY_USER --password-stdin
             cd furniturestore
             sed -i -e 's/^IMAGE_TAG=.*/IMAGE_TAG=$TAG/' -e 's/^SERVICES_TAG=.*/SERVICES_TAG=$SERVICES_TAG/' .env
+            mv Caddyfile.new Caddyfile
             docker compose pull --quiet
             docker compose up -d --remove-orphans
+            # Compared with what the running Caddy actually reads, so an old container is also caught.
+            if ! docker compose exec -T caddy cat /etc/caddy/Caddyfile | cmp -s Caddyfile -; then
+              docker compose up -d --force-recreate caddy
+            fi
             docker image prune -af > /dev/null"
       - name: Check the site answers
         if: env.SSH_HOST != ''
