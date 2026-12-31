@@ -1,4 +1,4 @@
-import { contentSecurityPolicy, newNonce, NONCE_PLACEHOLDER, withNonce, withPolicy } from './csp';
+import { contentSecurityPolicy, newNonce, NONCE_PLACEHOLDER, upgradeInsecureFor, withNonce, withPolicy } from './csp';
 
 describe('Content-Security-Policy (D79)', () => {
   it('lets scripts run only from the site, with the page nonce, and from the Cloudflare check', () => {
@@ -15,6 +15,21 @@ describe('Content-Security-Policy (D79)', () => {
 
     expect(policy).toContain('frame-src https://challenges.cloudflare.com https://www.matara.pro');
     expect(policy).toContain("img-src 'self' data: blob: https:");
+  });
+
+  it('tells browsers to load everything over https, except on a site that still runs on http', () => {
+    expect(contentSecurityPolicy('n')).toContain('upgrade-insecure-requests');
+    expect(contentSecurityPolicy('n', false)).not.toContain('upgrade-insecure-requests');
+    expect(contentSecurityPolicy('n', false)).toContain("frame-ancestors 'none'");
+  });
+
+  it('upgrades requests unless the site address is http; a missing or broken address still upgrades', () => {
+    expect(upgradeInsecureFor('https://finish.co.il')).toBe(true);
+    expect(upgradeInsecureFor('HTTPS://finish.co.il/')).toBe(true);
+    expect(upgradeInsecureFor('http://13.49.217.69')).toBe(false);
+    expect(upgradeInsecureFor(undefined)).toBe(true);
+    expect(upgradeInsecureFor('')).toBe(true);
+    expect(upgradeInsecureFor('not a url')).toBe(true);
   });
 
   it('gives every page a new random nonce, and puts it wherever the placeholder is', () => {
@@ -46,6 +61,15 @@ describe('Content-Security-Policy (D79)', () => {
     expect(result.headers.get('cache-control')).toBe('private, no-store');
     expect(result.headers.get('content-length')).toBeNull();
     expect(result.headers.get('x-robots-tag')).toBe('noindex');
+  });
+
+  it('sends the upgrade directive in the page header by default, and leaves it out when asked', async () => {
+    const page = () => new Response('<p></p>', { headers: { 'content-type': 'text/html' } });
+
+    expect((await withPolicy(page())).headers.get('content-security-policy')).toContain('upgrade-insecure-requests');
+    expect((await withPolicy(page(), false)).headers.get('content-security-policy')).not.toContain(
+      'upgrade-insecure-requests',
+    );
   });
 
   it('leaves anything that is not HTML as it is', async () => {

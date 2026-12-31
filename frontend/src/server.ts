@@ -10,7 +10,7 @@ import { originOf } from './app/core/seo/site-origin';
 import { robotsTxt } from './robots';
 import { SsrRequestContext } from './app/core/ssr-request-context';
 import { cacheControlFor } from './static-cache';
-import { withPolicy } from './csp';
+import { upgradeInsecureFor, withPolicy } from './csp';
 
 const browserDistFolder = join(import.meta.dirname, '../browser');
 
@@ -93,6 +93,8 @@ app.use(
  * scripts of its own for reloading. CSP_ENABLED=true turns it on locally, to check a production build.
  */
 const cspEnabled = process.env['NODE_ENV'] === 'production' || process.env['CSP_ENABLED'] === 'true';
+/** On a site that still runs on http (a test server without a domain), browsers must not be told to load files over https. */
+const siteIsHttps = upgradeInsecureFor(process.env['SITE_URL']);
 
 /**
  * Handle all other requests by rendering the Angular application.
@@ -102,7 +104,7 @@ app.use((req, res, next) => {
     .handle(req, { forwardedFor: forwardedFor(req) } satisfies SsrRequestContext)
     .then(async (response) => {
       if (!response) return next();
-      return writeResponseToNodeResponse(cspEnabled ? await withPolicy(response) : response, res);
+      return writeResponseToNodeResponse(cspEnabled ? await withPolicy(response, siteIsHttps) : response, res);
     })
     .catch(next);
 });
