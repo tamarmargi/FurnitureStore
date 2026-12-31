@@ -78,6 +78,45 @@ describe('ProductEditState', () => {
     expect(state.dirty()).toBe(false);
   });
 
+  it('sends the product SKU as the SKU of the one price row, and shows a row SKU error once, by the product SKU', () => {
+    state.load(5).subscribe();
+    const row = state.draft().variants[0];
+    state.patch({ variants: [{ ...row, sku: state.draft().sku }] });
+    state.patch({ sku: ' SF-9 ' });
+
+    state.save().subscribe();
+    expect(sent[0].request.variants.map((v) => v.sku)).toEqual(['SF-9']);
+
+    update = () =>
+      throwError(() => new ApiError(422, 'x', null, { Sku: ['מק"ט לא תקין.'], 'Variants[0].Sku': ['מק"ט לא תקין.'] }, null, null));
+    state.save().subscribe();
+    expect(state.problems()).toEqual([{ field: 'Sku', message: 'מק"ט לא תקין.', tab: 'general' }]);
+  });
+
+  it('keeps a different SKU the one price row already had, and the SKU of a row with variant values', () => {
+    state.load(5).subscribe();
+    const row = state.draft().variants[0];
+    state.patch({ sku: 'BR-10', variants: [{ ...row, sku: 'BR-10-STD', options: [] }] });
+    expect(state.rowSkuFollowsProduct()).toBe(false);
+    state.save().subscribe();
+    expect(sent[0].request.variants.map((v) => v.sku)).toEqual(['BR-10-STD']);
+
+    // Before the category fields load the form cannot tell the attributes, so it goes by the row's values.
+    state.fields.set([]);
+    state.patch({ variants: [{ ...row, sku: 'BR-10-WAL', options: [{ attributeId: 1, optionId: 11 }] }] });
+    state.save().subscribe();
+    expect(sent[1].request.variants.map((v) => v.sku)).toEqual(['BR-10-WAL']);
+  });
+
+  it('sends no SKU for the one price row of a draft without an SKU', () => {
+    state.startNew();
+    state.patch({ variants: [{ ...state.draft().variants[0], id: null, sku: null, price: 100, salePrice: null, stock: null, isAvailable: true, leadTimeMinDays: null, leadTimeMaxDays: null, options: [], rowVersion: null }] });
+
+    state.save('Draft').subscribe();
+
+    expect(sent[0].request.variants.map((v) => v.sku)).toEqual([null]);
+  });
+
   it('creates a new product', () => {
     state.startNew();
     state.patch({ name: 'כורסה' });

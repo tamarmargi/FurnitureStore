@@ -6,7 +6,7 @@ import {
   ProductVariantData,
 } from '../../../../../../models/admin-product-edit.model';
 import { AdminProductEditApiService } from '../../../../../../services/admin-product-edit-api.service';
-import { intOf, numberOf, ProductEditState, textOf } from '../../product-edit.state';
+import { intOf, normalizeSku, numberOf, ProductEditState, textOf } from '../../product-edit.state';
 
 /** וריאציה חדשה (בלי מזהה), עם הערכים והמק"ט שניתנו, זמינה ובלי מחיר. */
 export function newVariant(options: { attributeId: number; optionId: number }[] = [], sku = ''): ProductVariantData {
@@ -102,8 +102,16 @@ export class PriceTab {
         // A row without values (the one price row from before the category had variants) takes the first new
         // combination, so its price, stock and id carry over instead of being left behind without values.
         const orphans = current.filter((v) => !v.options.length);
+        // Its SKU was the product SKU (no field of its own), so it takes the suggested one too.
+        const productSku = normalizeSku(this.state.draft().sku);
         const kept = current.map((v) =>
-          !v.options.length && orphans.length === 1 && fresh.length ? { ...v, options: fresh[0].options } : v,
+          !v.options.length && orphans.length === 1 && fresh.length
+            ? {
+                ...v,
+                options: fresh[0].options,
+                sku: !normalizeSku(v.sku) || normalizeSku(v.sku) === productSku ? fresh[0].sku : v.sku,
+              }
+            : v,
         );
         const added = (orphans.length === 1 ? fresh.slice(1) : fresh).map((c) => newVariant(c.options, c.sku));
         this.state.patch({ variants: [...kept, ...added] });

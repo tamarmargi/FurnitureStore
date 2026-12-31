@@ -166,6 +166,9 @@ export class ProductEditState {
     const draft = this.draft();
     const request: SaveProductRequest = {
       ...draft,
+      variants: this.rowSkuFollowsProduct()
+        ? draft.variants.map((v) => ({ ...v, sku: draft.sku.trim() || null }))
+        : draft.variants,
       status: status ?? draft.status,
       primaryCategoryId: draft.primaryCategoryId || null,
     };
@@ -264,6 +267,18 @@ export class ProductEditState {
     );
   }
 
+  /**
+   * שורת המחיר היחידה (בלי ערכי וריאציה) לוקחת את המק"ט הכללי של המוצר, שנשלח בשמירה: כשהמק"ט שלה ריק, שווה למק"ט
+   * הכללי, או שווה למק"ט הכללי השמור (כלומר היא הלכה אחריו עד עכשיו). מק"ט שונה שנשמר קודם נשאר שלה, עם שדה משלו,
+   * כדי ששמירה לא תחליף אותו בשקט. נקבע לפי הנתונים, לא לפי מאפייני הקטגוריה שנטענים בנפרד.
+   */
+  rowSkuFollowsProduct(): boolean {
+    const d = this.draft();
+    if (d.variants.length !== 1 || d.variants[0].options.length) return d.variants.length === 0;
+    const own = normalizeSku(d.variants[0].sku);
+    return !own || own === normalizeSku(d.sku) || own === normalizeSku(this.saved()?.sku);
+  }
+
   /** הודעת השרת על שדה מסוים (למשל "Name" או "Variants[0].Price"), או null. */
   problemFor(field: string): string | null {
     const wanted = normalizeField(field);
@@ -308,9 +323,16 @@ export class ProductEditState {
       this.conflict.set(current);
       return;
     }
-    const problems = Object.entries(error.errors).flatMap(([field, messages]) =>
-      messages.map((message) => ({ field, message, tab: tabOf(field) })),
-    );
+    // When the row's SKU is the product SKU, an error on it belongs to the product SKU field (once).
+    const rowIsProduct = this.rowSkuFollowsProduct();
+    const problems = Object.entries(error.errors)
+      .flatMap(([field, messages]) =>
+        messages.map((message) => {
+          const own = rowIsProduct && normalizeField(field) === 'variants[0].sku' ? 'Sku' : field;
+          return { field: own, message, tab: tabOf(own) };
+        }),
+      )
+      .filter((p, i, all) => all.findIndex((q) => normalizeField(q.field) === normalizeField(p.field) && q.message === p.message) === i);
     this.problems.set(problems);
     this.message.set(problems.length ? null : error.title);
   }
@@ -372,6 +394,11 @@ export function toRequest(p: AdminProduct): SaveProductRequest {
 /** שם שדה להשוואה: בלי "$." בהתחלה ובלי הבדל בין אותיות גדולות לקטנות. */
 export function normalizeField(field: string): string {
   return field.replace(/^\$\./, '').toLowerCase();
+}
+
+/** מק"ט להשוואה: בלי רווחים מסביב ובלי הבדל בין אותיות גדולות לקטנות, כמו בשרת. */
+export function normalizeSku(sku: string | null | undefined): string {
+  return (sku ?? '').trim().toUpperCase();
 }
 
 /** מספר משדה קלט, או null כשהשדה ריק או לא מספר. */

@@ -60,17 +60,23 @@ describe('PriceTab', () => {
     expect(state.draft().variants).toEqual([expect.objectContaining({ id: null, price: 2500, isAvailable: true })]);
   });
 
-  it('has an SKU field on the one price row', async () => {
+  it('has no SKU field of its own on the one price row: it is the product SKU', async () => {
+    state.patch({ sku: 'SF-1' });
     await open([]);
 
-    const sku = el().querySelector<HTMLInputElement>('input[data-field="variants[0].sku"]')!;
-    type(sku, 'SF-1-A');
+    expect(el().querySelector('input[data-field="variants[0].sku"]')).toBeNull();
+    expect(el().textContent).toContain('SF-1');
+  });
 
-    expect(state.draft().variants[0].sku).toBe('SF-1-A');
+  it('keeps an SKU field for a price row whose saved SKU differs from the product SKU', async () => {
+    state.patch({ sku: 'SF-1', variants: [{ ...newVariant([], 'SF-1-OLD'), id: 8 }] });
+    await open([]);
+
+    expect(el().querySelector<HTMLInputElement>('input[data-field="variants[0].sku"]')!.value).toBe('SF-1-OLD');
   });
 
   it('gives the first new combination to a row without values, keeping its id, price and stock', async () => {
-    state.patch({ variants: [{ ...newVariant([], 'OLD'), id: 8, price: 700, stock: 3 }] });
+    state.patch({ sku: 'OLD', variants: [{ ...newVariant([], 'OLD'), id: 8, price: 700, stock: 3 }] });
     await open([formField(1, 'Variant', 'Option', [{ id: 11, label: 'אגוז' }, { id: 12, label: 'אלון' }])]);
     el().querySelectorAll<HTMLInputElement>('fieldset input[type="checkbox"]').forEach((b) => b.click());
 
@@ -81,6 +87,8 @@ describe('PriceTab', () => {
       [8, 700, 3, [11]],
       [null, null, null, [12]],
     ]);
+    // Its SKU was the product SKU, so it takes the suggested one.
+    expect(state.draft().variants.map((v) => v.sku)).toEqual(['SF-1-WAL', 'SF-1-OAK']);
   });
 
   it('keeps the order of price options when one changes, so going back leaves nothing unsaved', async () => {
