@@ -16,6 +16,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { combineLatest, map, of, switchMap } from 'rxjs';
 import { ApiError } from '../../../../../core/api-error';
 import { ToastService } from '../../../../../core/toast/toast.service';
+import { AdminCategoriesApiService } from '../../../../../services/admin-categories-api.service';
 import { AdminImagesApiService } from '../../../../../services/admin-images-api.service';
 import { formatDateTime } from '../../../orders/order-labels';
 import { HasUnsavedChanges } from '../../../../../shared/unsaved-changes.guard';
@@ -48,6 +49,7 @@ export class CategoryEditPage implements HasUnsavedChanges {
   private readonly route = inject(ActivatedRoute);
   private readonly toast = inject(ToastService);
   private readonly images = inject(AdminImagesApiService);
+  private readonly categoriesApi = inject(AdminCategoriesApiService);
   private readonly document = inject(DOCUMENT);
   private readonly confirmer = inject(ConfirmService);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
@@ -67,6 +69,13 @@ export class CategoryEditPage implements HasUnsavedChanges {
   );
   protected readonly uploading = signal<ImageField | null>(null);
   protected readonly uploadError = signal<string | null>(null);
+  protected readonly suggesting = signal(false);
+  /** מספר הבקשה האחרונה להצעת כתובת: תשובה לבקשה ישנה יותר נזרקת. */
+  private slugRequest = 0;
+  /** המנהלת הקלידה כתובת בעצמה. */
+  private slugTyped = false;
+  /** הכתובת הנוכחית מולאה מהצעה אוטומטית ולא נערכה מאז. */
+  private slugFilledAutomatically = false;
 
   /**
    * The categories this one can move under: not itself or its subtree, and only where the category with all its
@@ -96,6 +105,7 @@ export class CategoryEditPage implements HasUnsavedChanges {
         switchMap(({ id, parent }) => {
           if (id !== null && id !== 'new' && Number(id) === this.state.id()) return of(undefined);
           this.tab.set('details');
+          this.resetSlugSuggestion();
           if (id === 'new' || id === null) {
             this.state.startNew(parent);
             return of(undefined);
@@ -163,9 +173,61 @@ export class CategoryEditPage implements HasUnsavedChanges {
     });
   }
 
+  /**
+   * ממלא כתובת מוצעת מהשם, שעוד לא תפוסה אצל האב שנבחר. auto: אחרי שינוי השם או האב, רק כשהכתובת ריקה או שמולאה
+   * אוטומטית ולא נערכה (גם כשהתשובה חוזרת), כדי לא לדרוס כתובת שהמנהלת הקלידה. רק התשובה לבקשה האחרונה נלקחת.
+   */
+  protected suggestSlug(auto = false): void {
+    const d = this.state.draft();
+    const name = d.name.trim();
+    if (!name || (auto && !this.canAutoFillSlug())) return;
+    const request = ++this.slugRequest;
+    this.suggesting.set(true);
+    this.categoriesApi.suggestSlug(name, d.parentId, this.state.id()).subscribe({
+      next: (slug) => {
+        if (request !== this.slugRequest) return;
+        this.suggesting.set(false);
+        if (auto && !this.canAutoFillSlug()) return;
+        this.state.patch({ slug });
+        this.slugFilledAutomatically = auto;
+      },
+      error: () => {
+        if (request === this.slugRequest) this.suggesting.set(false);
+      },
+    });
+  }
+
+  /** בחירת אב; כתובת שמולאה אוטומטית מחושבת מחדש, כי מה שפנוי תלוי באב. */
+  protected onParent(value: string): void {
+    this.state.patch({ parentId: value ? +value : null });
+    this.suggestSlug(true);
+  }
+
+  /** המנהלת מקלידה כתובת: מכאן ההצעה האוטומטית לא נוגעת בה. */
+  protected onSlugTyping(): void {
+    this.slugTyped = true;
+    this.slugFilledAutomatically = false;
+  }
+
+  /** האם הצעה אוטומטית יכולה למלא את הכתובת: לא הוקלדה, והיא ריקה או שמולאה אוטומטית. */
+  private canAutoFillSlug(): boolean {
+    return !this.slugTyped && (!this.state.draft().slug || this.slugFilledAutomatically);
+  }
+
+  /** קטגוריה אחרת בטופס: מתחילים בלי מצב הצעה קודם, ותשובה שעוד בדרך נזרקת. */
+  private resetSlugSuggestion(): void {
+    this.slugRequest++;
+    this.suggesting.set(false);
+    this.slugTyped = false;
+    this.slugFilledAutomatically = false;
+  }
+
   /** כתובת באותיות קטנות ובלי רווחים, כמו שהשרת דורש. */
   protected onSlug(value: string): void {
-    this.state.patch({ slug: value.trim().toLowerCase().replace(/\s+/g, '-') });
+    const slug = value.trim().toLowerCase().replace(/\s+/g, '-');
+    this.state.patch({ slug });
+    this.slugTyped = !!slug;
+    this.slugFilledAutomatically = false;
   }
 
   /** טקסט משדה: ריק = null. */

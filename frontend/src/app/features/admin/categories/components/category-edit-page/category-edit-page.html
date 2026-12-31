@@ -83,14 +83,17 @@
               <div class="grid">
                 <label class="wide">
                   <span>שם (חובה)</span>
-                  <input type="text" maxlength="200" [value]="d.name" (input)="state.patch({ name: $any($event.target).value })" [attr.aria-invalid]="!!state.problemFor('Name')" />
+                  <input type="text" maxlength="200" [value]="d.name" (input)="state.patch({ name: $any($event.target).value })" (change)="suggestSlug(true)" [attr.aria-invalid]="!!state.problemFor('Name')" />
                   @if (state.problemFor('Name'); as e) {
                     <span class="error">{{ e }}</span>
                   }
                 </label>
                 <label>
                   <span>כתובת (אותיות באנגלית, ספרות ומקפים)</span>
-                  <input type="text" dir="ltr" maxlength="100" [value]="d.slug" (change)="onSlug($any($event.target).value)" [attr.aria-invalid]="!!state.problemFor('Slug')" />
+                  <span class="slug">
+                    <input type="text" dir="ltr" maxlength="100" [value]="d.slug" (input)="onSlugTyping()" (change)="onSlug($any($event.target).value)" [attr.aria-invalid]="!!state.problemFor('Slug')" />
+                    <button type="button" class="btn btn-outline" [disabled]="suggesting() || !d.name.trim()" (click)="suggestSlug()">הצעה מהשם</button>
+                  </span>
                   <span class="hint" dir="ltr">{{ path() }}</span>
                   @if (state.problemFor('Slug'); as e) {
                     <span class="error">{{ e }}</span>
@@ -100,7 +103,7 @@
                 </label>
                 <label>
                   <span>קטגוריית אב</span>
-                  <select (change)="state.patch({ parentId: $any($event.target).value ? +$any($event.target).value : null })" [attr.aria-invalid]="!!state.problemFor('ParentId')">
+                  <select (change)="onParent($any($event.target).value)" [attr.aria-invalid]="!!state.problemFor('ParentId')">
                     <option value="" [selected]="d.parentId === null">— קטגוריה ראשית —</option>
                     @for (c of parents(); track c.id) {
                       <option [value]="c.id" [selected]="c.id === d.parentId">{{ c.label }}</option>

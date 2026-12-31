@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Store.BL.Dtos.Categories;
+using Store.BL.Dtos.Products;
 using Store.BL.Results;
 using Store.BL.Services.Account;
 using Store.BL.Services.Categories;
@@ -31,6 +32,12 @@ public sealed class AdminCategoriesController(
         var category = await categoryQuery.GetAsync(id, ct);
         return category is null ? CategoryNotFound() : Ok(category);
     }
+
+    /// <summary>כתובת מוצעת מהשם (<c>?name=...&amp;parentId=...&amp;excludeId=...</c>), פנויה אצל אותו אב. 200.</summary>
+    [HttpGet("slug")]
+    public async Task<ActionResult<SlugSuggestionDto>> SuggestSlug([FromQuery] string? name, [FromQuery] int? parentId,
+        [FromQuery] int? excludeId, CancellationToken ct) =>
+        Ok(await categoryQuery.SuggestSlugAsync(name, parentId, excludeId, ct));
 
     /// <summary>יצירת קטגוריה. 201; 400; 422 כשהעומק עובר 3 או שהכתובת תפוסה.</summary>
     [HttpPost]

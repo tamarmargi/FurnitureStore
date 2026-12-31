@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, ParamMap, provideRouter, Router } from '@angular/router';
-import { BehaviorSubject, of } from 'rxjs';
+import { BehaviorSubject, Observable, of, Subject } from 'rxjs';
 import { ToastService } from '../../../../../core/toast/toast.service';
 import { AdminCategory, SaveCategoryRequest } from '../../../../../models/admin-category.model';
 import { AdminAttributesApiService } from '../../../../../services/admin-attributes-api.service';
@@ -16,6 +16,8 @@ describe('CategoryEditPage', () => {
   let created: SaveCategoryRequest[];
   let navigations: unknown[][];
   let uploads: string[];
+  let suggestions: [string, number | null, number | null][];
+  let suggestReply: () => Observable<string>;
   const el = () => fixture.nativeElement as HTMLElement;
 
   /** פותח את הטופס בכתובת הנתונה. */
@@ -32,6 +34,8 @@ describe('CategoryEditPage', () => {
     created = [];
     navigations = [];
     uploads = [];
+    suggestions = [];
+    suggestReply = () => of('pinot-ishiva');
     TestBed.configureTestingModule({
       imports: [CategoryEditPage],
       providers: [
@@ -47,6 +51,10 @@ describe('CategoryEditPage', () => {
               return of(adminCategory({ ...(r as Partial<AdminCategory>), id: 7 }));
             },
             attributes: () => of(categoryAttributes()),
+            suggestSlug: (name: string, parentId: number | null, excludeId: number | null) => {
+              suggestions.push([name, parentId, excludeId]);
+              return suggestReply();
+            },
           },
         },
         { provide: AdminAttributesApiService, useValue: { list: () => of([]) } },
@@ -87,6 +95,82 @@ describe('CategoryEditPage', () => {
 
     expect(created[0]).toEqual(expect.objectContaining({ parentId: 1, name: 'פינות ישיבה', slug: 'corner-sofas' }));
     expect(navigations).toEqual([['/admin/categories', 7]]);
+  });
+
+  it('fills the address from the name of a new category, without overwriting one that was typed', async () => {
+    await open('new', '1');
+
+    const [name, slug] = [...el().querySelectorAll<HTMLInputElement>('input[type="text"]')];
+    name.value = 'פינות ישיבה';
+    name.dispatchEvent(new Event('input'));
+    name.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+    expect(suggestions).toEqual([['פינות ישיבה', 1, null]]);
+    expect(slug.value).toBe('pinot-ishiva');
+
+    slug.value = 'corner';
+    slug.dispatchEvent(new Event('change'));
+    name.value = 'פינות';
+    name.dispatchEvent(new Event('input'));
+    name.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+    expect(suggestions.length).toBe(1);
+    expect(slug.value).toBe('corner');
+  });
+
+  it('keeps an address typed while the suggestion was on its way, and takes only the latest suggestion', async () => {
+    await open('new', '1');
+    const replies: Subject<string>[] = [];
+    suggestReply = () => {
+      replies.push(new Subject<string>());
+      return replies[replies.length - 1];
+    };
+    const [name, slug] = [...el().querySelectorAll<HTMLInputElement>('input[type="text"]')];
+
+    name.value = 'פינות';
+    name.dispatchEvent(new Event('input'));
+    name.dispatchEvent(new Event('change'));
+    name.value = 'פינות ישיבה';
+    name.dispatchEvent(new Event('input'));
+    name.dispatchEvent(new Event('change'));
+    replies[1].next('pinot-ishiva');
+    replies[0].next('pinot');
+    await fixture.whenStable();
+    expect(slug.value).toBe('pinot-ishiva');
+
+    name.value = 'כורסאות';
+    name.dispatchEvent(new Event('input'));
+    name.dispatchEvent(new Event('change'));
+    slug.value = 'corn';
+    slug.dispatchEvent(new Event('input'));
+    replies[2].next('kursaot');
+    await fixture.whenStable();
+    expect(slug.value).toBe('corn');
+  });
+
+  it('suggests the address again when the parent changes, while it was filled automatically', async () => {
+    await open('new', '1');
+    const [name] = [...el().querySelectorAll<HTMLInputElement>('input[type="text"]')];
+    name.value = 'פינות ישיבה';
+    name.dispatchEvent(new Event('input'));
+    name.dispatchEvent(new Event('change'));
+
+    const select = el().querySelector<HTMLSelectElement>('select')!;
+    select.value = '4';
+    select.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+
+    expect(suggestions).toEqual([['פינות ישיבה', 1, null], ['פינות ישיבה', 4, null]]);
+  });
+
+  it('replaces the address of an existing category with a suggestion from the name on request', async () => {
+    await open('2');
+
+    [...el().querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent?.includes('הצעה מהשם'))!.click();
+    await fixture.whenStable();
+
+    expect(suggestions).toEqual([[adminCategory().name, adminCategory().parentId, 2]]);
+    expect(el().querySelectorAll<HTMLInputElement>('input[type="text"]')[1].value).toBe('pinot-ishiva');
   });
 
   it('offers as parents only categories outside its own subtree', async () => {

@@ -1,6 +1,6 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import { Observable } from 'rxjs';
+import { map, Observable } from 'rxjs';
 import {
   AdminCategory,
   CategoryAttributes,
@@ -22,6 +22,16 @@ export class AdminCategoriesApiService {
   /** קטגוריה לעריכה. */
   get(id: number): Observable<AdminCategory> {
     return this.http.get<AdminCategory>(`/api/admin/categories/${id}`);
+  }
+
+  /** כתובת מוצעת מהשם, שעוד לא תפוסה אצל אותו אב. */
+  suggestSlug(name: string, parentId: number | null, excludeId: number | null): Observable<string> {
+    let params = new HttpParams().set('name', name);
+    if (parentId !== null) params = params.set('parentId', parentId);
+    if (excludeId !== null) params = params.set('excludeId', excludeId);
+    return this.http
+      .get<{ slug: string }>('/api/admin/categories/slug', { params })
+      .pipe(map((r) => r.slug));
   }
 
   /** יוצר קטגוריה. 422 כשהעומק עובר 3 או שהכתובת תפוסה. */

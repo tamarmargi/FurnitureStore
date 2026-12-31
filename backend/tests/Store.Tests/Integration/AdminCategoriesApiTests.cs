@@ -77,6 +77,39 @@ public sealed class AdminCategoriesApiTests(ApiFixture fixture) : IAsyncLifetime
     }
 
     /// <summary>
+    /// כתובת מוצעת מהשם: התעתיק, ואם הוא תפוס אצל אותו אב הסיומת הפנויה הראשונה. הקטגוריה שעורכים לא נחשבת תפוסה, אצל אב
+    /// אחר הכתובת פנויה, ושם בלי אף תו מתאים מקבל "category". כתובת באורך המרבי מתקצרת כדי שהסיומת תיכנס.
+    /// </summary>
+    [Fact]
+    public async Task SuggestSlug_PicksAFreeAddressUnderTheSameParent()
+    {
+        var root = await CreateAsync("root");
+        var child = await CreateAsync("child", root.Id);
+
+        // הכתובת שהשרת מציע לשם, אצל האב הנתון.
+        async Task<string> SuggestAsync(string name, int? parentId, int? excludeId = null)
+        {
+            var query = $"/api/admin/categories/slug?name={Uri.EscapeDataString(name)}"
+                        + (parentId is null ? "" : $"&parentId={parentId}") + (excludeId is null ? "" : $"&excludeId={excludeId}");
+            return (await _admin.GetFromJsonAsync<JsonElement>(query)).GetProperty("slug").GetString()!;
+        }
+
+        Assert.Equal($"{child.Slug}-2", await SuggestAsync($"Child {_tag}", root.Id));
+        Assert.Equal(child.Slug, await SuggestAsync($"Child {_tag}", root.Id, child.Id));
+        Assert.Equal(child.Slug, await SuggestAsync($"Child {_tag}", child.Id));
+        Assert.Equal("category", await SuggestAsync("!!!", root.Id));
+
+        // "category" תפוס, וכתובת באורך המרבי מקבלת סיומת בלי לעבור אותו.
+        Assert.Equal(HttpStatusCode.Created, (await _admin.PostAsJsonAsync("/api/admin/categories", Request("category", root.Id))).StatusCode);
+        Assert.Equal("category-2", await SuggestAsync("!!!", root.Id));
+        var longest = new string('a', 91) + "-" + _tag;
+        Assert.Equal(HttpStatusCode.Created, (await _admin.PostAsJsonAsync("/api/admin/categories", Request(longest, root.Id))).StatusCode);
+        var suggested = await SuggestAsync(longest, root.Id);
+        Assert.Equal(new string('a', 91) + "-" + _tag[..6] + "-2", suggested);
+        Assert.True(suggested.Length <= 100);
+    }
+
+    /// <summary>
     /// עד 3 רמות; רמה רביעית 422. כתובת תפוסה אצל אותו אב 422, ואצל אב אחר מותרת. אותיות גדולות נשמרות כקטנות; כתובת
     /// עם רווח או עברית 400.
     /// </summary>
