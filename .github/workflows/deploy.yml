@@ -54,21 +54,31 @@ jobs:
           if [[ "$ENVIRONMENT" == production && -z "$INPUT_TAG" ]]; then
             echo "::error::Production runs a commit that already runs on staging: give its SHA in 'tag'."; exit 1
           fi
+          # A late CI of an older commit must not put an older version back on staging.
+          latest=$(git ls-remote "https://github.com/$GITHUB_REPOSITORY" refs/heads/main | cut -f1)
+          if [[ "$GITHUB_EVENT_NAME" == workflow_run && "$tag" != "$latest" ]]; then
+            echo "::notice::$tag is no longer the latest commit on main; skipping."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          fi
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v4
+        if: steps.tag.outputs.skip != 'true'
         with:
           ref: ${{ steps.tag.outputs.tag }}
           fetch-depth: 0
       - name: Check the commit is on main
+        if: steps.tag.outputs.skip != 'true'
         env:
           TAG: ${{ steps.tag.outputs.tag }}
         run: git merge-base --is-ancestor "$TAG" origin/main || { echo "::error::$TAG is not a commit on main."; exit 1; }
       - uses: docker/login-action@v3
+        if: steps.tag.outputs.skip != 'true'
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
       - name: Build and push the images that are missing
+        if: steps.tag.outputs.skip != 'true'
         id: versions
         env:
           TAG: ${{ steps.tag.outputs.tag }}
@@ -98,6 +108,8 @@ jobs:
 
   deploy:
     needs: build
+    # Nothing to deploy when the build job skipped an outdated commit.
+    if: needs.build.outputs.tag != ''
     runs-on: ubuntu-latest
     permissions:
       contents: read
