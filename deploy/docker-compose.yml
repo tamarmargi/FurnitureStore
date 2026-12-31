@@ -39,7 +39,7 @@ services:
       - api
 
   web:
-    image: ${IMAGE_PREFIX:?}-web:${IMAGE_TAG:?}
+    image: ${IMAGE_PREFIX:?}/web:${IMAGE_TAG:?}
     restart: unless-stopped
     logging: *logging
     # Passes the stop signal to node, so an update does not wait 10 seconds and kill it.
@@ -56,7 +56,7 @@ services:
       TURNSTILE_SITE_KEY: ${TURNSTILE_SITE_KEY:-}
 
   api:
-    image: ${IMAGE_PREFIX:?}-api:${IMAGE_TAG:?}
+    image: ${IMAGE_PREFIX:?}/api:${IMAGE_TAG:?}
     restart: unless-stopped
     logging: *logging
     environment:
@@ -98,7 +98,7 @@ services:
 
   # Brings the database schema up to date before the API starts, then exits (the API never migrates by itself).
   migrate:
-    image: ${IMAGE_PREFIX:?}-api:${IMAGE_TAG:?}
+    image: ${IMAGE_PREFIX:?}/api:${IMAGE_TAG:?}
     command: ["--migrate"]
     restart: "no"
     logging: *logging
@@ -111,7 +111,7 @@ services:
   # SQL Server and the backup have their own version (SERVICES_TAG): they change rarely, and updating the site must not
   # restart the database.
   sql:
-    image: ${IMAGE_PREFIX:?}-mssql:${SERVICES_TAG:?}
+    image: ${IMAGE_PREFIX:?}/mssql:${SERVICES_TAG:?}
     restart: unless-stopped
     logging: *logging
     environment:
@@ -130,7 +130,7 @@ services:
       start_period: 30s
 
   backup:
-    image: ${IMAGE_PREFIX:?}-backup:${SERVICES_TAG:?}
+    image: ${IMAGE_PREFIX:?}/backup:${SERVICES_TAG:?}
     restart: unless-stopped
     logging: *logging
     init: true

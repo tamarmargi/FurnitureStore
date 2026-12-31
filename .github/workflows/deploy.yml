@@ -84,19 +84,20 @@ jobs:
           TAG: ${{ steps.tag.outputs.tag }}
           ENVIRONMENT: ${{ inputs.environment || 'staging' }}
         run: |
+          # Under the repository name (ghcr.io/<owner>/<repo>/api): the job token may create packages only there.
           prefix="ghcr.io/${GITHUB_REPOSITORY,,}"
           # The services' version = the git tree hash of their folders (changes only when a file in them changes).
           services_tag="$(git rev-parse HEAD:deploy/mssql | cut -c1-12)-$(git rev-parse HEAD:deploy/backup | cut -c1-12)"
           # Builds an image only if that version is not in the registry yet (a rerun, or production after staging).
           build() {
-            if docker manifest inspect "$prefix-$1:$2" > /dev/null 2>&1; then
+            if docker manifest inspect "$prefix/$1:$2" > /dev/null 2>&1; then
               echo "$1:$2 already exists"
             elif [[ "$ENVIRONMENT" == production ]]; then
               # Production runs only images that were built for staging (and tested there); it never builds.
               echo "::error::$1:$2 was never built for staging. Deploy that commit to staging first."; exit 1
             else
-              docker build -t "$prefix-$1:$2" "$3"
-              docker push "$prefix-$1:$2"
+              docker build -t "$prefix/$1:$2" "$3"
+              docker push "$prefix/$1:$2"
             fi
           }
           build api "$TAG" backend
