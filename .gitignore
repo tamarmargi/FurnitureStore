@@ -34,3 +34,6 @@ App_Data/
 
 # Uploaded images on the local disk (T-53)
 backend/src/Store.Api/media/
+
+# Documents for the store owner (not part of the code)
+client-docs/
