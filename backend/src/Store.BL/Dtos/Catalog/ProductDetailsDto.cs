@@ -40,7 +40,9 @@ public sealed record ProductDetailsDto(
     IReadOnlyList<ProductVariantDto> Variants,
     IReadOnlyList<PriceOptionGroupDto> PriceOptions,
     IReadOnlyList<ProductAddonDto> Addons,
-    IReadOnlyList<ProductSpecDto> Specs);
+    IReadOnlyList<ProductSpecDto> Specs,
+    IReadOnlyList<ProductCardDto> SimilarProducts,
+    IReadOnlyList<ProductCardDto> CompleteTheRoom);
 
 /// <summary>מותג המוצר.</summary>
 public sealed record ProductBrandDto(int Id, string Name, string? LogoUrl);

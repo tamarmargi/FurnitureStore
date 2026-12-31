@@ -40,6 +40,10 @@ export interface ProductDetails {
   priceOptions: PriceOptionGroup[];
   addons: ProductAddon[];
   specs: ProductSpec[];
+  /** "מוצרים דומים": מה שנבחר בניהול, ומוצרים מאותה קטגוריה (F12). */
+  similarProducts: ProductCard[];
+  /** "השלימו את החדר": רק מה שנבחר בניהול (F12). */
+  completeTheRoom: ProductCard[];
 }
 
 export interface Breadcrumb {

@@ -4,7 +4,7 @@ using Store.DAL.Entities;
 namespace Store.DAL.Repositories;
 
 /// <summary>המוצר שהפנייה עליו: לשם ולקישור במייל לחנות.</summary>
-public sealed record LeadProductRow(int Id, string Name, string Slug);
+public sealed record LeadProductRow(int Id, string Name, string Slug, SaleType SaleType);
 
 /// <summary>גישה לפניות מהאתר (F10, F11, F23).</summary>
 public interface ILeadRepository
@@ -29,7 +29,7 @@ public sealed class LeadRepository(AppDbContext db) : ILeadRepository
     public Task<LeadProductRow?> GetPublishedProductAsync(int productId, CancellationToken ct) =>
         db.Products.AsNoTracking()
             .Where(p => p.Id == productId && p.Status == ProductStatus.Published)
-            .Select(p => new LeadProductRow(p.Id, p.Name, p.Slug))
+            .Select(p => new LeadProductRow(p.Id, p.Name, p.Slug, p.SaleType))
             .FirstOrDefaultAsync(ct);
 
     /// <summary>מוסיף ל-ChangeTracker, עם היסטוריית הסטטוס.</summary>

@@ -13,8 +13,8 @@ namespace Store.Api.Controllers;
 public sealed class LeadsController(ILeadCommandService leadCommands) : ControllerBase
 {
     /// <summary>
-    /// שולח פנייה. 202 כשהיא נשמרה (גם כשסומנה כחשודה בספאם, כדי לא לרמוז לבוט שנתפס); 400 לטופס לא תקין או למוצר שלא
-    /// קיים; 429 ביותר מדי פניות מאותה כתובת.
+    /// שולח פנייה. 202 כשהיא נשמרה (גם כשסומנה כחשודה בספאם, כדי לא לרמוז לבוט שנתפס); 400 לטופס לא תקין, למוצר שלא
+    /// קיים, או להצעת מחיר למוצר שנמכר באתר; 429 ביותר מדי פניות מאותה כתובת.
     /// </summary>
     [HttpPost]
     [EnableRateLimiting(RateLimitingStartup.LeadsPolicy)]
@@ -25,6 +25,8 @@ public sealed class LeadsController(ILeadCommandService leadCommands) : Controll
         {
             CreateLeadResult.Accepted => Accepted(),
             CreateLeadResult.ProductNotFound => Problem(statusCode: StatusCodes.Status400BadRequest, title: "המוצר לא נמצא."),
+            CreateLeadResult.QuoteNotOffered => Problem(statusCode: StatusCodes.Status400BadRequest,
+                title: "את המוצר הזה אפשר להזמין ישירות באתר, ולכן אין לו בקשת הצעת מחיר."),
             _ => throw new InvalidOperationException("Unhandled create lead result."),
         };
     }

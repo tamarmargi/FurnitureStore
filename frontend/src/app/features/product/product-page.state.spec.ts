@@ -76,6 +76,8 @@ function product(overrides: Partial<ProductDetails> = {}): ProductDetails {
     priceOptions: [],
     addons: [{ id: 5, name: 'פינוי', priceDelta: 250 }],
     specs: [],
+    similarProducts: [],
+    completeTheRoom: [],
     ...overrides,
   };
 }

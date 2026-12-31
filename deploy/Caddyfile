@@ -10,6 +10,8 @@
 		reverse_proxy api:8080
 	}
 	handle {
+		# HSTS for the pages too (the API sends its own). Browsers ignore it on plain http, so ":80" is not affected.
+		header Strict-Transport-Security "max-age=31536000; includeSubDomains"
 		reverse_proxy web:4000
 	}
 }

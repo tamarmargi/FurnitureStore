@@ -18,6 +18,19 @@ public sealed class ProductRepository(AppDbContext db) : IProductRepository
     public Task<Page<ProductCardRow>> QueryCardsAsync(ProductFilter filter, CancellationToken ct) =>
         ToCardRows(Sort(Filter(filter), filter)).ToPageAsync(filter.Skip, filter.Take, ct);
 
+    /// <summary>טקסט החיפוש של המוצרים המוצגים (מפורסמים ובקטגוריה מוצגת), לפי אותו כלל כמו ברשימה.</summary>
+    public async Task<IReadOnlyList<string>> ListPublicSearchTextsAsync(IReadOnlyCollection<int> visibleCategoryIds,
+        CancellationToken ct) =>
+        await Filter(new ProductFilter { VisibleCategoryIds = visibleCategoryIds }).Select(p => p.SearchText).ToListAsync(ct);
+
+    /// <summary>המוצרים הקשורים שנבחרו למוצר בניהול, לפי הסוג והסדר שנקבע (F12).</summary>
+    public async Task<IReadOnlyList<RelatedLinkRow>> GetRelatedLinksAsync(int productId, CancellationToken ct) =>
+        await db.RelatedProducts.AsNoTracking()
+            .Where(r => r.ProductId == productId)
+            .OrderBy(r => r.Type).ThenBy(r => r.SortOrder)
+            .Select(r => new RelatedLinkRow(r.RelatedProductId, r.Type))
+            .ToListAsync(ct);
+
     /// <summary>העמוד הראשון בלבד, בלי שאילתת COUNT.</summary>
     public async Task<IReadOnlyList<ProductCardRow>> QueryTopCardsAsync(ProductFilter filter, CancellationToken ct) =>
         await ToCardRows(Sort(Filter(filter), filter)).Take(filter.Take).ToListAsync(ct);
@@ -385,6 +398,11 @@ public sealed class ProductRepository(AppDbContext db) : IProductRepository
         {
             var excluded = filter.ExcludeIds;
             query = query.Where(p => !excluded.Contains(p.Id));
+        }
+
+        if (filter.OnlyIds is { } only)
+        {
+            query = query.Where(p => only.Contains(p.Id));
         }
 
         foreach (var option in filter.Options.Where(o => o.AttributeId != exceptAttributeId))

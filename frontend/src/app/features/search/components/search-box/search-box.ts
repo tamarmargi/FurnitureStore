@@ -73,7 +73,7 @@ export class SearchBox {
         price: p.price,
         isPriceOnRequest: p.isPriceOnRequest,
       })),
-      { id: 'sb-all', kind: 'all' as const, label: `לכל התוצאות עבור "${q}"`, url: '' },
+      { id: 'sb-all', kind: 'all' as const, label: `לכל התוצאות עבור "${suggestions.correctedQuery ?? q}"`, url: '' },
     ];
   });
 
@@ -84,7 +84,9 @@ export class SearchBox {
   protected readonly announcement = computed(() => {
     if (!this.expanded()) return '';
     const count = this.options().length - 1;
-    return count ? `${count} הצעות. אפשר לעבור ביניהן בחצים.` : 'לא נמצאו הצעות.';
+    const corrected = this.state.suggestions()?.correctedQuery;
+    const prefix = corrected ? `מציגים הצעות עבור "${corrected}". ` : '';
+    return count ? `${prefix}${count} הצעות. אפשר לעבור ביניהן בחצים.` : 'לא נמצאו הצעות.';
   });
 
   /**

@@ -58,6 +58,8 @@ function product(overrides: Partial<ProductDetails> = {}): ProductDetails {
     priceOptions: [],
     addons: [],
     specs: [],
+    similarProducts: [],
+    completeTheRoom: [],
     ...overrides,
   };
 }

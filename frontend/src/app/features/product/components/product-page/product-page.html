@@ -164,5 +164,26 @@
 
       <app-product-tabs class="tabs" [product]="p" [leadTime]="state.leadTime()" />
     </div>
+
+    @if (p.completeTheRoom.length) {
+      <section class="container similar" aria-labelledby="complete-title">
+        <h2 id="complete-title">השלימו את החדר</h2>
+        <ul class="grid">
+          @for (item of p.completeTheRoom; track item.id) {
+            <li><app-product-card [product]="item" /></li>
+          }
+        </ul>
+      </section>
+    }
+    @if (p.similarProducts.length) {
+      <section class="container similar" aria-labelledby="related-title">
+        <h2 id="related-title">מוצרים דומים</h2>
+        <ul class="grid">
+          @for (item of p.similarProducts; track item.id) {
+            <li><app-product-card [product]="item" /></li>
+          }
+        </ul>
+      </section>
+    }
   }
 }

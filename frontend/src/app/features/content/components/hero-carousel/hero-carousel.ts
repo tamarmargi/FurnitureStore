@@ -12,6 +12,7 @@ import { Router, RouterLink, UrlTree } from '@angular/router';
 import { isSitePath, SITE_LINKS } from '../../../../core/layout/site-links';
 import { Banner } from '../../../../models/site.model';
 import { Icon } from '../../../../shared/components/icon/icon';
+import { srcsetOf } from '../../../../shared/image';
 
 /** How long each banner stays before the next one (D54). */
 export const SLIDE_MS = 6000;
@@ -36,6 +37,7 @@ export class HeroCarousel {
 
   protected readonly links = SITE_LINKS;
   protected readonly isSitePath = isSitePath;
+  protected readonly srcsetOf = srcsetOf;
   protected readonly index = signal(0);
   protected readonly paused = signal(false);
   protected readonly hovering = signal(false);

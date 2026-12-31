@@ -62,13 +62,16 @@ public sealed class AdminOrderQueryService(
     /// <summary>הרשימה הקבועה מ-Store:DeliveryWindows.</summary>
     public DeliveryWindowsDto GetDeliveryWindows() => new(storeOptions.Value.DeliveryWindows);
 
-    /// <summary>מתרגם את פרמטרי הבקשה (שכבר נבדקו) לסינון של ה-Repository.</summary>
+    /// <summary>
+    /// מתרגם את פרמטרי הבקשה (שכבר נבדקו) לסינון של ה-Repository. חיפוש בלי סטטוס עובר על כל הסטטוסים, כדי שמספר הזמנה
+    /// או טלפון ימצאו גם הזמנה שממתינה לתשלום או שבוטלה.
+    /// </summary>
     public static AdminOrderFilter ToFilter(AdminOrderQueryParameters query)
     {
         IReadOnlyCollection<OrderStatus> statuses = query.Status.Any(s => s.Equals(AdminOrderQueryParametersValidator.AllStatuses, StringComparison.OrdinalIgnoreCase))
             ? []
             : query.Status.Count == 0
-                ? OrderStatusTransitions.Active
+                ? string.IsNullOrWhiteSpace(query.Q) ? OrderStatusTransitions.Active : []
                 : query.Status.Select(s => OrderStatusTransitions.Parse(s)!.Value).Distinct().ToList();
 
         var sort = query.Sort?.ToLowerInvariant() switch

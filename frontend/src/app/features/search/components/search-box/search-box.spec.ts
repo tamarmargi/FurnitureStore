@@ -52,7 +52,10 @@ describe('SearchBox', () => {
     await fixture.whenStable();
   }
 
+  let results: Suggestions;
+
   beforeEach(async () => {
+    results = RESULTS;
     // Only RxJS's timer and clock are faked (debounceTime uses setInterval and Date.now); Angular's scheduler keeps
     // real timers.
     vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'Date'] });
@@ -60,7 +63,7 @@ describe('SearchBox', () => {
       imports: [SearchBox],
       providers: [
         provideRouter([]),
-        { provide: ProductsApiService, useValue: { suggest: () => of(RESULTS) } },
+        { provide: ProductsApiService, useValue: { suggest: () => of(results) } },
       ],
     });
     const router = TestBed.inject(Router);
@@ -90,6 +93,14 @@ describe('SearchBox', () => {
       'מחיר לפי הצעה',
       undefined,
     ]);
+  });
+
+  it('offers "all results" for the corrected search when the text had a typo', async () => {
+    results = { ...RESULTS, categories: [], correctedQuery: 'ונציה' };
+    await typeText('וציה');
+
+    expect(options().at(-1)?.textContent).toContain('לכל התוצאות עבור "ונציה"');
+    expect(fixture.nativeElement.querySelector('[aria-live]').textContent).toContain('מציגים הצעות עבור "ונציה"');
   });
 
   it('moves through the list with the arrows and opens the highlighted product with Enter', async () => {

@@ -43,6 +43,9 @@ public sealed record ProductFilter
     /// <summary>מוצרים שלא להחזיר, כי כבר הוצגו (השלמה של "מבצעי השבוע").</summary>
     public IReadOnlyCollection<int> ExcludeIds { get; init; } = [];
 
+    /// <summary>רק המוצרים האלה (המוצרים הקשורים שנבחרו בניהול, F12). null = בלי הגבלה.</summary>
+    public IReadOnlyCollection<int>? OnlyIds { get; init; }
+
     public ProductSort Sort { get; init; } = ProductSort.Recommended;
 
     /// <summary>כיוון המיון. null = ברירת המחדל של כל מיון (מחיר עולה, השאר יורד).</summary>
@@ -51,6 +54,9 @@ public sealed record ProductFilter
     public int Skip { get; init; }
     public int Take { get; init; } = 16;
 }
+
+/// <summary>מוצר קשור שנבחר בניהול: המזהה שלו וסוג הקשר (דומה או משלים, F12).</summary>
+public sealed record RelatedLinkRow(int ProductId, Entities.RelatedProductType Type);
 
 /// <summary>דוגמת צבע או בד בכרטיס המוצר.</summary>
 public sealed record SwatchRow(int OptionId, string Label, string? HexColor, string? SwatchUrl);

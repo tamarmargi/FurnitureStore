@@ -140,6 +140,30 @@ public sealed class LeadsApiTests(ApiFixture fixture) : IAsyncLifetime
         Assert.Equal((LeadType.Quote, "בני ברק", "180 על 200", (string?)null), (lead.Type, lead.City, lead.DesiredDimensions, lead.Message));
     }
 
+    /// <summary>הצעת מחיר למוצר שנמכר באתר: 400, ושום פנייה לא נשמרת.</summary>
+    [Fact]
+    public async Task Quote_ForPurchasableProduct_IsRejected()
+    {
+        var product = await PublishedProductAsync(SaleType.Purchase);
+        var name = UniqueName();
+
+        var response = await PostAsync(new CreateLeadRequest
+        {
+            Type = LeadTypes.Quote,
+            ProductId = product.Id,
+            Name = name,
+            Phone = "0521234567",
+            Email = "quote@example.com",
+            City = "בני ברק",
+            Consent = true,
+            TurnstileToken = FakeTurnstileVerifier.PassToken,
+        });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        await using var db = fixture.CreateDbContext();
+        Assert.False(await db.Leads.AnyAsync(l => l.Name == name));
+    }
+
     /// <summary>
     /// בדיקת ספאם שנכשלה (טוקן חסר או שגוי): הפנייה לא נחסמת (202), נשמרת מסומנת כספאם, והמייל לחנות יוצא עם סימון.
     /// Cloudflare לא זמין: לא מסמנים ספאם, כדי לא לאבד פנייה אמיתית.

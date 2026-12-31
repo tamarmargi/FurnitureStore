@@ -25,7 +25,8 @@ public sealed record PriceRangeDto(decimal Min, decimal Max);
 
 /// <summary>
 /// תשובת רשימת המוצרים: העמוד, הספירה, ובעמוד הראשון בלבד גם המסננים וטווח המחיר.
-/// בעמודים הבאים ("טען עוד") Facets ו-PriceRange הם null, כי הם לא משתנים בין עמודים.
+/// בעמודים הבאים ("טען עוד") Facets ו-PriceRange הם null, כי הם לא משתנים בין עמודים. CorrectedQuery = החיפוש אחרי
+/// תיקון שגיאת כתיב, כשהחיפוש כפי שהוקלד לא מצא כלום והתוצאות הן של החיפוש המתוקן (F02); אחרת null.
 /// </summary>
 public sealed record ProductListDto(
     IReadOnlyList<ProductCardDto> Items,
@@ -34,4 +35,5 @@ public sealed record ProductListDto(
     int Total,
     bool HasMore,
     IReadOnlyList<FacetDto>? Facets,
-    PriceRangeDto? PriceRange);
+    PriceRangeDto? PriceRange,
+    string? CorrectedQuery = null);

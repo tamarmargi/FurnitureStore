@@ -51,7 +51,7 @@ export interface FilterChip {
 /** Waiting time before a price or number range is applied, so dragging the slider sends one request (R10). */
 export const RANGE_DEBOUNCE_MS = 300;
 
-const EMPTY: CatalogResult = { items: [], total: 0, facets: [], priceRange: null, loadedPages: 0 };
+const EMPTY: CatalogResult = { items: [], total: 0, facets: [], priceRange: null, loadedPages: 0, correctedQuery: null };
 const shekel = new ShekelPipe();
 
 /**
@@ -90,6 +90,8 @@ export class CatalogListState {
   readonly total = computed(() => this.result().total);
   readonly facets = computed(() => this.result().facets);
   readonly priceRange = computed(() => this.result().priceRange);
+  /** The corrected search the results are for, when the search as typed found nothing (F02). */
+  readonly correctedQuery = computed(() => this.result().correctedQuery);
   readonly hasMore = computed(() => this.result().items.length < this.result().total);
   readonly activeCount = computed(() => activeFilterCount(this.query(), this.context()));
   readonly chips = computed(() => this.buildChips());
@@ -363,5 +365,6 @@ export function combine(lists: ProductList[], wanted: number, pages: number): Ca
     facets: first.facets ?? [],
     priceRange: first.priceRange,
     loadedPages: Math.min(pages, Math.max(1, Math.ceil(items.length / PAGE_SIZE))),
+    correctedQuery: first.correctedQuery ?? null,
   };
 }

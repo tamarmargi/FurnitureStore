@@ -19,4 +19,6 @@ export interface CategorySuggestion {
 export interface Suggestions {
   products: ProductSuggestion[];
   categories: CategorySuggestion[];
+  /** The search after a spelling fix, when the text as typed found nothing (F02); the suggestions are for it. */
+  correctedQuery?: string | null;
 }

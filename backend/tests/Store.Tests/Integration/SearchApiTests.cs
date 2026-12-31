@@ -68,6 +68,43 @@ public sealed class SearchApiTests(ApiFixture fixture, ITestOutputHelper output)
     }
 
     /// <summary>
+    /// שגיאת כתיב בשם הדגם (F02): הרשימה וההשלמה מחזירות את המוצרים של השם הנכון, עם החיפוש המתוקן. חיפוש שמצא תוצאות
+    /// לא מתוקן.
+    /// </summary>
+    [Fact]
+    public async Task Typo_ReturnsResultsOfCorrectedSearch()
+    {
+        var (product, model) = await SampleProductAsync();
+        var typo = model.Remove(1, 1);
+
+        var result = await SearchAsync(typo);
+        var suggestions = (await fixture.Factory.CreateClient().GetFromJsonAsync<SuggestionsDto>(
+            $"/api/products/suggest?q={Uri.EscapeDataString(typo)}"))!;
+
+        Assert.Equal(model, result.CorrectedQuery);
+        Assert.Contains(result.Items, i => i.Id == product.Id);
+        Assert.Equal(model, suggestions.CorrectedQuery);
+        Assert.NotEmpty(suggestions.Products);
+        Assert.Null((await SearchAsync(model)).CorrectedQuery);
+    }
+
+    /// <summary>
+    /// לא מתקנים כשמסנן אחר (כאן מחיר שאף מוצר לא עומד בו) הוא שאיפס את התוצאות, וגם לא כשהתיקון לא מוצא מוצרים.
+    /// </summary>
+    [Fact]
+    public async Task Typo_NotCorrected_WhenAFilterEmptiedTheList_OrNothingMatches()
+    {
+        var (_, model) = await SampleProductAsync();
+
+        var filtered = await SearchAsync(model.Remove(1, 1), "&priceMin=999999");
+        var nonsense = await SearchAsync("זזזזזזזז");
+
+        Assert.Null(filtered.CorrectedQuery);
+        Assert.Empty(filtered.Items);
+        Assert.Null(nonsense.CorrectedQuery);
+    }
+
+    /// <summary>
     /// "הכי מתאים" (T-22) הוא מיון ברירת המחדל בחיפוש: מוצר שהמק"ט שלו מתחיל במה שהוקלד מופיע ראשון, והתוצאות זהות
     /// לאלה של sort=relevance מפורש.
     /// </summary>

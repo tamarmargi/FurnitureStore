@@ -57,6 +57,21 @@ public sealed class MemoryCatalogCache(IMemoryCache cache, IOptions<CacheOptions
         return entries;
     }
 
+    /// <summary>מחזיר את מילון החיפוש מה-Cache לפי הגרסה הנוכחית, או טוען ושומר לאותו זמן כמו העץ.</summary>
+    public async Task<IReadOnlyCollection<string>> GetSearchVocabularyAsync(
+        Func<CancellationToken, Task<IReadOnlyCollection<string>>> load, CancellationToken ct)
+    {
+        var key = $"catalog:v{Interlocked.Read(ref _version)}:search-vocabulary";
+        if (cache.TryGetValue(key, out IReadOnlyCollection<string>? cached) && cached is not null)
+        {
+            return cached;
+        }
+
+        var words = await load(ct);
+        cache.Set(key, words, options.Value.Catalog);
+        return words;
+    }
+
     /// <summary>מעלה את הגרסה, כך שהקריאה הבאה טוענת מחדש מהמסד. הערכים הישנים פגים לבד.</summary>
     public void Invalidate() => Interlocked.Increment(ref _version);
 }

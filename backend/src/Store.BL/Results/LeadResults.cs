@@ -11,4 +11,7 @@ public abstract record CreateLeadResult
 
     /// <summary>המוצר לא קיים או לא מוצג באתר.</summary>
     public sealed record ProductNotFound : CreateLeadResult;
+
+    /// <summary>בקשת הצעת מחיר למוצר שנמכר באתר (לא "מחיר לפי הצעה").</summary>
+    public sealed record QuoteNotOffered : CreateLeadResult;
 }

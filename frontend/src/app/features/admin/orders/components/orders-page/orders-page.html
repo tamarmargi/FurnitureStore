@@ -58,6 +58,9 @@
 @if (filterError(); as e) {
   <p class="notice warn" role="alert">{{ e }}</p>
 }
+@if (list.filters().q && !list.tab().status.length) {
+  <p class="notice">החיפוש עובר על כל ההזמנות, גם על אלה שממתינות לתשלום או שבוטלו.</p>
+}
 
 @if (selectedCount()) {
   <div class="bulk" role="region" aria-label="פעולה על ההזמנות המסומנות">

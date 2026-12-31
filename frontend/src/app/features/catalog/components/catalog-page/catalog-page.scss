@@ -161,3 +161,11 @@
   padding-block: 64px;
   text-align: center;
 }
+
+.corrected {
+  margin: 0 0 12px;
+  // Empty, it takes no room but stays a live region (display:none would stop the announcement).
+  &:empty {
+    margin: 0;
+  }
+}

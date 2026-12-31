@@ -38,4 +38,6 @@ export interface ProductList {
   hasMore: boolean;
   facets: Facet[] | null;
   priceRange: PriceRange | null;
+  /** The search after a spelling fix, when the search as typed found nothing (F02); the results are for it. */
+  correctedQuery?: string | null;
 }

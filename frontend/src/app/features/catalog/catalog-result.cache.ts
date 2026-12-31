@@ -10,6 +10,8 @@ export interface CatalogResult {
   facets: Facet[];
   priceRange: PriceRange | null;
   loadedPages: number;
+  /** The corrected search the results are for (F02), or null. */
+  correctedQuery: string | null;
 }
 
 const MAX_ENTRIES = 10;

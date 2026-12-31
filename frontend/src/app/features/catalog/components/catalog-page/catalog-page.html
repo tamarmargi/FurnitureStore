@@ -49,6 +49,14 @@
 
       <app-active-filters [chips]="list.chips()" (clearAll)="list.clearAll()" />
 
+      <!-- Always in the page, so screen readers announce the text when it appears (F02). -->
+      <p class="corrected" role="status">
+        @if (searchMode() && list.status() === 'ready' && list.correctedQuery(); as corrected) {
+          לא מצאנו מוצרים עבור <strong>"{{ list.query().q }}"</strong>. מציגים תוצאות עבור
+          <strong>"{{ corrected }}"</strong>.
+        }
+      </p>
+
       @switch (list.status()) {
         @case ('error') {
           <div class="message" role="alert">

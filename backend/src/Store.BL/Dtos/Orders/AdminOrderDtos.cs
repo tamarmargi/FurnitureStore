@@ -15,7 +15,8 @@ public sealed class AdminOrderQueryParameters : PagedQuery
     public AdminOrderQueryParameters() => PageSize = DefaultAdminPageSize;
 
     /// <summary>
-    /// סטטוסים, כפרמטר חוזר. בלי ערך: רק הזמנות שדורשות טיפול (שולמה, בייצור, מוכנה, תואמה הובלה). "all" = הכול.
+    /// סטטוסים, כפרמטר חוזר. בלי ערך: רק הזמנות שדורשות טיפול (שולמה, בייצור, מוכנה, תואמה הובלה), ועם חיפוש (Q) – כל
+    /// הסטטוסים. "all" = הכול.
     /// </summary>
     public List<string> Status { get; set; } = [];
 

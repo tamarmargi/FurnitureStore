@@ -32,9 +32,12 @@
           [attr.inert]="i === current() ? null : ''"
         >
           <picture>
-            <source media="(min-width: 1024px)" [srcset]="b.desktopImageUrl" />
+            <!-- The 400/800 copies the upload keeps (D40), so a phone does not download the 1600-pixel banner. -->
+            <source media="(min-width: 1024px)" [srcset]="srcsetOf(b.desktopImageUrl) ?? b.desktopImageUrl" sizes="100vw" />
             <img
               [src]="b.mobileImageUrl"
+              [attr.srcset]="srcsetOf(b.mobileImageUrl)"
+              sizes="100vw"
               [alt]="b.title ? '' : 'באנר'"
               [attr.fetchpriority]="i === 0 ? 'high' : null"
               [attr.loading]="i === 0 ? null : 'lazy'"

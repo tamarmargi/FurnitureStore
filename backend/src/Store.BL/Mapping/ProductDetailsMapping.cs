@@ -59,7 +59,9 @@ public static class ProductDetailsMapping
             row.Variants.Select(v => ToVariantDto(v, row, isQuote, OrderOf)).ToList(),
             PriceOptions(row.PriceOptions, isQuote, OrderOf),
             row.Addons.Select(a => new ProductAddonDto(a.Id, a.Name, isQuote ? null : a.PriceDelta)).ToList(),
-            Specs(row.InfoValues, bindings.Where(b => b.ShowInSpecs).Select(b => b.AttributeId).ToHashSet(), OrderOf));
+            Specs(row.InfoValues, bindings.Where(b => b.ShowInSpecs).Select(b => b.AttributeId).ToHashSet(), OrderOf),
+            [],
+            []);
     }
 
     /// <summary>

@@ -36,7 +36,7 @@ public sealed class LeadCommandService(
     public const string WebsiteActor = "website";
 
     /// <summary>
-    /// המוצר חייב להיות מוצג באתר. Failed ב-Turnstile = ספאם; Unavailable ו-NotConfigured לא מסמנים ספאם, כדי לא לאבד
+    /// המוצר חייב להיות מוצג באתר, והצעת מחיר רק למוצר "מחיר לפי הצעה" (F11). Failed ב-Turnstile = ספאם; Unavailable ו-NotConfigured לא מסמנים ספאם, כדי לא לאבד
     /// פנייה אמיתית. המייל לחנות נשלח לכל פנייה, גם חשודה, עם סימון (D33). בלוג רק המזהה, הסוג וסימון הספאם.
     /// </summary>
     public async Task<CreateLeadResult> CreateAsync(CreateLeadRequest request, string? remoteIp, CancellationToken ct)
@@ -50,6 +50,11 @@ public sealed class LeadCommandService(
             if (product is null)
             {
                 return new CreateLeadResult.ProductNotFound();
+            }
+
+            if (request.Type == LeadTypes.Quote && product.SaleType != SaleType.Quote)
+            {
+                return new CreateLeadResult.QuoteNotOffered();
             }
         }
 

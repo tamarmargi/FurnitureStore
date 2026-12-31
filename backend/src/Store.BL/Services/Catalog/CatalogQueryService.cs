@@ -104,13 +104,29 @@ public sealed class CatalogQueryService(
         filter = await ResolveAttributesAsync(parameters.AttrTokens.ToList(), filter, ct);
 
         var page = await products.QueryCardsAsync(filter, ct);
+        string? corrected = null;
+        // שגיאת כתיב (F02): רק כשהחיפוש עצמו לא מצא כלום, ולא כשמסנן אחר (מחיר, מותג, מלאי, מבצע, מאפיין) הוא שאיפס
+        // את התוצאות; והתיקון נלקח רק אם הוא מוצא מוצרים. אז גם המסננים והעמודים הבאים מחושבים לפי החיפוש המתוקן.
+        var onlySearchFilters = parameters is { PriceMin: null, PriceMax: null, InStock: false, OnSale: false }
+                                && parameters.Brand.Count == 0 && parameters.Attr.Count == 0;
+        if (page.Total == 0 && filter.Search is not null && onlySearchFilters
+            && SearchSpelling.Correct(filter.Search, await GetSearchVocabularyAsync(ct)) is { } fixedSearch)
+        {
+            var fixedFilter = filter with { Search = fixedSearch };
+            var fixedPage = await products.QueryCardsAsync(fixedFilter, ct);
+            if (fixedPage.Total > 0)
+            {
+                (filter, page, corrected) = (fixedFilter, fixedPage, fixedSearch);
+            }
+        }
+
         var items = page.Items.Select(r => r.ToCardDto()).ToList();
         var paged = new PagedResult<ProductCardDto>(items, parameters.Page, parameters.PageSize, page.Total);
 
         // המסננים לא משתנים בין עמודים, ולכן מחושבים רק בעמוד הראשון ("טען עוד" לא צריך אותם).
         if (parameters.Page != 1)
         {
-            return new ProductListDto(items, paged.Page, paged.PageSize, paged.Total, paged.HasMore, null, null);
+            return new ProductListDto(items, paged.Page, paged.PageSize, paged.Total, paged.HasMore, null, null, corrected);
         }
 
         // עמוד המבצעים (F05) ועמוד תוצאות החיפוש (T-22) מרכזים מוצרים מכל החדרים, ולכן מציגים גם מסנן לפי קטגוריה
@@ -127,7 +143,7 @@ public sealed class CatalogQueryService(
         }
 
         return new ProductListDto(items, paged.Page, paged.PageSize, paged.Total, paged.HasMore,
-            facetDtos, FacetMapping.ToPriceRangeDto(facets.Price));
+            facetDtos, FacetMapping.ToPriceRangeDto(facets.Price), corrected);
     }
 
     /// <summary>
@@ -163,8 +179,24 @@ public sealed class CatalogQueryService(
         var search = query.Q!.Trim();
 
         var nodes = Flatten(await GetCategoryTreeAsync(ct)).ToList();
-        var rows = await products.SuggestAsync(search, nodes.Select(n => n.Id).ToList(), SuggestQuery.MaxResults, ct);
+        var (rows, categories) = await SuggestForAsync(search, nodes, ct);
+        if (rows.Count > 0 || categories.Count > 0
+            || SearchSpelling.Correct(search, await GetSearchVocabularyAsync(ct)) is not { } corrected)
+        {
+            return new SuggestionsDto(rows.Select(r => r.ToSuggestionDto()).ToList(), categories);
+        }
 
+        // שום דבר לא נמצא: אולי שגיאת כתיב (F02). מחפשים שוב במילים המתוקנות, ומחזירים גם את החיפוש המתוקן.
+        (rows, categories) = await SuggestForAsync(corrected, nodes, ct);
+        return new SuggestionsDto(rows.Select(r => r.ToSuggestionDto()).ToList(), categories,
+            rows.Count > 0 || categories.Count > 0 ? corrected : null);
+    }
+
+    /// <summary>המוצרים מהמסד והקטגוריות מהעץ, ששמן מכיל את כל המילים בתחילת מילה.</summary>
+    private async Task<(IReadOnlyList<SuggestionRow> Rows, List<CategorySuggestionDto> Categories)> SuggestForAsync(
+        string search, IReadOnlyList<CategoryTreeDto> nodes, CancellationToken ct)
+    {
+        var rows = await products.SuggestAsync(search, nodes.Select(n => n.Id).ToList(), SuggestQuery.MaxResults, ct);
         var words = SearchTextNormalizer.Words(search);
         var categories = nodes
             .Where(n =>
@@ -175,9 +207,20 @@ public sealed class CatalogQueryService(
             .Take(MaxCategorySuggestions)
             .Select(n => new CategorySuggestionDto(n.Id, n.Name, n.Path))
             .ToList();
-
-        return new SuggestionsDto(rows.Select(r => r.ToSuggestionDto()).ToList(), categories);
+        return (rows, categories);
     }
+
+    /// <summary>
+    /// מילון תיקון הכתיב מה-Cache: המילים מטקסט החיפוש של המוצרים המוצגים ומשמות הקטגוריות המוצגות. העץ נקרא בתוך
+    /// הטעינה, כדי שמילון שנשמר תחת גרסה חדשה של ה-Cache ייבנה מהעץ של אותה גרסה.
+    /// </summary>
+    private Task<IReadOnlyCollection<string>> GetSearchVocabularyAsync(CancellationToken ct) =>
+        cache.GetSearchVocabularyAsync(async token =>
+        {
+            var nodes = Flatten(await GetCategoryTreeAsync(token)).ToList();
+            var texts = await products.ListPublicSearchTextsAsync(nodes.Select(n => n.Id).ToList(), token);
+            return SearchSpelling.VocabularyOf(texts.Concat(nodes.Select(n => n.Name)));
+        }, ct);
 
     /// <summary>
     /// מוצר מוצג = מפורסם ושייך לפחות לקטגוריה מוצגת אחת, אותו כלל כמו ברשימה. הקטגוריה של העמוד (פירורי הלחם,
@@ -229,7 +272,52 @@ public sealed class CatalogQueryService(
         var bindings = await lookups.GetAttributeBindingsAsync(chain.Select(n => n.Id).ToList(), ct);
         var breadcrumbs = chain.Select(n => new BreadcrumbDto(n.Id, n.Name, n.Path)).ToList();
 
-        return new ProductPageResult.Found(row.ToDetailsDto(breadcrumbs, bindings));
+        var (similar, complete) = await GetRelatedAsync(product.Id, category, nodes, ct);
+        return new ProductPageResult.Found(row.ToDetailsDto(breadcrumbs, bindings) with
+        {
+            SimilarProducts = similar,
+            CompleteTheRoom = complete,
+        });
+    }
+
+    /// <summary>
+    /// המוצרים הקשורים בעמוד המוצר (F12). "השלימו את החדר" = רק מה שנבחר בניהול. "מוצרים דומים" = מה שנבחר בניהול, ואם
+    /// יש פחות מ-8, השלמה מהמוצרים המומלצים בקטגוריה של המוצר. רק מוצרים מוצגים, בלי המוצר עצמו.
+    /// </summary>
+    private async Task<(IReadOnlyList<ProductCardDto> Similar, IReadOnlyList<ProductCardDto> Complete)> GetRelatedAsync(
+        int productId, CategoryTreeDto category, IReadOnlyList<CategoryTreeDto> nodes, CancellationToken ct)
+    {
+        var visible = nodes.Select(n => n.Id).ToList();
+        var links = await products.GetRelatedLinksAsync(productId, ct);
+        var ids = links.Select(l => l.ProductId).Where(id => id != productId).Distinct().ToList();
+        var cards = ids.Count == 0
+            ? new Dictionary<int, ProductCardDto>()
+            : (await products.QueryTopCardsAsync(new ProductFilter { VisibleCategoryIds = visible, OnlyIds = ids, Take = ids.Count }, ct))
+                .ToDictionary(r => r.Id, r => r.ToCardDto());
+
+        List<ProductCardDto> Of(RelatedProductType type) => links
+            .Where(l => l.Type == type && cards.ContainsKey(l.ProductId))
+            .Select(l => cards[l.ProductId])
+            .DistinctBy(c => c.Id)
+            .Take(SimilarProductsCount)
+            .ToList();
+
+        // מוצר שנבחר גם כמשלים וגם כדומה מוצג פעם אחת, ב"השלימו את החדר".
+        var complete = Of(RelatedProductType.Complete);
+        var similar = Of(RelatedProductType.Similar).Where(c => complete.All(x => x.Id != c.Id)).ToList();
+        if (similar.Count < SimilarProductsCount)
+        {
+            var fill = await products.QueryTopCardsAsync(new ProductFilter
+            {
+                VisibleCategoryIds = visible,
+                CategoryIds = Flatten([category]).Select(n => n.Id).ToList(),
+                ExcludeIds = similar.Select(c => c.Id).Concat(complete.Select(c => c.Id)).Append(productId).ToList(),
+                Take = SimilarProductsCount - similar.Count,
+            }, ct);
+            similar.AddRange(fill.Select(r => r.ToCardDto()));
+        }
+
+        return (similar, complete);
     }
 
     /// <summary>

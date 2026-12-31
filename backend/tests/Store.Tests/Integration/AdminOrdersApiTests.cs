@@ -150,11 +150,11 @@ public sealed class AdminOrdersApiTests(ApiFixture fixture) : IAsyncLifetime
     }
 
     /// <summary>
-    /// החיפוש מוצא לפי מספר הזמנה, תחילת טלפון (גם עם מקף) ותחילת שם משפחה. בלי סטטוס מוצגות רק הזמנות לטיפול:
-    /// הזמנה שלא שולמה לא מופיעה, ועם status=all כן.
+    /// החיפוש מוצא לפי מספר הזמנה, תחילת טלפון (גם עם מקף) ותחילת שם משפחה. בלי חיפוש ובלי סטטוס מוצגות רק הזמנות
+    /// לטיפול, אבל חיפוש בלי סטטוס עובר על כל הסטטוסים (D89), ולכן מוצא גם הזמנה שלא שולמה; סטטוס מפורש מסנן אותה.
     /// </summary>
     [Fact]
-    public async Task List_SearchesAndHidesUnpaidByDefault()
+    public async Task List_SearchesEveryStatus_UnlessOneIsChosen()
     {
         var paid = await CreateOrderAsync();
         var unpaid = await CreateOrderAsync(paid: false);
@@ -165,14 +165,16 @@ public sealed class AdminOrdersApiTests(ApiFixture fixture) : IAsyncLifetime
         var byNumber = await ListAsync($"q={paid.OrderNumber}");
         var byPhone = await ListAsync($"q={paid.Phone[..3]}-{paid.Phone[3..7]}");
         var byName = await ListAsync($"q={Uri.EscapeDataString(paid.LastName[..10])}");
-        var unpaidDefault = await ListAsync($"q={Uri.EscapeDataString(unpaid.LastName)}");
+        var unpaidSearch = await ListAsync($"q={unpaid.OrderNumber}");
+        var unpaidPaidOnly = await ListAsync($"q={unpaid.OrderNumber}&status=Paid");
         var unpaidAll = await ListAsync($"q={Uri.EscapeDataString(unpaid.LastName)}&status=all");
 
         Assert.Contains(byNumber.Items, o => o.Id == paid.Id);
         Assert.Contains(byPhone.Items, o => o.Id == paid.Id);
         var row = Assert.Single(byName.Items);
         Assert.Equal((paid.Id, "Paid", true), (row.Id, row.Status, row.IsPaid));
-        Assert.Empty(unpaidDefault.Items);
+        Assert.Equal("PendingPayment", Assert.Single(unpaidSearch.Items).Status);
+        Assert.Empty(unpaidPaidOnly.Items);
         Assert.Equal("PendingPayment", Assert.Single(unpaidAll.Items).Status);
     }
 

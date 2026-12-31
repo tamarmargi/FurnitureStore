@@ -77,7 +77,7 @@ public sealed class AdminOrderValidatorsTests
     }
 
     /// <summary>
-    /// בלי סטטוס = רק הזמנות לטיפול; "all" = הכול; ספרות עם מקפים = חיפוש ספרות; "+972" הופך ל-0; טקסט = מילים של
+    /// בלי סטטוס = רק הזמנות לטיפול, ועם חיפוש = כל הסטטוסים; "all" = הכול; ספרות עם מקפים = חיפוש ספרות; "+972" הופך ל-0; טקסט = מילים של
     /// שם; מיון לפי תאריך הובלה עולה כברירת מחדל.
     /// </summary>
     [Fact]
@@ -93,6 +93,9 @@ public sealed class AdminOrderValidatorsTests
         Assert.Equal(OrderStatusTransitions.Active, active.Statuses);
         Assert.Equal((true, AdminOrderSort.CreatedAt, 25), (active.Descending, active.Sort, active.Take));
         Assert.Empty(all.Statuses);
+        Assert.Empty(phone.Statuses);
+        Assert.Equal([OrderStatus.PendingPayment],
+            AdminOrderQueryService.ToFilter(new AdminOrderQueryParameters { Q = "10001", Status = ["PendingPayment"] }).Statuses);
         Assert.Equal(("050123", 0), (phone.Digits, phone.NameTerms.Count));
         Assert.Equal(["רחל", "כהן"], name.NameTerms);
         Assert.Equal("05012", mixed.Digits);

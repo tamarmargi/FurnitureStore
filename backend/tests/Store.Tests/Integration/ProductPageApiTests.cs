@@ -121,6 +121,45 @@ public sealed class ProductPageApiTests(ApiFixture fixture) : IAsyncLifetime
         });
     }
 
+    /// <summary>
+    /// מוצרים קשורים (F12): "השלימו את החדר" = רק מה שנבחר בניהול, בסדר שנקבע, בלי מוצר מוסתר; "מוצרים דומים" = מה
+    /// שנבחר קודם, ואחריו השלמה מהקטגוריה עד 8, בלי המוצר עצמו ובלי כפילויות.
+    /// </summary>
+    [Fact]
+    public async Task RelatedProducts_CuratedFirstAndFilledFromCategory()
+    {
+        await using var db = fixture.CreateDbContext();
+        var published = await db.Products.Where(p => p.Status == ProductStatus.Published && p.SaleType == SaleType.Purchase
+                && !db.RelatedProducts.Any(r => r.ProductId == p.Id))
+            .OrderBy(p => p.Id).Select(p => new { p.Id, p.Slug }).Take(4).ToListAsync();
+        var hidden = await db.Products.Where(p => p.Status == ProductStatus.Hidden).Select(p => p.Id).FirstAsync();
+        var (main, complete, similar, other) = (published[0], published[1], published[2], published[3]);
+        var links = new List<RelatedProduct>
+        {
+            new() { ProductId = main.Id, RelatedProductId = other.Id, Type = RelatedProductType.Complete, SortOrder = 0 },
+            new() { ProductId = main.Id, RelatedProductId = complete.Id, Type = RelatedProductType.Complete, SortOrder = 1 },
+            new() { ProductId = main.Id, RelatedProductId = hidden, Type = RelatedProductType.Complete, SortOrder = 2 },
+            new() { ProductId = main.Id, RelatedProductId = similar.Id, Type = RelatedProductType.Similar, SortOrder = 0 },
+        };
+        db.RelatedProducts.AddRange(links);
+        await db.SaveChangesAsync();
+        try
+        {
+            var dto = await GetAsync(main.Slug);
+
+            Assert.Equal([other.Id, complete.Id], dto.CompleteTheRoom.Select(c => c.Id));
+            Assert.Equal(similar.Id, dto.SimilarProducts[0].Id);
+            Assert.InRange(dto.SimilarProducts.Count, 2, 8);
+            Assert.DoesNotContain(dto.SimilarProducts, c => c.Id == main.Id || c.Id == other.Id || c.Id == complete.Id);
+            Assert.Equal(dto.SimilarProducts.Count, dto.SimilarProducts.Select(c => c.Id).Distinct().Count());
+        }
+        finally
+        {
+            db.RelatedProducts.RemoveRange(links);
+            await db.SaveChangesAsync();
+        }
+    }
+
     /// <summary>מוצר "מחיר לפי הצעה": אין מחירים בעמוד.</summary>
     [Fact]
     public async Task QuoteProduct_HasNoPrices()
