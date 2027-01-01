@@ -161,9 +161,12 @@ jobs:
             mv Caddyfile.new Caddyfile
             docker compose pull --quiet
             docker compose up -d --remove-orphans
-            # Compared with what the running Caddy actually reads, so an old container is also caught.
+            # Compared with what the running Caddy actually reads, so an old container is also caught. When the file is
+            # the same, Caddy reloads it anyway (gracefully, no downtime): an older copy may have changed it in place.
             if ! docker compose exec -T caddy cat /etc/caddy/Caddyfile | cmp -s Caddyfile -; then
               docker compose up -d --force-recreate caddy
+            else
+              docker compose exec -T caddy caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile
             fi
             docker image prune -af > /dev/null"
       - name: Check the site answers
